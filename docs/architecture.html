@@ -278,6 +278,21 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
   </div>
 </section>
 
+<section id="ending" class="band">
+  <div class="wrap">
+    <h2>The final choice</h2>
+    <p>When the Hollow Abbot falls, Ren stands at the bell and chooses how the story ends. Show the sign, press its key, or tap a card.</p>
+    <table class="stack">
+      <thead><tr><th>Choice</th><th>Sign</th><th>Ending</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ring the bell</b></td><td><span class="chip">Palm</span> or 1</td><td><b>The Fourth Bell</b>: the eclipse ends and Sorai fades with the dark.</td></tr>
+        <tr><td><b>Offer your hand</b></td><td><span class="chip">Fist</span> or 3</td><td><b>Two Hands on the Rope</b>: they ring it together and Sorai stays to face the morning.</td></tr>
+      </tbody>
+    </table>
+    <p>The end screen names your ending and counts the endings found on this device. Boss Rush skips the choice. Code: <code>CHOICE</code> and <code>ENDINGS</code> in src/data/content.js, <code>chooseEnding()</code> in src/game/engine.js. Text version: DOMAIN_ARCHITECTURE.md.</p>
+  </div>
+</section>
+
 <footer><div class="wrap">Built with three.js, Vite and Google MediaPipe Tasks Vision. Hand tracking runs locally in the browser.</div></footer>
 </body>
 </html>

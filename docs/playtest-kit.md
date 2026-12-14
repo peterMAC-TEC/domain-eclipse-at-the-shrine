@@ -72,3 +72,12 @@ Every play is logged anonymously to the Supabase project `domain-eclipse-playtes
 
 Nothing personal is stored (no names, emails, IPs or camera frames). Players can switch it off in Settings.
 Server settings: `SUPABASE_URL` and `SUPABASE_KEY` in Vercel and `.env.local` (never in front-end code).
+
+## What to ask about in this build (2026-12-15)
+
+- **The final choice.** After the Abbot falls, players choose to ring the bell alone (palm / 1) or offer their
+  hand (fist / 3). Ask which they picked and why, and whether the choice felt like theirs.
+- **Losing a life.** Did the "You fell" card help them understand what hit them?
+- **Boss Rush briefing.** Did it set them up for the four fights?
+
+Project status and the full issue list are in `docs/DOMAIN_MASTER_BUILD.md`.
