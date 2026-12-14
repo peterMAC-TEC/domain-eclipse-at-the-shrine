@@ -223,8 +223,8 @@ export class HUD {
     // never more than four numbers on screen: the newest pushes the oldest out
     this.numEls = (this.numEls || []).filter((e) => e.isConnected);
     this.numEls.push(d);
-    while (this.numEls.length > 4) this.numEls.shift().remove();
-    setTimeout(() => d.remove(), 900);
+    while (this.numEls.length > 5) this.numEls.shift().remove();
+    setTimeout(() => d.remove(), 1350);
   }
 
   buildHelp() {

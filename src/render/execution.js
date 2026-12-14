@@ -96,16 +96,19 @@ export class ExecFX {
 
   stormStrike(lanes) {
     const camZ = this.s.camPos.z;
+    // Bolts frame the struck lane instead of filling the line of sight: the nearest one used to land a metre from the
+    // lens and bloom whited the boss out for several frames. Keep them 2 m+ away, beside the sightline, and dimmer.
     lanes.forEach((l) => {
       for (let b = 0; b < 3; b++) {
-        const z = camZ - 1 - b * 2.6;
-        const x = l * LANE_W + (Math.random() - 0.5) * 0.6;
+        const z = camZ - 2.2 - b * 2.4;
+        const side = b % 2 ? 1 : -1;
+        const x = l * LANE_W + (l === 0 ? side * (0.75 + Math.random() * 0.3) : (Math.random() - 0.5) * 0.6);
         const y0 = terrainY(z);
         const bolt = new THREE.Group();
         let px = 0, py = 14;
         for (let i = 0; i < 9; i++) {
           const nx = px + (Math.random() - 0.5) * 1.1, ny = py - 14 / 9;
-          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1, 0.09), additive(0xe8f6ff, 4, { opacity: 1 }));
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1, 0.09), additive(0xe8f6ff, 2, { opacity: 1 }));
           seg.position.set((px + nx) / 2, (py + ny) / 2, 0);
           seg.scale.y = Math.hypot(nx - px, ny - py);
           seg.rotation.z = Math.atan2(-(nx - px), ny - py);
@@ -118,11 +121,11 @@ export class ExecFX {
           bolt.children.forEach((c) => { c.material.opacity = Math.max(0, 1 - k) * (Math.random() < 0.8 ? 1 : 0.2); });
           return k >= 1;
         });
-        this.s.fx.burst(new THREE.Vector3(x, y0 + 0.2, z), BLUE, 30, 6, 0.5, 0.1, 4);
+        this.s.fx.burst(new THREE.Vector3(x, y0 + 0.2, z), BLUE, 14, 5, 0.4, 0.08, 4);
         this.s.fx.ring(new THREE.Vector3(x, y0 + 0.05, z), 0xbfe6ff, 2.2, 0.4);
       }
     });
-    this.s.flashScreen(0xcfeaff, 0.35);
+    this.s.flashScreen(0xcfeaff, 0.16);
     this.s.kickShake(0.5);
   }
 

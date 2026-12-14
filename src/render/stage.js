@@ -569,9 +569,11 @@ export class Stage {
         break;
       }
       case 'epilogue': {
-        const k = ease(st / 4);
-        pos.set(lerp(0, 4.2, k), camY(-176), lerp(-176, -177, k));
-        look.set(lerp(0, 9.5, k), lerp(18 + 3, 18 + 3.6, k), lerp(-188, -180, k));
+        // the Abbot fades from the altar, then the view lifts slowly from the empty altar to the sun coming back
+        const up = ease((st - 1.2) / 4.6);
+        pos.set(0, camY(-176) - up * 0.4, -176 + up * 1.5);
+        look.set(0, 18 + 3 + up * 2.5, -188);
+        this.dawnTarget = 1;
         rate = 99;
         this.handsVisible = false;
         break;

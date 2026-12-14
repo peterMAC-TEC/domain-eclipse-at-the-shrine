@@ -952,6 +952,12 @@ export class GameAudio {
         this.sparkle(3, 0.035, t + 0.18, 0.2);
         break;
       }
+      case 'interlude': { // chapter card: the music dips, one low temple gong and a soft pluck
+        this.duck(0.45, 1.2, 2.4);
+        this.gong(73.4, 4.5, 0.16, t + 0.05);
+        this.ks({ f: 293.7, gain: 0.07, bus: 'sfx', at: t + 0.9, bright: 0.4, decay: 0.997, lp: 3200, send: 0.7, dur: 2.5 });
+        break;
+      }
       case 'drillDone': this.bell(261.6, 0.7, 2.2, t + 0.1); this.choir([261.6, 329.6, 392], 2.4, 0.04, t + 0.1); break;
       case 'read':
         this.tone({ f: 1318, f2: 1975, dur: 0.25, gain: 0.08, send: 0.4 });

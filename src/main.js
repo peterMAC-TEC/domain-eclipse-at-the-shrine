@@ -7,7 +7,7 @@ import { HUD, $ } from './ui/hud.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
-import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES, DIFFICULTY, DIFFICULTY_ALIAS } from './data/content.js';
+import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES, DIFFICULTY, DIFFICULTY_ALIAS, ACTS, ACT_OF } from './data/content.js';
 import { loadSculptPack } from './render/sculpt.js';
 import { SCULPTS } from './render/sculpts.js';
 import { initBoot, dismissBoot, initHero } from './ui/title.js';
@@ -115,7 +115,7 @@ applySettings();
 
 // ------------------------------------------------------------------ event routing
 const INTENSITY = { story: 0, gate: 0, boon: 0, tutorial: 1, waves: 1, boss: 2 };
-const BOSS_SHORT = { rival: 'KAGERO', beast: 'THE BEAST', warden: 'THE WARDEN', abbot: 'THE ABBOT' };
+const BOSS_SHORT = { rival: 'KAGERO', beast: 'THE BEAST', warden: 'THE WARDEN', abbot: 'SORAI' };
 function route(type, payload) {
   stage.on(type, payload, game);
   tactician?.note(type, payload, game.charging);
@@ -204,15 +204,47 @@ function onChapter(id) {
   audio.setMusicState(chapterMusic(ch));
   audio.setAmbience(id === 'rival' ? 'rain' : ['forestGate', 'forestRun', 'train', 'wake'].includes(id) ? 'forest' : ['final', 'meditate', 'summitWalk', 'epilogue'].includes(id) ? 'summit' : null);
   const firstHold = ch.lines?.[0] ? Math.max(2.5, ch.lines[0].at - 0.2) : null;
-  if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
+  const act = ACT_OF[id];
+  const opening = act && act !== shownAct && !game.demo ? act : null;
+  if (act) shownAct = act;
+  const beats = () => {
+    if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
+    if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
+    if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
+  };
   const THEME = { wake: 'village', train: 'village', forestGate: 'forest', forestRun: 'forest', rival: 'rival', boon0: 'forest', beast: 'beast', boon1: 'forest', stairGate: 'forest', approach: 'forest', reveal: 'warden', warden: 'warden', boon2: 'warden', stairs: 'warden', summitWalk: 'abbot', meditate: 'abbot', final: 'final', epilogue: 'victory' };
   audio.setTheme?.(THEME[id] || 'forest');
   if (id === 'reveal') audio.stinger?.('reveal'); else if (id === 'meditate') audio.stinger?.('betrayal'); else if (id === 'epilogue') audio.stinger?.('dawn');
-  if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
   if (ch.kind === 'boon') { $('boon-title').textContent = ch.title; $('boon-text').textContent = ch.line; }
   $('objective').hidden = true;
-  if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
+  if (opening) showInterlude(ACTS[opening], beats); else beats();
 }
+
+// ------------------------------------------------------------------ story interludes
+// A cut to black between acts: chapter number, title and one narrated line. Game time is frozen behind it (the next
+// scene is already set up and its camera settles), so nothing attacks while you read. Tap or press any key to skip.
+let shownAct = null, interlude = null;
+const IL_MS = 4600;
+function showInterlude(a, then) {
+  const el = $('interlude');
+  $('il-kicker').textContent = a.kicker; $('il-title').textContent = a.title; $('il-text').textContent = a.text;
+  el.hidden = false; el.classList.remove('out', 'in'); void el.offsetWidth; el.classList.add('in');
+  interlude?.then?.();
+  interlude = { end: performance.now() + (settings.reduced ? 3200 : IL_MS), then };
+  audio.play('interlude');
+}
+function endInterlude() {
+  if (!interlude) return;
+  const { then } = interlude;
+  interlude = null;
+  const el = $('interlude');
+  el.classList.add('out');
+  setTimeout(() => { if (!interlude) el.hidden = true; }, 900);
+  then?.();
+}
+function cancelInterlude() { interlude = null; $('interlude').hidden = true; }
+$('interlude').addEventListener('pointerdown', () => { if (interlude && performance.now() < interlude.end - IL_MS + 700) return; endInterlude(); });
+addEventListener('keydown', () => { if (interlude && performance.now() > interlude.end - IL_MS + 700) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
@@ -254,6 +286,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (wantAwake && !wakeLock) keepAwake(true); }, { passive: true }); // retry if a phone refused it once
 
 function toTitle() {
+  cancelInterlude(); shownAct = null;
   keepAwake(!!tracker);
   audio.setMusicState('shrine');
   document.body.classList.remove('running', 'drill');
@@ -286,7 +319,7 @@ updateBest();
 let buffered = null;
 const failAt = {}; // last refusal feedback per ability
 function act(action, source = 'key', opts = {}) {
-  if (paused || game.status === 'idle') return false;
+  if (paused || interlude || game.status === 'idle') return false;
   if ((action === 'dodgeL' || action === 'dodgeR') && game.status !== 'fight') return false;
   // any single-hand sign moves Ren on when the road opens
   if (game.status === 'gate' && source === 'sign' && ['red', 'blue', 'guard', 'slash'].includes(action)) action = 'move';
@@ -532,7 +565,8 @@ function frame(now) {
 function tick(now) {
   const real = Math.min(0.05, (now - last) / 1000);
   last = now;
-  const modal = paused || !$('settings').hidden || !$('help').hidden;
+  if (interlude && now >= interlude.end) endInterlude();
+  const modal = paused || !!interlude || !$('settings').hidden || !$('help').hidden;
   const running = !modal && !['idle', 'won', 'defeat'].includes(game.status);
   // Kagero's body crackles with small arcs while he fights
   if (running && game.stage === 'rival' && game.status === 'fight' && Math.random() < real * 0.5) audio.play('arc');

@@ -92,7 +92,10 @@ const HEX_FRAG = /* glsl */ `
     float edge = smoothstep(.43,.5,hexd(gv));
     float scan = .5+.5*sin(vUv.y*20.-uT*8.);
     float col = fres*.9 + edge*.55 + scan*.08;
-    gl_FragColor = vec4(uC*(.7+col*1.8), (fres*.55+edge*.5+.08)*uA);
+    // see-through middle: the barrier frames the enemy instead of painting over it (it used to white out the boss)
+    float off = length(normalize(-vV).xy);
+    float clear = mix(.1, 1., smoothstep(.16, .5, off));
+    gl_FragColor = vec4(uC*(.55+col*1.2), (fres*.55+edge*.5+.05)*uA*clear);
   }`;
 
 export class FX {
@@ -500,9 +503,10 @@ export class FX {
   }
 
   guardHit(perfect) {
-    const p = this.v1.set(0, 0.05, -1.4).applyMatrix4(this.camera.matrixWorld);
-    this.flash(p.clone(), perfect ? 0xfff2a0 : 0x7fe6ff, perfect ? 6 : 4, perfect ? 0.6 : 0.35);
-    this.burst(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 60 : 24, perfect ? 6 : 3.5, 0.6, 0.14, 0);
+    // low in the frame, below the enemy's body, so a block never covers who you are fighting
+    const p = this.v1.set(0, -0.42, -1.4).applyMatrix4(this.camera.matrixWorld);
+    this.flash(p.clone(), perfect ? 0xfff2a0 : 0x7fe6ff, perfect ? 3.2 : 2.2, perfect ? 0.45 : 0.3);
+    this.burst(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 40 : 18, perfect ? 5 : 3, 0.5, 0.12, 0);
     this.ring(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 4 : 2.4, 0.5, { faceCamera: true });
     this.guardMat.uniforms.uA.value = perfect ? 3 : 1.8;
   }
