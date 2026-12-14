@@ -54,3 +54,38 @@ body.low-hp .vital.hp label span { color: #ff6a50; animation: m-lowtext .5s ease
 }
 @media (max-height: 520px) { :root { --bottom-h: 150px; } }
 @media (max-width: 860px) and (max-height: 700px) { .run-hud #journey { display: none; } }
+
+/* ---------------------------------------------------------------- impact frames, speed lines, kill cinematic */
+.speedlines {
+  position: absolute; inset: -20%; z-index: 4; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 255, 255, .0) 0deg 2.2deg, rgba(255, 245, 230, .55) 2.4deg 2.7deg, rgba(255, 255, 255, 0) 2.9deg 6.5deg);
+  -webkit-mask: radial-gradient(circle at 50% 46%, transparent 26%, #000 58%); mask: radial-gradient(circle at 50% 46%, transparent 26%, #000 58%);
+}
+body.impact .speedlines { animation: sl-burst .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes sl-burst { 0% { opacity: calc(var(--impact, 1) * .9); transform: scale(1.25) rotate(0deg); } 100% { opacity: 0; transform: scale(1) rotate(4deg); } }
+/* the one-frame ink inversion */
+body.impact #arena { animation: ink-frame .14s steps(1, end) both; }
+@keyframes ink-frame { 0% { filter: invert(1) grayscale(1) contrast(2.2); } 50% { filter: grayscale(1) contrast(1.8) brightness(1.4); } 100% { filter: none; } }
+/* the killing blow: colour drains out of the world and comes back slowly while the boss burns */
+body.kill-cine #arena { animation: ink-frame .14s steps(1, end) both, kill-grade 4s .14s ease-out both; }
+@keyframes kill-grade { 0% { filter: grayscale(.85) contrast(1.35) brightness(1.1); } 55% { filter: grayscale(.6) contrast(1.2); } 100% { filter: none; } }
+body.kill-cine .speedlines { animation: sl-burst 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+body.kill-cine #combat-ui, body.kill-cine #cue, body.kill-cine #objective { opacity: 0; transition: opacity .3s; }
+body.reduced .speedlines { display: none; }
+body.reduced.impact #arena, body.reduced.kill-cine #arena { animation: none; }
+
+/* ---------------------------------------------------------------- less on screen
+   The fight shows: your health, the boss, the attack coming, and your techniques. Everything else steps aside. */
+.ai { display: none !important; }                      /* the tactician's thinking is for the bosses, not the player */
+.cue #cue-tag { display: none !important; }            /* the long "READ: ..." line; the attack name says enough */
+.route.quiet { opacity: 0 !important; pointer-events: none; transition: opacity .6s; } /* objective fades once read */
+.route.quiet:has(.route-combo:not([hidden])) { opacity: 1 !important; }
+@media (max-width: 860px) {
+  /* phones: one short line under the boss bar instead of a panel */
+  .route { top: 104px !important; right: 12px; left: 12px; width: auto !important; translate: none !important; padding: 5px 10px !important; font-size: .72em; }
+  .route-head { display: none; }
+  .route li:not(.now) { display: none; }
+  .route li { padding-left: 0 !important; }
+  .route li::before { display: none; }
+  .route-combo { margin-top: 4px; padding-top: 4px; font-size: .66rem; }
+}

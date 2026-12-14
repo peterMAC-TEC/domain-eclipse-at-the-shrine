@@ -142,7 +142,7 @@ function route(type, payload) {
       else audio.charge?.(0.8);
       break;
     case 'hit': audio.play('hit'); audio.play('strike', payload.attack); hud.hitFx(payload); hud.hitStreak('break'); break;
-    case 'block': audio.play('block', payload); hud.blockFx(payload.perfect); break;
+    case 'block': audio.play('block', payload); hud.blockFx(payload.perfect); if (payload.perfect) impactFrame(0.5); break;
     case 'biteWarn': audio.play('biteWarn'); break;
     case 'wraithSpawn': audio.play('wraithSpawn'); break;
     case 'wraithDown': audio.play('wraithDown'); break;
@@ -152,7 +152,8 @@ function route(type, payload) {
     case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
-    case 'bossDown': fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
+    case 'bossDown': hud.dialogueUntil = 0; // a taunt from the fight must not hang over the death
+      if (payload !== 'final') killCine(game.executedBoss); fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
     case 'bossGone': hud.hideDefeat(); break;
     case 'finisher': audio.play('finisher'); break;
     case 'shatter': audio.play('shatter'); break;
@@ -169,7 +170,7 @@ function route(type, payload) {
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
-    case 'combo': audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); if (!hud.seen.has(`combo:${payload.id}`)) { hud.markSeen(`combo:${payload.id}`); hud.say(`${payload.name} — ${payload.text}`, 2.4); } break;
+    case 'combo': impactFrame(0.7); audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); if (!hud.seen.has(`combo:${payload.id}`)) { hud.markSeen(`combo:${payload.id}`); hud.say(`${payload.name} — ${payload.text}`, 2.4); } break;
     case 'line': hud.say(`${payload.who} · ${payload.text}`, 5); break;
     case 'substitute': audio.substitute?.(); hud.toast('Substitution — pull him out with Singularity', ''); break;
     case 'cloneDispel': audio.cloneDispel?.(); hud.toast('Clones dispelled', 'good'); break;
@@ -731,6 +732,24 @@ requestAnimationFrame(frame);
 }
 
 initMotion(); // buttons, text and screen motion (src/ui/motion.js)
+
+// ---- anime-style punctuation: speed lines and a one-frame ink inversion on big moments (both skip under Reduce motion)
+function impactFrame(strength = 1) {
+  if (settings.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const b = document.body;
+  b.style.setProperty('--impact', String(strength));
+  b.classList.remove('impact'); void b.offsetWidth; b.classList.add('impact');
+  clearTimeout(impactFrame.t); impactFrame.t = setTimeout(() => b.classList.remove('impact'), 560);
+}
+/** The killing blow on a boss: ink frame, world drained of colour, letterbox, speed lines (cleared on the next chapter). */
+function killCine(executed) {
+  const b = document.body;
+  b.classList.add('cinematic');
+  if (executed || settings.reduced) return;
+  b.classList.remove('kill-cine'); void b.offsetWidth; b.classList.add('kill-cine');
+  impactFrame(1);
+  clearTimeout(killCine.t); killCine.t = setTimeout(() => b.classList.remove('kill-cine'), 4200);
+}
 
 // small debugging / testing hook
 window.__domain = { game, stage, audio, settings, begin, act, tick, sculptsReady };

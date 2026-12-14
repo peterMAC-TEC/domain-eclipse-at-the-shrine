@@ -245,7 +245,7 @@ export class Stage {
       case 'damage': {
         const d = this.lastDelay;
         this.doLater(d, () => {
-          if (this.foe) { this.foe.hurt = 1; this.foe.knock?.(payload.key === 'red' ? 0.7 + (game.castCharge || 0) * 0.6 : payload.key === 'blue' ? 0.25 : payload.combo ? 1.1 : 0.45); }
+          if (this.foe) { this.foe.hurt = 1; this.foe.hitSide = -(this.foe.hitSide || 1); this.foe.knock?.(payload.key === 'red' ? 0.7 + (game.castCharge || 0) * 0.6 : payload.key === 'blue' ? 0.25 : payload.combo ? 1.1 : 0.45); }
           // sparks that fall and bounce on the ground
           const hc = payload.key === 'red' ? 0xffa040 : payload.key === 'blue' ? 0x8ab8ff : 0xffc8f0;
           this.fx.sparks(this.fx.surface(aim), hc, payload.key === 'slash' ? 16 : 11);
@@ -716,6 +716,8 @@ export class Stage {
     }
     else if (game.status === 'idle') this.abbotAwake = 1;
     state.awake = this.abbotAwake ?? 1;
+    // how far left/right of the enemy is still on screen, so dodges and swaps never carry him out of view
+    { const fd = Math.max(2, this.camera.position.distanceTo(this.foePos)); state.foeHalfW = fd * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect; }
 
     for (const [key, a] of Object.entries(this.actors)) {
       if (!a.group.visible) continue;
@@ -723,12 +725,21 @@ export class Stage {
         if (key === 'abbot') { this.actors.abbot.group.position.set(0, terrainY(-188) + 0.01, -188); if (a !== this.foe) a.group.position.set(0, 18, -188); }
         const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
         const body = a.root || a.group;
-        if (a._recoilApplied) { body.position.z -= a._recoilApplied.z; body.rotation.x -= a._recoilApplied.r; }
+        const ap = a._recoilApplied;
+        if (ap) { body.position.z -= ap.z; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
         a.update(dt * slow, state);
-        // knockback from your hits: pushed back and rocked, on a spring (recoil is negative = away from Ren)
-        const rz = a.recoil * 1.1, rr = a.recoil * 0.22;
-        body.position.z += rz; body.rotation.x += rr;
-        a._recoilApplied = { z: rz, r: rr };
+        // knockback from your hits: pushed back, rocked and twisted away from the side you struck, on a spring
+        const rz = a.recoil * 1.1, rr = a.recoil * 0.22, ry = a.recoil * 0.3 * (a.hitSide || 1);
+        // weight: breathing, a crouch that gathers through the wind-up, a stretch on the strike, a squash when hit
+        let sx = 1, sy = 1;
+        if (game.status === 'fight' && !this.reduced) {
+          const tp = state.tg ? state.tg.p : 0, gather = tp * tp * (3 - 2 * tp);
+          sy = 1 + Math.sin(a.time * 1.9) * 0.012 - gather * 0.05 + Math.max(0, a.kick) * 0.07 + Math.min(0, a.recoil) * 0.08;
+          sx = 1 / Math.sqrt(Math.max(0.5, sy)); // keep the volume
+        }
+        body.position.z += rz; body.rotation.x += rr; body.rotation.y += ry;
+        body.scale.x *= sx; body.scale.y *= sy; body.scale.z *= sx;
+        a._recoilApplied = { z: rz, r: rr, y: ry, sx, sy };
       } else a.update(dt, {});
     }
     if (game.status === 'idle') { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
@@ -760,6 +771,11 @@ export class Stage {
         const at = this.foePos.clone();
         at.x += (Math.random() - 0.5) * 1.8; at.y += 0.4 + Math.random() * (AIM[this.foeKey] || 2) * 1.5; at.z += (Math.random() - 0.5) * 1.2;
         const n = 3 + Math.floor((fall + fade) * 8);
+        // each guardian dies in its own element
+        const top = at.clone(); top.y = this.foePos.y + (AIM[this.foeKey] || 2) * (0.6 + Math.random() * 0.8);
+        if (this.foeKey === 'rival' && Math.random() < 0.45) { this.spawnArc(top, 0x7ad8ff, 1.2 + Math.random() * 1.4); if (Math.random() < 0.3) this.flashScreen(0x9fe0ff, 0.05); }
+        else if (this.foeKey === 'beast') this.fx.burst(at, Math.random() < 0.5 ? 0xff7a2a : 0xffd06a, 6, 2.6, 1.1, 0.16, -6);
+        else if (this.foeKey === 'warden' && Math.random() < 0.5) this.fx.sparks(top, 0x5affb0, 8);
         this.fx.burst(at, Math.random() < 0.5 ? 0xffe9c8 : (FOE_TINT[this.foeKey] || 0xff5a3a), n, 1.5 + fade * 4, 0.9, 0.09, -2.2);
       }
       if (td >= L - 0.4) {

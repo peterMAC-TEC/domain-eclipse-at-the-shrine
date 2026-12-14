@@ -1049,6 +1049,9 @@ export class GameAudio {
         this.gong(65, 5, 0.5, t + 0.05);
         this.bell(98, 1.0, 1.6, t + 0.3);
         this.hiss({ dur: 1.0, f: 4000, f2: 200, gain: 0.25, type: 'lowpass' });
+        // the body meets the ground as the camera comes round, then the embers lift away
+        this.thump(70, 22, 0.9, 0.7, t + 2.35, 0.3);
+        this.hiss({ dur: 2.2, f: 300, f2: 2400, gain: 0.08, attack: 1.2, type: 'bandpass' });
         break;
       case 'finisher':
         this.handSeal();

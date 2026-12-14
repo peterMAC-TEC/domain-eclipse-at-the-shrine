@@ -576,7 +576,10 @@ export class Rival extends Actor {
   swap() {
     this.subT = 1;
     this.logX = this.body.position.x;
-    this.offX = (Math.random() < 0.5 ? -1 : 1) * 2.4;
+    // reappear to one side, but always inside the view (on a portrait phone 2.4 x 1.6 m used to land off-screen,
+    // which read as "he disappeared after I hit him")
+    const reach = Math.min(2.4, ((this.halfW ?? 6) * 0.62) / 1.6);
+    this.offX = (Math.random() < 0.5 ? -1 : 1) * reach;
     this.log.position.x = 0;
   }
 
@@ -589,6 +592,7 @@ export class Rival extends Actor {
     const stagger = s.stagger || 0;
     const kneel = damp(this.body.userData.kneel || 0, stagger ? 1 : 0, 8, dt);
     this.body.userData.kneel = kneel;
+    this.halfW = s.foeHalfW ?? this.halfW;
     this.offX = damp(this.offX, 0, 3.5, dt);
     this.subT = Math.max(0, this.subT - dt * 1.6);
     this.log.visible = this.subT > 0.01;
