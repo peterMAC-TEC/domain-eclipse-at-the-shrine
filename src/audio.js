@@ -82,11 +82,17 @@ import { AudioAssets, cueKeys } from './audio-assets.js';
  * Stems change by crossfading gains only, so a state change never restarts the music.
  */
 const MUSIC_STATES = {
-  explore:  { group: 'MUS_003', stems: { MUS_003_BASE: 1 }, theme: 'forest', intensity: 0 },
-  combat:   { group: 'MUS_003', stems: { MUS_003_BASE: 1, MUS_003_PERC: 1 }, theme: 'forest', intensity: 1 },
-  kagero1:  { group: 'MUS_004', stems: { MUS_004_BASE: 1, MUS_004_PERC: 0.8 }, theme: 'rival', intensity: 1 },
-  kagero2:  { group: 'MUS_004', stems: { MUS_004_BASE: 1, MUS_004_PERC: 1, MUS_004_INTENSITY: 0.9 }, theme: 'rival', intensity: 2 },
-  kagero3:  { group: 'MUS_004', stems: { MUS_004_BASE: 1, MUS_004_PERC: 1, MUS_004_INTENSITY: 1, MUS_004_ENRAGE: 1 }, theme: 'rival', intensity: 3 },
+  // recorded CC0 tracks (see public/assets/audio/CREDITS.md); each falls back to the procedural score if missing
+  shrine:   { group: 'MUS_SHRINE', stems: { MUS_SHRINE: 1 }, theme: 'village', intensity: 0 },
+  explore:  { group: 'MUS_WOODS', stems: { MUS_WOODS: 1 }, theme: 'forest', intensity: 0 },
+  combat:   { group: 'MUS_WOODS', stems: { MUS_WOODS: 1.15 }, theme: 'forest', intensity: 1 },
+  summit:   { group: 'MUS_SUMMIT', stems: { MUS_SUMMIT: 1 }, theme: 'abbot', intensity: 0 },
+  boss:     { group: 'MUS_BOSS', stems: { MUS_BOSS: 1 }, theme: 'final', intensity: 2 },
+  beast:    { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 1 }, theme: 'beast', intensity: 2 },
+  kagero1:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 0.85 }, theme: 'rival', intensity: 1 },
+  kagero2:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 0.95 }, theme: 'rival', intensity: 2 },
+  kagero3:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 1.05 }, theme: 'rival', intensity: 3 },
+  silent:   { group: null, stems: {}, hush: 0 },
   finisher: { group: 'keep', stems: {}, intensity: 0, hush: 0.08 },
   resolve:  { group: 'keep', stems: {}, theme: 'victory', intensity: 0, hush: 0.35 },
 };

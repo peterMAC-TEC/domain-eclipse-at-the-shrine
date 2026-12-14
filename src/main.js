@@ -32,6 +32,7 @@ let packP = 0, packCb = null;
 const sculptsReady = loadSculptPack(`${(import.meta.env?.BASE_URL || '/').replace(/\/$/, '')}/assets/sculpts.bin`, SCULPTS, (p) => { packP = p; packCb?.(p); });
 // ------------------------------------------------------------------ core objects
 const audio = new GameAudio();
+audio.setMusicState('shrine'); // title theme until a run starts
 const game = new Game((type, payload) => route(type, payload));
 let tactician = null; // created after the HUD exists
 const hud = new HUD(game);
@@ -145,14 +146,14 @@ function route(type, payload) {
     case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
-    case 'bossDown': if (game.chapter.id === 'rival') audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
+    case 'bossDown': audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
     case 'bossGone': hud.hideDefeat(); break;
     case 'finisher': audio.play('finisher'); break;
     case 'shatter': audio.play('shatter'); break;
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
     case 'retry': audio.play('retry'); hud.toast(`Life lost — ${payload} left`, 'bad'); break;
-    case 'defeat': audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
+    case 'defeat': audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
@@ -175,7 +176,7 @@ function route(type, payload) {
     case 'execStart': audio.setMusicState('finisher'); audio.play('execStart'); hud.execStart(payload); break;
     case 'beat': [].concat(payload.beat.audio || []).forEach((a) => audio.play(a)); if (payload.beat.text && payload.beat.type !== 'input') hud.say(payload.beat.text, 3.2); break;
     case 'execInput': audio.play('execInput', payload); hud.toast(payload.quality === 'perfect' ? 'Perfect ritual' : 'Ritual complete', 'good'); break;
-    case 'execFail': audio.setMusicState(`kagero${game.phase}`); audio.play('fail'); hud.toast('Too slow — he broke free!', 'bad'); break;
+    case 'execFail': audio.setMusicState(game.chapter.id === 'rival' ? `kagero${game.phase}` : chapterMusic(game.chapter)); audio.play('fail'); hud.toast('Too slow — he broke free!', 'bad'); break;
     case 'reward': hud.toast(`${payload.name} obtained`, 'good'); break;
     case 'readStart': audio.play('read'); break;
     case 'read': hud.toast(`Kagero read your ${payload.name} — vary your rituals`, 'bad'); break;
@@ -200,9 +201,7 @@ function onChapter(id) {
   if (id === 'final') intensity = 2;
   audio.setIntensity(intensity);
   // adaptive music + ambience for the vertical slice (other chapters keep the procedural themes)
-  if (id === 'rival') audio.setMusicState('kagero1');
-  else if (['forestGate', 'forestRun'].includes(id)) audio.setMusicState(ch.kind === 'waves' ? 'combat' : 'explore');
-  else audio.clearMusicState?.();
+  audio.setMusicState(chapterMusic(ch));
   audio.setAmbience(id === 'rival' ? 'rain' : ['forestGate', 'forestRun', 'train', 'wake'].includes(id) ? 'forest' : ['final', 'meditate', 'summitWalk', 'epilogue'].includes(id) ? 'summit' : null);
   const firstHold = ch.lines?.[0] ? Math.max(2.5, ch.lines[0].at - 0.2) : null;
   if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
@@ -236,7 +235,13 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   if (camera) startTracking();
 }
 
+// which recorded track plays in each chapter (CC0, see public/assets/audio/CREDITS.md)
+const CHAPTER_MUSIC = { train: 'shrine', wake: 'shrine', boon0: 'shrine', epilogue: 'shrine', rival: 'kagero1', beast: 'beast',
+  warden: 'boss', final: 'boss', reveal: 'summit', summitWalk: 'summit', meditate: 'summit' };
+function chapterMusic(ch) { return CHAPTER_MUSIC[ch.id] || (ch.kind === 'waves' ? 'combat' : 'explore'); }
+
 function toTitle() {
+  audio.setMusicState('shrine');
   document.body.classList.remove('running', 'drill');
   paused = false;
   $('pause').hidden = true;

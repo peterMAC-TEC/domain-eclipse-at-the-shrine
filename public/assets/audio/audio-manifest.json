@@ -12,7 +12,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -30,7 +30,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -48,7 +48,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -66,7 +66,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -84,7 +84,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -102,7 +102,7 @@
    "kind": "stem",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -120,7 +120,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "execStart"
@@ -139,7 +139,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "goldenPulse"
@@ -158,7 +158,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "release"
@@ -171,22 +171,21 @@
   {
    "id": "MUS_012_DEFEAT",
    "files": [
-    "music/MUS_012_shrine_reset.ogg"
+    "music/MUS_012_DEFEAT.ogg"
    ],
    "bus": "music",
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 1,
    "cues": [
-    "defeat",
-    "retry"
+    "defeat"
    ],
    "caption": "",
-   "direction": "Minimal bell motif and low transition, 3–5 s.",
+   "direction": "Game over: koto and pan flute (\"Death of a Ninja\" by Joth, CC0).",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "MUS_001",
@@ -197,7 +196,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -214,7 +213,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -231,7 +230,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -248,7 +247,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -265,7 +264,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -282,7 +281,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -299,7 +298,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -316,7 +315,7 @@
    "kind": "cue",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [],
    "caption": "",
@@ -333,7 +332,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -350,7 +349,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -369,7 +368,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -386,7 +385,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -403,7 +402,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -420,7 +419,7 @@
    "kind": "loop",
    "loop": true,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -437,7 +436,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -454,7 +453,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -471,7 +470,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -482,13 +481,13 @@
   {
    "id": "SFX_GESTURE_RECOGNISED_FIREBALL",
    "files": [
-    "sfx/gestures/SFX_GESTURE_RECOGNISED_FIREBALL.ogg"
+    "sfx/SFX_GESTURE_RECOGNISED_FIREBALL_0.ogg"
    ],
    "bus": "ui",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 0.6,
+   "gain": 0.35,
    "maxVoices": 1,
    "cues": [
     "recognised:red"
@@ -496,18 +495,18 @@
    "caption": "",
    "direction": "Open palm recognised: a short ember flare, warm and dry.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_GESTURE_RECOGNISED_SINGULARITY",
    "files": [
-    "sfx/gestures/SFX_GESTURE_RECOGNISED_SINGULARITY.ogg"
+    "sfx/SFX_GESTURE_RECOGNISED_SINGULARITY_0.ogg"
    ],
    "bus": "ui",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 0.6,
+   "gain": 0.35,
    "maxVoices": 1,
    "cues": [
     "recognised:blue"
@@ -515,88 +514,12 @@
    "caption": "",
    "direction": "Recognition confirmation for Singularity: inward glassy swell. <150 ms, quiet, non-irritating.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_GESTURE_RECOGNISED_SHIELD",
    "files": [
-    "sfx/gestures/SFX_GESTURE_RECOGNISED_SHIELD.ogg"
-   ],
-   "bus": "ui",
-   "kind": "oneshot",
-   "loop": false,
-   "preload": true,
-   "gain": 0.6,
-   "maxVoices": 1,
-   "cues": [
-    "recognised:guard"
-   ],
-   "caption": "",
-   "direction": "Recognition confirmation for Barrier: short bronze chime. <150 ms, quiet, non-irritating.",
-   "priority": "slice",
-   "status": "missing"
-  },
-  {
-   "id": "SFX_GESTURE_RECOGNISED_SEVER",
-   "files": [
-    "sfx/gestures/SFX_GESTURE_RECOGNISED_SEVER.ogg"
-   ],
-   "bus": "ui",
-   "kind": "oneshot",
-   "loop": false,
-   "preload": true,
-   "gain": 0.6,
-   "maxVoices": 1,
-   "cues": [
-    "recognised:slash"
-   ],
-   "caption": "",
-   "direction": "Recognition confirmation for Sever: bright paper-cut tick. <150 ms, quiet, non-irritating.",
-   "priority": "slice",
-   "status": "missing"
-  },
-  {
-   "id": "SFX_GESTURE_RECOGNISED_FORBIDDEN_SEAL",
-   "files": [
-    "sfx/gestures/SFX_GESTURE_RECOGNISED_FORBIDDEN_SEAL.ogg"
-   ],
-   "bus": "ui",
-   "kind": "oneshot",
-   "loop": false,
-   "preload": true,
-   "gain": 0.6,
-   "maxVoices": 1,
-   "cues": [
-    "recognised:domain"
-   ],
-   "caption": "",
-   "direction": "Recognition confirmation for Domain: deep bell + breath. <150 ms, quiet, non-irritating.",
-   "priority": "slice",
-   "status": "missing"
-  },
-  {
-   "id": "SFX_GESTURE_REJECTED",
-   "files": [
-    "sfx/gestures/SFX_GESTURE_REJECTED.ogg"
-   ],
-   "bus": "ui",
-   "kind": "oneshot",
-   "loop": false,
-   "preload": true,
-   "gain": 0.5,
-   "maxVoices": 1,
-   "cues": [
-    "fail"
-   ],
-   "caption": "",
-   "direction": "Soft muted wood knock, <120 ms.",
-   "priority": "slice",
-   "status": "missing"
-  },
-  {
-   "id": "SFX_GESTURE_BUFFERED",
-   "files": [
-    "sfx/gestures/SFX_GESTURE_BUFFERED.ogg"
+    "sfx/SFX_GESTURE_RECOGNISED_SHIELD_0.ogg"
    ],
    "bus": "ui",
    "kind": "oneshot",
@@ -605,23 +528,103 @@
    "gain": 0.4,
    "maxVoices": 1,
    "cues": [
+    "recognised:guard"
+   ],
+   "caption": "",
+   "direction": "Recognition confirmation for Barrier: short bronze chime. <150 ms, quiet, non-irritating.",
+   "priority": "slice",
+   "status": "present"
+  },
+  {
+   "id": "SFX_GESTURE_RECOGNISED_SEVER",
+   "files": [
+    "sfx/SFX_GESTURE_RECOGNISED_SEVER_0.ogg"
+   ],
+   "bus": "ui",
+   "kind": "oneshot",
+   "loop": false,
+   "preload": true,
+   "gain": 0.35,
+   "maxVoices": 1,
+   "cues": [
+    "recognised:slash"
+   ],
+   "caption": "",
+   "direction": "Recognition confirmation for Sever: bright paper-cut tick. <150 ms, quiet, non-irritating.",
+   "priority": "slice",
+   "status": "present"
+  },
+  {
+   "id": "SFX_GESTURE_RECOGNISED_FORBIDDEN_SEAL",
+   "files": [
+    "sfx/SFX_GESTURE_RECOGNISED_FORBIDDEN_SEAL_0.ogg"
+   ],
+   "bus": "ui",
+   "kind": "oneshot",
+   "loop": false,
+   "preload": true,
+   "gain": 0.4,
+   "maxVoices": 1,
+   "cues": [
+    "recognised:domain"
+   ],
+   "caption": "",
+   "direction": "Recognition confirmation for Domain: deep bell + breath. <150 ms, quiet, non-irritating.",
+   "priority": "slice",
+   "status": "present"
+  },
+  {
+   "id": "SFX_GESTURE_REJECTED",
+   "files": [
+    "sfx/SFX_GESTURE_REJECTED_0.ogg",
+    "sfx/SFX_GESTURE_REJECTED_1.ogg",
+    "sfx/SFX_GESTURE_REJECTED_2.ogg",
+    "sfx/SFX_GESTURE_REJECTED_3.ogg",
+    "sfx/SFX_GESTURE_REJECTED_4.ogg"
+   ],
+   "bus": "ui",
+   "kind": "oneshot",
+   "loop": false,
+   "preload": true,
+   "gain": 0.35,
+   "maxVoices": 1,
+   "cues": [
+    "fail"
+   ],
+   "caption": "",
+   "direction": "Soft muted wood knock, <120 ms.",
+   "priority": "slice",
+   "status": "present"
+  },
+  {
+   "id": "SFX_GESTURE_BUFFERED",
+   "files": [
+    "sfx/SFX_GESTURE_BUFFERED_0.ogg"
+   ],
+   "bus": "ui",
+   "kind": "oneshot",
+   "loop": false,
+   "preload": true,
+   "gain": 0.25,
+   "maxVoices": 1,
+   "cues": [
     "buffered"
    ],
    "caption": "",
    "direction": "Tiny held tick: input remembered.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_COMBO_CONFIRMED",
    "files": [
-    "sfx/gestures/SFX_COMBO_CONFIRMED.ogg"
+    "sfx/SFX_COMBO_CONFIRMED_0.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.55,
    "maxVoices": 1,
    "cues": [
     "combo"
@@ -629,18 +632,18 @@
    "caption": "",
    "direction": "Two-note bronze confirmation + shimmer.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SEAL_READY",
    "files": [
-    "sfx/gestures/SFX_SEAL_READY.ogg"
+    "sfx/SFX_SEAL_READY_0.ogg"
    ],
    "bus": "ui",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 1,
    "cues": [
     "sealReady"
@@ -648,20 +651,21 @@
    "caption": "",
    "direction": "Rising bell pair.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_PLAYER_DODGE",
    "files": [
-    "sfx/player/SFX_PLAYER_DODGE_01.ogg",
-    "sfx/player/SFX_PLAYER_DODGE_02.ogg",
-    "sfx/player/SFX_PLAYER_DODGE_03.ogg"
+    "sfx/SFX_PLAYER_DODGE_0.ogg",
+    "sfx/SFX_PLAYER_DODGE_1.ogg",
+    "sfx/SFX_PLAYER_DODGE_2.ogg",
+    "sfx/SFX_PLAYER_DODGE_3.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 3,
    "cues": [
     "dodge"
@@ -669,20 +673,22 @@
    "caption": "",
    "direction": "Cloth whoosh + sandal scuff, pans with direction.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_PLAYER_HIT",
    "files": [
-    "sfx/player/SFX_PLAYER_HIT_01.ogg",
-    "sfx/player/SFX_PLAYER_HIT_02.ogg",
-    "sfx/player/SFX_PLAYER_HIT_03.ogg"
+    "sfx/SFX_PLAYER_HIT_0.ogg",
+    "sfx/SFX_PLAYER_HIT_1.ogg",
+    "sfx/SFX_PLAYER_HIT_2.ogg",
+    "sfx/SFX_PLAYER_HIT_3.ogg",
+    "sfx/SFX_PLAYER_HIT_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.8,
    "maxVoices": 3,
    "cues": [
     "hit"
@@ -690,7 +696,7 @@
    "caption": "",
    "direction": "Body impact + breath grunt (no gore).",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_PLAYER_PERFECT_DODGE",
@@ -701,7 +707,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "evade:perfect"
@@ -723,7 +729,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -743,7 +749,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -763,7 +769,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -780,7 +786,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -797,7 +803,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -814,7 +820,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -831,7 +837,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "defeat"
@@ -850,7 +856,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -878,13 +884,17 @@
   {
    "id": "SFX_FIREBALL_LAUNCH",
    "files": [
-    "sfx/abilities/SFX_FIREBALL_LAUNCH.ogg"
+    "sfx/SFX_FIREBALL_LAUNCH_0.ogg",
+    "sfx/SFX_FIREBALL_LAUNCH_1.ogg",
+    "sfx/SFX_FIREBALL_LAUNCH_2.ogg",
+    "sfx/SFX_FIREBALL_LAUNCH_3.ogg",
+    "sfx/SFX_FIREBALL_LAUNCH_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 3,
    "cues": [
     "cast:red"
@@ -892,18 +902,22 @@
    "caption": "Fireball — a low rush",
    "direction": "Fireball launch: a rushing flame whoosh with a low thump; layer a brighter crackle for a full charge.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SINGULARITY_PULL",
    "files": [
-    "sfx/abilities/SFX_SINGULARITY_PULL.ogg"
+    "sfx/SFX_SINGULARITY_PULL_0.ogg",
+    "sfx/SFX_SINGULARITY_PULL_1.ogg",
+    "sfx/SFX_SINGULARITY_PULL_2.ogg",
+    "sfx/SFX_SINGULARITY_PULL_3.ogg",
+    "sfx/SFX_SINGULARITY_PULL_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 3,
    "cues": [
     "cast:blue"
@@ -911,18 +925,22 @@
    "caption": "Singularity — a rising pull",
    "direction": "Inward pull swell 0.6 s then crushing implosion.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SHIELD_FORM",
    "files": [
-    "sfx/abilities/SFX_SHIELD_FORM.ogg"
+    "sfx/SFX_SHIELD_FORM_0.ogg",
+    "sfx/SFX_SHIELD_FORM_1.ogg",
+    "sfx/SFX_SHIELD_FORM_2.ogg",
+    "sfx/SFX_SHIELD_FORM_3.ogg",
+    "sfx/SFX_SHIELD_FORM_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.4,
    "maxVoices": 3,
    "cues": [
     "cast:guard"
@@ -930,18 +948,21 @@
    "caption": "Shield — a chime",
    "direction": "Bronze seal forming, bright chime.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SEVER_SWING",
    "files": [
-    "sfx/abilities/SFX_SEVER_SWING.ogg"
+    "sfx/SFX_SEVER_SWING_0.ogg",
+    "sfx/SFX_SEVER_SWING_1.ogg",
+    "sfx/SFX_SEVER_SWING_2.ogg",
+    "sfx/SFX_SEVER_SWING_3.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 3,
    "cues": [
     "cast:slash"
@@ -949,7 +970,7 @@
    "caption": "Sever — a bright cut",
    "direction": "Paper-thin blade swing, high shimmer.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_FORBIDDEN_SEAL_ACTIVATE",
@@ -960,7 +981,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "cast:domain"
@@ -973,13 +994,17 @@
   {
    "id": "SFX_SHIELD_BLOCK",
    "files": [
-    "sfx/abilities/SFX_SHIELD_BLOCK.ogg"
+    "sfx/SFX_SHIELD_BLOCK_0.ogg",
+    "sfx/SFX_SHIELD_BLOCK_1.ogg",
+    "sfx/SFX_SHIELD_BLOCK_2.ogg",
+    "sfx/SFX_SHIELD_BLOCK_3.ogg",
+    "sfx/SFX_SHIELD_BLOCK_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 3,
    "cues": [
     "block"
@@ -987,18 +1012,22 @@
    "caption": "",
    "direction": "Blade on spiritual barrier.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SHIELD_PERFECT_COUNTER",
    "files": [
-    "sfx/abilities/SFX_SHIELD_PERFECT_COUNTER.ogg"
+    "sfx/SFX_SHIELD_PERFECT_COUNTER_0.ogg",
+    "sfx/SFX_SHIELD_PERFECT_COUNTER_1.ogg",
+    "sfx/SFX_SHIELD_PERFECT_COUNTER_2.ogg",
+    "sfx/SFX_SHIELD_PERFECT_COUNTER_3.ogg",
+    "sfx/SFX_SHIELD_PERFECT_COUNTER_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.75,
    "maxVoices": 3,
    "cues": [
     "block:perfect"
@@ -1006,19 +1035,22 @@
    "caption": "Perfect block",
    "direction": "Bright bell clash + counter shove.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SEVER_IMPACT",
    "files": [
-    "sfx/abilities/SFX_SEVER_IMPACT_01.ogg",
-    "sfx/abilities/SFX_SEVER_IMPACT_02.ogg"
+    "sfx/SFX_SEVER_IMPACT_0.ogg",
+    "sfx/SFX_SEVER_IMPACT_1.ogg",
+    "sfx/SFX_SEVER_IMPACT_2.ogg",
+    "sfx/SFX_SEVER_IMPACT_3.ogg",
+    "sfx/SFX_SEVER_IMPACT_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 3,
    "cues": [
     "impact"
@@ -1026,18 +1058,19 @@
    "caption": "",
    "direction": "Generic ability impact on the boss.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_BLACK_STAR_COLLAPSE",
    "files": [
-    "sfx/abilities/SFX_BLACK_STAR_COLLAPSE.ogg"
+    "sfx/SFX_BLACK_STAR_COLLAPSE_0.ogg",
+    "sfx/SFX_BLACK_STAR_COLLAPSE_1.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.8,
    "maxVoices": 3,
    "cues": [
     "combo:blackstar"
@@ -1045,18 +1078,22 @@
    "caption": "Black Star",
    "direction": "Space collapse: sub drop + implosion.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_INFERNO_CUTTER",
    "files": [
-    "sfx/abilities/SFX_INFERNO_CUTTER.ogg"
+    "sfx/SFX_INFERNO_CUTTER_0.ogg",
+    "sfx/SFX_INFERNO_CUTTER_1.ogg",
+    "sfx/SFX_INFERNO_CUTTER_2.ogg",
+    "sfx/SFX_INFERNO_CUTTER_3.ogg",
+    "sfx/SFX_INFERNO_CUTTER_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 3,
    "cues": [
     "combo:inferno"
@@ -1064,18 +1101,22 @@
    "caption": "Soul Partition",
    "direction": "Palm then V: a flame swept into a blade — a roaring sweep with a sizzling tail.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SHIELD_BURST",
    "files": [
-    "sfx/abilities/SFX_SHIELD_BURST.ogg"
+    "sfx/SFX_SHIELD_BURST_0.ogg",
+    "sfx/SFX_SHIELD_BURST_1.ogg",
+    "sfx/SFX_SHIELD_BURST_2.ogg",
+    "sfx/SFX_SHIELD_BURST_3.ogg",
+    "sfx/SFX_SHIELD_BURST_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 3,
    "cues": [
     "combo:shieldburst"
@@ -1083,18 +1124,22 @@
    "caption": "Heaven's Rejection",
    "direction": "Fist then palm: the barrier shatters outward as a fire wave — glassy crack into a roaring burst.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_COUNTER_SLASH",
    "files": [
-    "sfx/abilities/SFX_COUNTER_SLASH.ogg"
+    "sfx/SFX_COUNTER_SLASH_0.ogg",
+    "sfx/SFX_COUNTER_SLASH_1.ogg",
+    "sfx/SFX_COUNTER_SLASH_2.ogg",
+    "sfx/SFX_COUNTER_SLASH_3.ogg",
+    "sfx/SFX_COUNTER_SLASH_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": true,
-   "gain": 1.0,
+   "gain": 0.7,
    "maxVoices": 3,
    "cues": [
     "combo:counterslash"
@@ -1102,7 +1147,7 @@
    "caption": "Thousand Fold Mirror",
    "direction": "Block then V: a metallic parry ring cut off by a fast spirit slash.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_LIGHTNING_CHARGE",
@@ -1113,7 +1158,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "telegraph:dash",
@@ -1128,13 +1173,17 @@
   {
    "id": "SFX_LIGHTNING_DASH",
    "files": [
-    "sfx/lightning/SFX_LIGHTNING_DASH.ogg"
+    "sfx/SFX_LIGHTNING_DASH_0.ogg",
+    "sfx/SFX_LIGHTNING_DASH_1.ogg",
+    "sfx/SFX_LIGHTNING_DASH_2.ogg",
+    "sfx/SFX_LIGHTNING_DASH_3.ogg",
+    "sfx/SFX_LIGHTNING_DASH_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.5,
    "maxVoices": 3,
    "cues": [
     "strike:dash"
@@ -1142,7 +1191,7 @@
    "caption": "",
    "direction": "Lightning dash pass-by.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_LIGHTNING_THUNDER_CRACK",
@@ -1155,7 +1204,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "storm"
@@ -1176,7 +1225,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "arc"
@@ -1195,7 +1244,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "thunderReverse"
@@ -1214,7 +1263,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "telegraph:splitter"
@@ -1233,7 +1282,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "dissolve"
@@ -1252,7 +1301,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1269,7 +1318,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1286,7 +1335,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1303,7 +1352,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1320,7 +1369,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1337,7 +1386,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1354,7 +1403,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1371,7 +1420,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1388,7 +1437,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1405,7 +1454,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1422,7 +1471,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1439,7 +1488,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1456,7 +1505,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1473,7 +1522,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1490,7 +1539,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1507,7 +1556,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1524,7 +1573,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1541,7 +1590,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1558,7 +1607,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1569,13 +1618,17 @@
   {
    "id": "SFX_HIT_HEAVY",
    "files": [
-    "sfx/combat/SFX_HIT_HEAVY.ogg"
+    "sfx/SFX_HIT_HEAVY_0.ogg",
+    "sfx/SFX_HIT_HEAVY_1.ogg",
+    "sfx/SFX_HIT_HEAVY_2.ogg",
+    "sfx/SFX_HIT_HEAVY_3.ogg",
+    "sfx/SFX_HIT_HEAVY_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.85,
    "maxVoices": 3,
    "cues": [
     "strike:splitter",
@@ -1584,18 +1637,22 @@
    "caption": "",
    "direction": "Heavy impact.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_STAGGER",
    "files": [
-    "sfx/combat/SFX_STAGGER.ogg"
+    "sfx/SFX_STAGGER_0.ogg",
+    "sfx/SFX_STAGGER_1.ogg",
+    "sfx/SFX_STAGGER_2.ogg",
+    "sfx/SFX_STAGGER_3.ogg",
+    "sfx/SFX_STAGGER_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.8,
    "maxVoices": 3,
    "cues": [
     "poiseBreak"
@@ -1603,7 +1660,7 @@
    "caption": "Poise broken",
    "direction": "Armour/poise crack + bronze ring.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_BOSS_PHASE",
@@ -1614,7 +1671,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "phase"
@@ -1633,7 +1690,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "execReady"
@@ -1652,7 +1709,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [
     "bossDown"
@@ -1671,7 +1728,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 3,
    "cues": [],
    "caption": "",
@@ -1688,7 +1745,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "execStart"
@@ -1701,13 +1758,17 @@
   {
    "id": "SFX_EXEC_SEAL_CATCH",
    "files": [
-    "sfx/cinematics/SFX_EXEC_SEAL_CATCH.ogg"
+    "sfx/SFX_EXEC_SEAL_CATCH_0.ogg",
+    "sfx/SFX_EXEC_SEAL_CATCH_1.ogg",
+    "sfx/SFX_EXEC_SEAL_CATCH_2.ogg",
+    "sfx/SFX_EXEC_SEAL_CATCH_3.ogg",
+    "sfx/SFX_EXEC_SEAL_CATCH_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 1,
    "cues": [
     "sealCatch"
@@ -1715,7 +1776,7 @@
    "caption": "Golden seals catch the blade",
    "direction": "Two bronze seals clamp: metallic ring + bell.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_SILENCE_DROP",
@@ -1726,7 +1787,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "silence"
@@ -1739,13 +1800,17 @@
   {
    "id": "SFX_EXEC_PROMPT",
    "files": [
-    "sfx/cinematics/SFX_EXEC_PROMPT.ogg"
+    "sfx/SFX_EXEC_PROMPT_0.ogg",
+    "sfx/SFX_EXEC_PROMPT_1.ogg",
+    "sfx/SFX_EXEC_PROMPT_2.ogg",
+    "sfx/SFX_EXEC_PROMPT_3.ogg",
+    "sfx/SFX_EXEC_PROMPT_4.ogg"
    ],
    "bus": "sfx",
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 0.6,
    "maxVoices": 1,
    "cues": [
     "execPrompt"
@@ -1753,7 +1818,7 @@
    "caption": "",
    "direction": "Two wood clacks: the ritual prompt.",
    "priority": "slice",
-   "status": "missing"
+   "status": "present"
   },
   {
    "id": "SFX_EXEC_RITUAL_PERFECT",
@@ -1764,7 +1829,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "execInput:perfect"
@@ -1783,7 +1848,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "execInput:clean"
@@ -1802,7 +1867,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "afterimage"
@@ -1821,7 +1886,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "goldenPulse"
@@ -1840,7 +1905,7 @@
    "kind": "oneshot",
    "loop": false,
    "preload": false,
-   "gain": 1.0,
+   "gain": 1,
    "maxVoices": 1,
    "cues": [
     "lastSpark"
@@ -1849,6 +1914,96 @@
    "direction": "Single tiny spark on the abandoned sword.",
    "priority": "slice",
    "status": "missing"
+  },
+  {
+   "id": "MUS_SHRINE",
+   "files": [
+    "music/MUS_SHRINE.ogg"
+   ],
+   "bus": "music",
+   "kind": "stem",
+   "loop": true,
+   "preload": false,
+   "gain": 1.7,
+   "maxVoices": 1,
+   "cues": [],
+   "caption": "",
+   "direction": "Shrine theme: koto, shamisen and shakuhachi (\"Oriental Somber\" by tozan, CC0).",
+   "priority": "slice",
+   "status": "present",
+   "group": "MUS_SHRINE"
+  },
+  {
+   "id": "MUS_WOODS",
+   "files": [
+    "music/MUS_WOODS.ogg"
+   ],
+   "bus": "music",
+   "kind": "stem",
+   "loop": true,
+   "preload": false,
+   "gain": 1.8,
+   "maxVoices": 1,
+   "cues": [],
+   "caption": "",
+   "direction": "Woods / road ambient loop (\"Cathedral in the forest\" by congusbongus, CC0).",
+   "priority": "slice",
+   "status": "present",
+   "group": "MUS_WOODS"
+  },
+  {
+   "id": "MUS_RIVAL",
+   "files": [
+    "music/MUS_RIVAL.ogg"
+   ],
+   "bus": "music",
+   "kind": "stem",
+   "loop": true,
+   "preload": false,
+   "gain": 1.6,
+   "maxVoices": 1,
+   "cues": [],
+   "caption": "",
+   "direction": "Rival and Beast fights: drums and violin (\"Dramatic Boss Encounter\" by cynicmusic, CC0).",
+   "priority": "slice",
+   "status": "present",
+   "group": "MUS_RIVAL"
+  },
+  {
+   "id": "MUS_BOSS",
+   "files": [
+    "music/MUS_BOSS.ogg"
+   ],
+   "bus": "music",
+   "kind": "stem",
+   "loop": true,
+   "preload": false,
+   "gain": 1.6,
+   "maxVoices": 1,
+   "cues": [],
+   "caption": "",
+   "direction": "Warden and Abbot fights: orchestral (\"Boss Battle Music\" by Juhani Junkala, CC0).",
+   "priority": "slice",
+   "status": "present",
+   "group": "MUS_BOSS"
+  },
+  {
+   "id": "MUS_SUMMIT",
+   "files": [
+    "music/MUS_SUMMIT.ogg"
+   ],
+   "bus": "music",
+   "kind": "stem",
+   "loop": true,
+   "preload": false,
+   "gain": 1.7,
+   "maxVoices": 1,
+   "cues": [],
+   "caption": "",
+   "direction": "Eclipse / summit drone with voices (\"Dark Zen\" by Tsorthan Grove, CC0).",
+   "priority": "slice",
+   "status": "present",
+   "group": "MUS_SUMMIT"
   }
  ]
 }
