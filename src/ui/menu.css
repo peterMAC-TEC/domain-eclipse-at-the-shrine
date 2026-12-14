@@ -24,51 +24,82 @@
 .intro .lede { font-style: italic; color: #d9cbc2; font-size: 1.02em; max-width: 400px; margin: 6px 0 18px; }
 .intro .lede b { font-style: normal; color: #ffd9a0; }
 
-/* ---------------------------------------------------------------- the menu */
-.intro .title-menu { display: flex !important; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; flex-wrap: nowrap !important; }
+/* ---------------------------------------------------------------- the menu: katanas and ninja weapons */
+.intro .title-menu { display: flex !important; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 14px; flex-wrap: nowrap !important; }
 .intro .title-menu button {
-  all: unset; box-sizing: border-box; position: relative; isolation: isolate; cursor: pointer;
-  display: inline-flex; align-items: baseline; gap: .6em;
-  padding: .32em 1.4em .38em 1.9em; margin-left: -1.9em;
-  font-family: var(--serif); font-size: clamp(1.08rem, 2.2vw, 1.32rem); font-weight: 600; letter-spacing: .04em;
-  color: rgba(241, 232, 226, .62); text-shadow: 0 2px 10px rgba(0, 0, 0, .7);
-  transition: color .25s, translate .35s cubic-bezier(.3, 1.6, .5, 1), letter-spacing .35s cubic-bezier(.16, 1, .3, 1);
+  all: unset; box-sizing: border-box; position: relative; isolation: isolate; cursor: pointer; display: inline-flex; align-items: center;
+  font-family: var(--serif); font-weight: 600; letter-spacing: .04em; color: rgba(241, 232, 226, .72);
+  transition: translate .35s cubic-bezier(.3, 1.6, .5, 1), color .25s, filter .25s;
   animation: none !important; box-shadow: none !important; transform: none !important; min-width: 0 !important; flex: none !important;
-  background: none !important; border: 0 !important; text-transform: none !important; overflow: visible !important; filter: none !important;
+  background: none !important; border: 0 !important; text-transform: none !important; overflow: visible !important;
 }
 .intro .title-menu button em { font-style: normal; }
-.intro .title-menu button small { font: 600 .62em var(--hud); letter-spacing: .2em; color: var(--gold); opacity: .8; }
-.intro .title-menu button > span { font-size: .8em; opacity: .7; }
-/* the brush stroke under the chosen word */
-.intro .title-menu button::before {
-  content: '' !important; position: absolute !important; z-index: -1; inset: 4% -2% 0 .9em !important; padding: 0 !important;
-  background: linear-gradient(95deg, #d8402c, #b42a22 60%, rgba(150, 30, 24, .0)) !important;
-  -webkit-mask: var(--ink-stroke) center / 100% 100% no-repeat !important; mask: var(--ink-stroke) center / 100% 100% no-repeat !important;
-  -webkit-mask-composite: source-over !important; mask-composite: add !important;
-  transform: scaleX(0); transform-origin: left center; opacity: 1 !important; border: 0 !important; width: auto !important; height: auto !important;
-  transition: transform .45s cubic-bezier(.16, 1, .3, 1); animation: none !important; rotate: -1.2deg;
+.intro .title-menu button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+/* the old ink stroke / flame pseudo-elements are not used by the weapons */
+.intro .title-menu button.weapon::before, .intro .title-menu button.weapon::after { content: none !important; display: none !important; }
+
+/* ---- katana: hilt + steel blade that carries the label. Hover draws it a little further from the scabbard. */
+.intro .title-menu .blade { padding: 0 !important; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .65)); }
+.intro .title-menu .blade .hilt { width: 92px; height: 34px; flex: none; margin-right: -2px; z-index: 2; transition: rotate .35s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 100% 50%; }
+.intro .title-menu .blade em {
+  position: relative; isolation: isolate; display: block; padding: .5em 3.2em .5em 1.1em; color: #17110f; text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
+  font-size: clamp(1.05rem, 2.4vw, 1.4rem); letter-spacing: .06em; overflow: hidden;
+  background: linear-gradient(180deg, #fbfcfd 0%, #d5dae0 38%, #9aa2ab 62%, #c8ced5 100%);
+  clip-path: polygon(0 8%, calc(100% - 46px) 4%, calc(100% - 14px) 22%, 100% 46%, calc(100% - 26px) 92%, 0 96%);
 }
-/* a small flame that marks the chosen line */
-.intro .title-menu button::after {
-  content: '' !important; position: absolute !important; left: .45em !important; top: 50% !important; inset: auto auto auto .45em !important;
-  width: .5em !important; height: .5em !important; margin-top: -.25em; border-radius: 50% 50% 50% 0; rotate: -45deg;
-  background: radial-gradient(circle at 60% 40%, #fff2c8, #ffb050 45%, #e4503a) !important; box-shadow: 0 0 12px #ff8a40 !important;
-  translate: none !important; transform: scale(0) !important; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1) !important; animation: none !important; opacity: 1 !important;
+/* hamon: the wavy temper line along the edge */
+.intro .title-menu .blade em::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 22%; pointer-events: none; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 4 Q5 0 10 4 T20 4 T30 4 T40 4 V10 H0Z' fill='white' opacity='.75'/%3E%3C/svg%3E") 0 0 / 40px 100% repeat-x;
+  mix-blend-mode: screen;
 }
-.intro .title-menu button:hover, .intro .title-menu button:focus-visible { color: #fff; translate: 6px 0; letter-spacing: .07em; outline: none; }
-.intro .title-menu button:hover::before, .intro .title-menu button:focus-visible::before { transform: scaleX(1); }
-.intro .title-menu button:hover::after, .intro .title-menu button:focus-visible::after { transform: scale(1) !important; animation: m-flick 1.2s ease-in-out infinite !important; }
-@keyframes m-flick { 50% { filter: brightness(1.4); scale: 1.15 1.25; } }
-/* the first line is the one to press: larger, already inked */
-.intro .title-menu .primary { font-size: clamp(1.5rem, 3.4vw, 2rem); color: #fff; margin-bottom: 6px; letter-spacing: .05em; }
-.intro .title-menu .primary::before { transform: scaleX(1); }
-.intro .title-menu .primary::after { transform: scale(1) !important; animation: m-flick 1.2s ease-in-out infinite !important; }
-/* while another line is pointed at, the first line's ink recedes so only one stroke reads as chosen */
-.intro .title-menu:has(button:not(.primary):hover) .primary::before,
-.intro .title-menu:has(button:not(.primary):focus-visible) .primary::before { transform: scaleX(.12); }
-.intro .title-menu:has(button:not(.primary):hover) .primary { color: rgba(241, 232, 226, .75); }
-.intro .title-menu .primary:active, .intro .title-menu button:active { translate: 3px 1px; }
-.intro .title-menu button.m-mag { translate: 6px 0; }
+/* the glint that runs down the blade */
+.intro .title-menu .blade em::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 34%; left: -40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .95) 50%, transparent);
+  animation: k-glint 3.6s 1.2s cubic-bezier(.6, 0, .2, 1) infinite;
+}
+@keyframes k-glint { 0% { left: -40%; } 30%, 100% { left: 120%; } }
+/* the katana's own pseudo elements: a red sageo cord dangling from the hilt */
+.intro .title-menu .blade::before {
+  content: '' !important; position: absolute !important; inset: auto !important; left: 54px !important; top: 62% !important; width: 4px !important; height: 22px !important;
+  background: linear-gradient(#b8321f, #6e140e) !important; border-radius: 2px; transform-origin: 50% 0; opacity: 1 !important; transform: none !important;
+  -webkit-mask: none !important; mask: none !important; animation: k-sway 2.6s ease-in-out infinite !important; rotate: 0deg; z-index: 1;
+}
+@keyframes k-sway { 50% { rotate: 14deg; } }
+.intro .title-menu .blade::after { content: none !important; display: none !important; }
+.intro .title-menu .blade:hover, .intro .title-menu .blade:focus-visible { translate: 14px 0; filter: drop-shadow(0 0 16px rgba(255, 200, 150, .55)) drop-shadow(0 6px 14px rgba(0, 0, 0, .65)); }
+.intro .title-menu .blade:hover .hilt, .intro .title-menu .blade:focus-visible .hilt { rotate: -4deg; }
+.intro .title-menu .blade:hover em::after, .intro .title-menu .blade:focus-visible em::after { animation-duration: .9s; animation-delay: 0s; }
+.intro .title-menu .blade:active { translate: 26px 0; transition-duration: .08s; }
+.intro .title-menu .primary.blade em { font-size: clamp(1.25rem, 3vw, 1.7rem); padding-right: 3.6em; }
+.intro .title-menu .wakizashi { margin-bottom: 8px; }
+.intro .title-menu .wakizashi .hilt { width: 74px; height: 28px; }
+.intro .title-menu .wakizashi em { font-size: clamp(.95rem, 2vw, 1.12rem) !important; background: linear-gradient(180deg, #e9ecef 0%, #bcc3ca 40%, #858d96 64%, #b1b8bf 100%); }
+/* when another weapon is pointed at, the drawn katana slides home */
+.intro .title-menu:has(button:not(.primary):hover) .primary { translate: 0 0; }
+
+/* ---- ninja weapons beside the smaller options */
+.intro .title-menu .weapon { gap: .7em; padding: .2em .6em .2em .2em !important; font-size: clamp(1rem, 2vw, 1.18rem) !important; color: rgba(241, 232, 226, .66); }
+.intro .title-menu .weapon small { font: 600 .62em var(--hud); letter-spacing: .2em; color: var(--gold); opacity: .8; }
+.intro .title-menu .weapon .wpn { width: 26px; height: 26px; flex: none; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .2)); }
+.intro .title-menu .weapon:hover, .intro .title-menu .weapon:focus-visible { color: #fff; translate: 6px 0; }
+/* shuriken: always turning, whirls when pointed at */
+.intro .title-menu .w-shuriken .wpn { animation: k-spin 4s linear infinite; }
+.intro .title-menu .w-shuriken:hover .wpn, .intro .title-menu .w-shuriken:focus-visible .wpn { animation-duration: .35s; filter: drop-shadow(0 0 8px #ffd27a); }
+@keyframes k-spin { to { rotate: 360deg; } }
+/* kunai: bobs, then lunges forward when pointed at */
+.intro .title-menu .w-kunai .wpn { width: 32px; height: 14px; animation: k-bob 2.4s ease-in-out infinite; }
+.intro .title-menu .w-kunai:hover .wpn, .intro .title-menu .w-kunai:focus-visible .wpn { animation: k-thrust .5s cubic-bezier(.6, 0, .2, 1) infinite alternate; }
+@keyframes k-bob { 50% { translate: 0 -2px; } }
+@keyframes k-thrust { from { translate: -4px 0; } to { translate: 7px 0; } }
+/* war fan: sways, snaps open and spins round when pointed at */
+.intro .title-menu .w-fan .wpn { transform-origin: 50% 88%; animation: k-fan 3s ease-in-out infinite; }
+.intro .title-menu .w-fan:hover .wpn, .intro .title-menu .w-fan:focus-visible .wpn { animation: k-fanspin .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes k-fan { 0%, 100% { rotate: -12deg; scale: .85 1; } 50% { rotate: 12deg; scale: 1 1; } }
+@keyframes k-fanspin { from { rotate: -180deg; scale: .3 1; } to { rotate: 360deg; scale: 1 1; } }
+/* pressing any weapon: a quick slash mark across it */
+.intro .title-menu button:active .wpn { scale: 1.3; }
 
 /* "More" becomes a quiet footnote */
 .intro .more > summary { font-family: var(--serif); letter-spacing: .1em; text-transform: none; opacity: .6; }
@@ -88,11 +119,15 @@
   .intro .logo .hanko.big { width: 44px; height: 44px; font-size: 26px; }
   .intro .lede { margin-inline: auto; font-size: .96em; }
   .intro .title-menu { align-items: center; }
-  .intro .title-menu button { margin-left: 0; padding: .34em 1.6em .4em; }
-  .intro .title-menu button::before { inset: 4% -2% 0 -2% !important; }
-  .intro .title-menu button::after { display: none !important; }
-  .intro .title-menu button:hover, .intro .title-menu button:focus-visible { translate: 0; }
+  .intro .title-menu .blade em { white-space: nowrap; padding-right: 2.6em !important; }
+  .intro .title-menu .primary.blade em { font-size: 1.12rem; }
+  .intro .title-menu .blade .hilt { width: 70px; height: 26px; }
+  .intro .title-menu .wakizashi .hilt { width: 60px; height: 22px; }
+  .intro .title-menu .blade::before { left: 40px !important; }
+  .intro .title-menu .blade:hover, .intro .title-menu .blade:focus-visible { translate: 6px 0; }
+  .intro .title-menu .weapon:hover, .intro .title-menu .weapon:focus-visible { translate: 0; }
   .intro .intro-links { justify-content: center; }
 }
 body.reduced .intro .logo > div::before { animation: none; }
-body.reduced .intro .title-menu button::after { animation: none !important; }
+body.reduced .intro .title-menu .wpn, body.reduced .intro .title-menu .blade em::after, body.reduced .intro .title-menu .blade::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .intro .title-menu .wpn, .intro .title-menu .blade em::after, .intro .title-menu .blade::before { animation: none !important; } }
