@@ -338,8 +338,15 @@ export class FX {
   red(from, to, color, charge = 0) {
     const big = 1 + charge * 1.1;
     const orb = new THREE.Mesh(this.orbGeo, additive(color, 3.2, { opacity: 1 }));
+    const core = new THREE.Mesh(this.orbGeo, additive(0xfff2d0, 3.6, { opacity: 1 })); // white-hot centre
+    orb.add(core);
+    core.scale.setScalar(0.55);
+    // comet streak: a stretched glow pointing back along the flight path
+    const streak = new THREE.Mesh(this.orbGeo, additive(0xff8a3a, 2.2, { opacity: 0.75 }));
     const halo = glowSprite(color, 2.4, 0.9);
-    this.scene.add(orb, halo);
+    this.scene.add(orb, halo, streak);
+    const dir = to.clone().sub(from).normalize();
+    streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
     const start = from.clone();
     const end = to.clone();
     const flight = 0.26;
@@ -350,10 +357,13 @@ export class FX {
       const k = clamp((it.t - delay) / flight);
       const e = k * k * (2 - k);
       const sc = lerp(1, fEnd, e);
-      orb.visible = halo.visible = it.t >= delay && k < 1;
+      orb.visible = halo.visible = streak.visible = it.t >= delay && k < 1;
       orb.position.lerpVectors(start, end, e);
       halo.position.copy(orb.position);
       orb.scale.setScalar((0.12 + 0.2 * e) * big * sc);
+      const os = orb.scale.x, sl = os * (2.5 + 3 * (1 - e)); // long while it is fast, shorter as it arrives
+      streak.scale.set(os * 0.7, os * 0.7, sl);
+      streak.position.copy(orb.position).addScaledVector(dir, -sl * 0.8);
       halo.scale.setScalar((1.3 + e * 1.6) * big * sc);
       halo.material.opacity = 0.9 - e * 0.35;
       // fire trail: embers rise as the ball flies
@@ -361,12 +371,14 @@ export class FX {
       if (!it.hit && k >= 1) {
         it.hit = true;
         const f = this.fit(end, 4.5 * big, 0.75);
-        this.burst(end, 0xff7a3a, 70 + charge * 60, 8 * big * f, 0.8, 0.22);
-        this.burst(end, 0xffe0a0, 24, 4 * f, 0.5, 0.15, 0);
-        this.flash(end, 0xff5a2a, 6 * f, 0.45);
-        this.ring(end, 0xff6a3a, 4.5 * big * f, 0.5, { faceCamera: true });
+        // crisp, graphic contact: shards and a ring read as a shape, a few embers add heat
+        this.shards(end, 0xff8a3a, charge > 0.5 ? 10 : 7, charge > 0.5);
+        this.burst(end, 0xff7a3a, 26 + charge * 30, 7 * big * f, 0.6, 0.16);
+        this.burst(end, 0xffe0a0, 12, 3.5 * f, 0.4, 0.12, 0);
+        this.flash(end, 0xff5a2a, 5 * f, 0.35);
+        this.ring(end, 0xff6a3a, 4.5 * big * f, 0.45, { faceCamera: true });
       }
-    }, () => { orb.removeFromParent(); halo.removeFromParent(); orb.material.dispose(); halo.material.dispose(); });
+    }, () => { orb.removeFromParent(); halo.removeFromParent(); streak.removeFromParent(); [orb, core, streak].forEach((m) => m.material.dispose()); halo.material.dispose(); });
     return delay + flight;
   }
 
@@ -418,7 +430,8 @@ export class FX {
       }
       if (!it.hit && p > 0.6) {
         it.hit = true;
-        this.burst(to, 0x9fb8ff, 55, 7 * f, 0.8, 0.14, 1);
+        this.shards(to, 0xa898ff, 8, false);
+        this.burst(to, 0x9fb8ff, 30, 7 * f, 0.7, 0.12, 1);
         this.flash(to, 0x6a7cff, 4 * f, 0.4);
         this.ring(to, 0x9a86ff, 4.2 * f, 0.55, { faceCamera: true, k: 1.2 });
       }
@@ -437,6 +450,23 @@ export class FX {
     m2.scale.setScalar(0.9);
     this.scene.add(m2);
     const f = this.fit(to, 5.1, 0.85);
+    // the cut itself: a hair-thin white line that snaps across the target, then thins away
+    const cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), additive(0xffffff, 3.2, { opacity: 1 }));
+    cut.position.copy(to);
+    cut.quaternion.copy(this.camera.quaternion);
+    cut.rotateZ(0.42);
+    this.scene.add(cut);
+    const glowCut = cut.clone();
+    glowCut.material = additive(color, 2, { opacity: 0.6 });
+    this.scene.add(glowCut);
+    this.add(0.4, (p) => {
+      const snap = clamp(p / 0.12);
+      const len = 7.5 * f * (1 - (1 - snap) ** 4);
+      cut.scale.set(len, 0.035 * f * (1 - p) + 0.004, 1);
+      glowCut.scale.set(len * 1.04, 0.16 * f * (1 - p), 1);
+      cut.material.opacity = (1 - p) ** 1.5;
+      glowCut.material.opacity = 0.6 * (1 - p) ** 2;
+    }, () => { cut.removeFromParent(); glowCut.removeFromParent(); cut.geometry.dispose(); cut.material.dispose(); glowCut.material.dispose(); });
     this.add(0.42, (p, dt, it) => {
       const e = 1 - (1 - clamp(p * 2.4)) ** 3;
       m.scale.setScalar((1.6 + e * 3.4) * f);
@@ -444,9 +474,9 @@ export class FX {
       m.material.opacity = m2.material.opacity = (1 - p) ** 2;
       if (!it.hit && p > 0.1) {
         it.hit = true;
-        for (let i = 0; i < 40; i++) {
-          const a = rand(0.2, 2.4) - 0.5;
-          const s = rand(5, 12);
+        for (let i = 0; i < 24; i++) {
+          const a = 0.42 + (i % 2 ? 0 : Math.PI) + rand(-0.25, 0.25); // sparks fly along the cut, both ways
+          const s = rand(6, 13);
           this.parts.emit(to.x, to.y, to.z, Math.cos(a) * s, Math.sin(a) * s * 0.7, rand(-1, 1), rand(0.25, 0.5), 0.1, i % 3 ? color : 0xffffff, 0);
         }
         this.flash(to, 0xffc8ff, 5 * f, 0.3);

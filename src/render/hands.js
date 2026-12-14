@@ -176,18 +176,23 @@ export class Hands {
     const act = this.active && this.t < HOLD[this.active] ? this.active : null;
     if (!act) this.active = null;
     const key = act || (this.hint && POSES[this.hint] ? this.hint : null);
-    const rate = act ? 22 : 12;
+    const rate = act ? (act === 'slash' || act === 'red' ? 30 : 22) : 12; // snappier tracking for the fast casts
     for (const h of [this.R, this.L]) {
       const idle = h.side > 0 ? IDLE.R : IDLE.L;
       const pose = key ? POSES[key][h.side > 0 ? 'R' : 'L'] : idle;
       const c = h.cur;
       let ox = 0, oy = 0, oz = 0;
       if (act === 'slash' && h.side > 0) {
+        // anticipation: cock the hand out and up, then a fast cut across with follow-through
         const p = clamp(this.t / HOLD.slash);
-        ox = -0.26 * Math.sin(p * Math.PI * 0.9) + 0.06;
-        oy = 0.1 * Math.sin(p * Math.PI);
+        if (p < 0.16) { const w = p / 0.16; ox = 0.06 + 0.1 * w; oy = 0.05 * w; }
+        else { const q = clamp((p - 0.16) / 0.4), e = 1 - (1 - q) ** 3; ox = 0.16 - 0.46 * e; oy = 0.05 + 0.06 * Math.sin(q * Math.PI) - 0.08 * e; }
       }
-      if (act === 'red' && h.side > 0) oz = -0.12 * this.kick;
+      if (act === 'red' && h.side > 0) {
+        // draw back a beat, then thrust past the rest pose and settle
+        const e = this.t - 0.06;
+        oz = e < 0 ? 0.07 * (this.t / 0.06) : -0.17 * Math.exp(-e * 5) + 0.07 * Math.exp(-e * 45);
+      }
       if (act === 'blue') oz = -0.05 * Math.sin(clamp(this.t / HOLD.blue) * Math.PI);
       if (act === 'domain' || act === 'finisher') oz = -0.03 * Math.sin(this.time * 30) * (1 - clamp(this.t / HOLD[act]));
       const breathe = Math.sin(this.time * 1.6 + (h.side > 0 ? 0 : 1.3));
@@ -197,7 +202,7 @@ export class Hands {
       c.pos.z = damp(c.pos.z, pose.pos[2] + oz, rate, dt);
       c.rot.x = damp(c.rot.x, pose.rot[0], rate, dt);
       c.rot.y = damp(c.rot.y, pose.rot[1], rate, dt);
-      c.rot.z = damp(c.rot.z, pose.rot[2] + (act === 'slash' && h.side > 0 ? 0.6 * Math.sin(clamp(this.t / HOLD.slash) * Math.PI) : 0), rate, dt);
+      c.rot.z = damp(c.rot.z, pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
       for (let i = 0; i < 5; i++) c.curl[i] = damp(c.curl[i], pose.curl[i], rate * 1.2, dt);
       c.spread = damp(c.spread, pose.spread, rate, dt);
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMAIN — Asset Lab (dev only)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a10; color: #eee; font: 13px Bahnschrift, 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 10px; top: 10px; width: 250px; background: rgba(10, 9, 14, .86); border: 1px solid #333; padding: 10px; display: grid; gap: 8px; z-index: 2; }
+  #ui h1 { margin: 0; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #ff7a4a; }
+  #ui label { display: grid; gap: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #aaa; }
+  #ui select, #ui button, #ui input { font: inherit; background: #17151d; color: #eee; border: 1px solid #3a3644; padding: 4px 6px; }
+  #ui button { cursor: pointer; } #ui button:hover { border-color: #ff7a4a; }
+  #tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #tabs button.on { background: #ff7a4a; color: #000; }
+  #info { font-size: 11px; color: #9a96a8; line-height: 1.45; }
+  #note { position: fixed; right: 10px; bottom: 10px; font-size: 11px; color: #777; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Asset Lab</h1>
+  <div id="tabs"><button data-m="character">Body</button><button data-m="move">Moves</button><button data-m="fx">Attacks</button><button data-m="hands">Hands</button></div>
+  <label>Subject <select id="subject"></select></label>
+  <label id="itemRow">Item <select id="item"></select></label>
+  <label>Speed <input id="speed" type="range" min="0.05" max="1.5" step="0.05" value="1"></label>
+  <label><span><input id="spin" type="checkbox" checked> Turntable</span></label>
+  <button id="replay">Replay</button>
+  <div id="info"></div>
+</div>
+<div id="note">Dev-only tool. Not part of the build.</div>
+<script type="module" src="/src/lab/lab.js"></script>
+</body>
+</html>

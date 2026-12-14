@@ -6,6 +6,8 @@ import { HUD, $ } from './ui/hud.js';
 import { HandTracker } from './input/hands.js';
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
 import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES } from './data/content.js';
+import { loadSculptPack } from './render/sculpt.js';
+import { SCULPTS } from './render/sculpts.js';
 
 // ------------------------------------------------------------------ settings
 const DEFAULTS = {
@@ -20,6 +22,9 @@ try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('domain2-sett
 const saveSettings = () => { try { localStorage.setItem('domain2-settings', JSON.stringify(settings)); } catch { /* ignore */ } };
 if ((settings.v || 1) < 2) { if (settings.quality === 'low') settings.quality = 'medium'; settings.v = 2; saveSettings(); }
 
+// Sculpted character meshes, baked at build time (scripts/bake-sculpts.mjs). Fetch first so they arrive while the
+// scene is set up; the actors hold shared placeholder geometries that fill in when the pack lands.
+const sculptsReady = loadSculptPack(`${(import.meta.env?.BASE_URL || '/').replace(/\/$/, '')}/assets/sculpts.bin`, SCULPTS);
 // ------------------------------------------------------------------ core objects
 const audio = new GameAudio();
 const game = new Game((type, payload) => route(type, payload));
@@ -525,5 +530,5 @@ requestAnimationFrame(frame);
 }
 
 // small debugging / testing hook
-window.__domain = { game, stage, audio, settings, begin, act, tick };
+window.__domain = { game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };

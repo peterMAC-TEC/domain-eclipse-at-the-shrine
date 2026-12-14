@@ -166,7 +166,7 @@ export function rimify(root, color = 0xff6a4a, strength = 0.85) {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimK;')
         // crisp cut rim (hard edge, not a soft haze): reads as a graphic highlight line along the silhouette
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float ndv = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); float rimF = smoothstep(0.62, 0.70, ndv) * 0.85 + pow(ndv, 3.0) * 0.25; totalEmissiveRadiance += uRimColor * rimF * uRimK; }')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float ndv = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); float rimF = smoothstep(0.62, 0.70, ndv) * 0.85 + pow(ndv, 3.0) * 0.25; totalEmissiveRadiance *= 0.28 + 1.1 * pow(ndv, 1.3); totalEmissiveRadiance += uRimColor * rimF * uRimK; }')
         // cel shading: collapse smooth diffuse falloff into three flat tone bands (shadow / mid / lit), keeping each light's hue
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   {
@@ -181,7 +181,7 @@ export function rimify(root, color = 0xff6a4a, strength = 0.85) {
     reflectedLight.directSpecular *= 0.35;
   }`);
     };
-    m.customProgramCacheKey = () => 'rim-cel';
+    m.customProgramCacheKey = () => 'rim-cel2';
     m.needsUpdate = true;
   });
   return uniforms;
