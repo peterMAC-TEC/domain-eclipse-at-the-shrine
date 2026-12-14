@@ -123,7 +123,10 @@ export class Stage {
     const w = this.parent.clientWidth || innerWidth;
     const h = this.parent.clientHeight || innerHeight;
     // render at the display's real density (capped) so edges stay sharp on laptop / retina screens
-    const pr = Math.min(devicePixelRatio || 1, this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2);
+    // sharp on dense screens, but within a pixel budget: big windows at 1.5-2x were spending most of the frame on fill
+    const budget = this.quality === 'low' ? 1.1e6 : this.quality === 'medium' ? 2.1e6 : 3.6e6;
+    const cap = this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2;
+    const pr = Math.max(0.75, Math.min(devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1, w * h))));
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
@@ -231,7 +234,7 @@ export class Stage {
           if (this.foe) { this.foe.hurt = 1; this.foe.knock?.(payload.key === 'red' ? 0.7 + (game.castCharge || 0) * 0.6 : payload.key === 'blue' ? 0.25 : payload.combo ? 1.1 : 0.45); }
           // sparks that fall and bounce on the ground
           const hc = payload.key === 'red' ? 0xffa040 : payload.key === 'blue' ? 0x8ab8ff : 0xffc8f0;
-          this.fx.sparks(aim, hc, payload.key === 'slash' ? 26 : 18);
+          this.fx.sparks(this.fx.surface(aim), hc, payload.key === 'slash' ? 16 : 11);
           if (payload.key !== 'blue') this.fx.shards(aim, payload.crit ? 0xffe27a : hc, payload.combo || payload.crit ? 10 : 7, !!(payload.combo || payload.crit));
           this.onImpact?.(payload);
           this.kickShake(payload.key === 'blue' ? 0.35 : payload.key === 'red' ? 0.5 : 0.2);
@@ -823,7 +826,8 @@ export class Stage {
     u.uChroma.value = this.reduced ? 0.0004 : 0.0016 + this.shake * 0.0015;
     u.uGrain.value = this.reduced ? 0.004 : 0.01; // clean image: grain only as a whisper against banding
     u.uDim.value = damp(u.uDim.value, this.dim, 3, dt);
-    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.25 + this.flash * 0.6 + (this.chargeLevel || 0) * 0.25 + (this.skyFlash || 0) * 0.35 + this.hit * 0.2;
+    // screen flashes no longer pump bloom over everything (that is what washed the boss out on hits)
+    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.2 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
     this.post.render();
   }
 }

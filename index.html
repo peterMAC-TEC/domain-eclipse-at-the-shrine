@@ -111,6 +111,14 @@
     <small id="boss-note" class="boss-note"></small>
   </div>
 
+  <!-- how to finish this boss: live steps + the combo you can complete right now -->
+  <aside id="route" class="route" hidden aria-live="polite">
+    <div class="route-head"><span>HOW TO FINISH</span><b id="route-boss"></b></div>
+    <ol id="route-steps"></ol>
+    <div id="route-combo" class="route-combo" hidden></div>
+  </aside>
+  <!-- Fireball charge meter around the aim point -->
+  <div id="charge-ring" class="charge-ring" hidden aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" id="charge-arc" cx="60" cy="60" r="50"/></svg><b id="charge-pct">0%</b><small id="charge-tip">Release to launch</small></div>
   <div id="foe-tag" class="foe-tag" hidden>
     <div id="foe-sign" class="foe-sign"></div>
     <strong id="foe-name"></strong>
@@ -173,33 +181,32 @@
           <div class="logo-sub">ECLIPSE AT THE SHRINE</div>
         </div>
       </div>
-      <p class="lede">Ring the summit bell before dawn. The curse already knows you’re coming.</p>
+      <p class="lede">Ring the summit bell before dawn. Fight with your <b>bare hands</b>: real hand signs, read by your webcam.</p>
+      <div class="start-actions">
+        <button class="primary" type="button" id="start-camera"><em>Play with camera</em> <span>↗</span></button>
+        <button class="secondary" type="button" id="start-keyboard"><em>Play with keys / touch</em></button>
+      </div>
       <fieldset class="difficulty" id="difficulty">
-        <legend>Choose your path</legend><div class="opts">
+        <legend>Path</legend><div class="opts">
         <label><input type="radio" name="diff" value="wanderer"><span><i class="dots" data-n="1" aria-hidden="true"></i><b>Wanderer</b><small>Assist · long warnings</small></span></label>
         <label><input type="radio" name="diff" value="pilgrim" checked><span><i class="dots" data-n="2" aria-hidden="true"></i><b>Pilgrim</b><small>As intended</small></span></label>
         <label><input type="radio" name="diff" value="penitent"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Penitent</b><small>Sharper &amp; faster</small></span></label>
       </div></fieldset>
-      <div class="start-actions">
-        <button class="primary" type="button" id="start-camera"><em>Enter with camera</em> <span>↗</span></button>
-        <button class="secondary" type="button" id="start-keyboard">Play with keys or taps</button>
-        <button class="secondary" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ Quick demo (3-minute boss rush)</button>
+      <div class="intro-links">
+        <button class="link demo" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ 3-minute boss rush</button>
+        <button class="link" type="button" id="open-dojo">Practice signs</button>
+        <button class="link" type="button" id="open-help-intro">How to play</button>
+        <button class="link" type="button" id="intro-settings">Settings</button>
+        <details class="chapters"><summary>Chapters</summary><div id="chapter-list"></div></details>
       </div>
+    </div>
+    <div class="hero-rail">
       <div class="sign-zone">
         <div class="sign-head"><span>Your techniques</span><em id="sign-hint">Hover a sign to cast it · keys 1–4</em></div>
         <div class="sign-strip" id="sign-strip" aria-label="The hand signs: four single-hand abilities and the two-hand Forbidden Seal"></div>
-        <p class="no-cam"><b>One hand for combat. Both hands for spectacle.</b> No webcam? Keys <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Space</kbd>, taps and the on-screen cards play the whole game.</p>
+        <p class="no-cam">One hand for combat, both hands for spectacle. No webcam? Keys <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Space</kbd>.</p>
       </div>
-
-
-      <div class="intro-links">
-        <button class="link" type="button" id="open-dojo">Practice hand signs</button>
-        <button class="link" type="button" id="open-help-intro">How to play</button>
-        <button class="link" type="button" id="intro-settings">Settings</button>
-      </div>
-      <details class="chapters"><summary>Chapters</summary><div id="chapter-list"></div></details>
-      <small class="privacy" id="entry-note">Hand tracking runs on this device. Camera frames never leave it.</small>
-      <small class="best" id="best-line"></small>
+      <div class="hero-foot"><small class="privacy" id="entry-note">Hand tracking runs on this device. Camera frames never leave it.</small><small class="best" id="best-line"></small></div>
     </div>
   </section>
 

@@ -126,6 +126,14 @@ export class HUD {
     el.style.setProperty('--charge', `${v}%`);
     // data attribute, not a class: the card's className is rebuilt every frame by update()
     el.dataset.charge = v >= 100 ? 'full' : v > 0 ? 'on' : '';
+    // the same charge, big and centred, so it can't be missed whatever the screen shape
+    this.show('charge-ring', v > 0);
+    if (v > 0) {
+      this.ref('charge-arc').style.strokeDashoffset = String(314.2 * (1 - v / 100));
+      this.text('charge-pct', v >= 100 ? 'MAX' : `${v}%`);
+      this.text('charge-tip', this.chargeTip || (v >= 100 ? 'Release — full power!' : 'Hold… release to launch'));
+      this.ref('charge-ring').classList.toggle('full', v >= 100);
+    }
   }
 
   /** A shockwave ring and flash that bursts out of the card when its technique fires. */
@@ -349,7 +357,7 @@ export class HUD {
     this.show('combat-ui', active && g.status !== 'story' && g.status !== 'down');
     this.show('run-hud', g.status !== 'idle' && g.status !== 'story');
     if (this.dialogueOn && now > this.dialogueUntil) { this.dialogueOn = false; this.ref('dialogue').hidden = true; }
-    if (!active) { this.show('boss-ui', false); this.show('foe-tag', false); this.show('cue', false); this.show('coach', false); this.show('move-button', false); return; }
+    if (!active) { this.show('route', false); if (this.cache.routeOn) { this.cache.routeOn = false; document.body.classList.remove('route-on'); } this.show('boss-ui', false); this.show('foe-tag', false); this.show('cue', false); this.show('coach', false); this.show('move-button', false); return; }
 
     const ch = g.chapter;
     this.text('level-line', `LEVEL ${ch.level} / ${ch.title.toUpperCase()}`);
@@ -463,6 +471,7 @@ export class HUD {
     if (this.cache.dlgfade !== fade) { this.cache.dlgfade = fade; this.ref('dialogue').classList.toggle('faded', fade); }
     this.setDanger(g.telegraph ? Math.max(0, Math.min(1, (g.t - g.telegraph.start) / Math.max(0.01, g.telegraph.end - g.telegraph.start))) : (ch.kind === 'waves' && g.wave?.warned ? 0.7 : 0));
     this.updateCoach(g);
+    this.updateRoute(g);
     this.show('move-button', g.status === 'gate');
     if (this.dialogueOn && now > this.dialogueUntil) { this.dialogueOn = false; this.ref('dialogue').hidden = true; }
   }
@@ -626,6 +635,56 @@ export class HUD {
       const label = cue.button === true ? 'Cross the seal · F' : cue.button;
       if (this.cache.cuebtn !== label) { this.cache.cuebtn = label; this.ref('finisher-button').textContent = label; }
     }
+  }
+
+  /**
+   * The finishing route for the current boss, as live steps (done / now / later), plus the combo the player can
+   * complete right now from their last technique. Always on in boss fights, so "how do I end this?" never needs a guess.
+   */
+  updateRoute(g) {
+    const ch = g.chapter, foe = g.foe;
+    const on = ch?.kind === 'boss' && foe && ['fight', 'execution'].includes(g.status) && !((g.introUntil || 0) > g.t);
+    this.show('route', on);
+    if (this.cache.routeOn !== on) { this.cache.routeOn = on; document.body.classList.toggle('route-on', on); }
+    if (!on) return;
+    const sg = (k) => `<i class="rk" style="--hue:${TECHNIQUES[k].color}">${TECHNIQUES[k].name} <kbd>${TECHNIQUES[k].key === 'Space' ? 'SPC' : TECHNIQUES[k].key}</kbd></i>`;
+    const hpr = foe.hp / foe.max;
+    const broken = foe.breakUntil > g.t;
+    const seal = `${Math.min(7, g.streak)}/7`;
+    let steps;
+    if (foe.key === 'rival') {
+      steps = [
+        [hpr <= 0.3, `Wear him under 30% health <em>${Math.round(hpr * 100)}%</em>`],
+        [broken || g.status === 'execution', 'Break his poise: empty the gold bar with combos and perfect blocks'],
+        [g.status === 'execution', `Then show ${sg('guard')} or ${sg('slash')} to start his execution, and follow the prompt`],
+      ];
+    } else if (foe.key === 'abbot') {
+      steps = [
+        [g.hollowed, `Wear him down until he turns Hollow <em>${Math.round(hpr * 100)}%</em>`],
+        [g.sealFull || g.domainActive, `Fill the Seal: land 7 techniques in a row <em>${seal}</em>`],
+        [g.domainActive && g.hollowed, `Cast the ${sg('domain')} (both hands: Diamond Seal). It shatters him`],
+      ];
+    } else {
+      steps = [
+        [broken, 'Break his poise (gold bar): stagger = ×1.5 damage'],
+        [g.sealFull || g.domainActive, `Fill the Seal: land 7 techniques in a row <em>${seal}</em>`],
+        [false, `Cast the ${sg('domain')} to bind him, then pour damage in until he falls`],
+      ];
+    }
+    const cur = steps.findIndex(([done]) => !done);
+    const html = steps.map(([done, txt], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}">${txt}</li>`).join('');
+    this.html('route-steps', html);
+    this.text('route-boss', ENEMIES[foe.key]?.name?.split(',')[0] || '');
+    // combo: the last technique starts a chain, the next one completes it
+    let combo = '';
+    const last = g.chain?.[g.chain.length - 1];
+    if (last && g.status === 'fight') {
+      const c = COMBOS.find((c) => c.seq[0] === last.key && g.t - last.t < c.window && (g.comboCd?.[c.id] || 0) <= g.t && (!c.needsBlock || g.lastBlockAt >= last.t));
+      if (c) combo = `<b>COMBO NOW</b> ${sg(c.seq[1])} → <strong style="color:${c.color}">${c.name}</strong><span class="tl" style="--k:${(Math.round(Math.max(0, 1 - (g.t - last.t) / c.window) * 10) / 10).toFixed(1)}"></span>`;
+    }
+    if (!combo && g.status === 'fight') combo = `<b>COMBOS</b> ${COMBOS.filter((c) => !c.needsBlock).map((c) => `${TECHNIQUES[c.seq[0]].key}→${TECHNIQUES[c.seq[1]].key} ${c.name}`).join(' · ')}`;
+    this.show('route-combo', !!combo);
+    this.html('route-combo', combo);
   }
 
   updateCoach(g) {

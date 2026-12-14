@@ -90,24 +90,24 @@ const IDLE = {
 };
 const POSES = {
   red: { // open palm thrust forward (Fireball)
-    R: { pos: [0.1, -0.15, -0.66], rot: [-1.55, 0, 0.06], curl: [0, 0, 0, 0, 0], spread: 0.4 },
+    R: { pos: [0.17, -0.23, -0.66], rot: [-1.55, 0, 0.06], curl: [0, 0, 0, 0, 0], spread: 0.4 },
     L: { pos: [-0.3, -0.32, -0.55], rot: [-1.0, 0.15, -0.3], curl: [0.4, 0.4, 0.45, 0.5, 0.55], spread: 0.3 },
   },
   blue: { // L: index up, thumb out (Singularity)
-    R: { pos: [0.1, -0.16, -0.62], rot: [-1.38, 0, 0.06], curl: [0, 0, 1, 1, 1], spread: 0.1 },
+    R: { pos: [0.17, -0.23, -0.62], rot: [-1.38, 0, 0.06], curl: [0, 0, 1, 1, 1], spread: 0.1 },
     L: { pos: [-0.3, -0.32, -0.55], rot: [-1.0, 0.15, -0.3], curl: [0.4, 0.4, 0.45, 0.5, 0.55], spread: 0.3 },
   },
   guard: { // both fists crossed up front
-    R: { pos: [0.065, -0.14, -0.55], rot: [-1.3, 0, 0.55], curl: [0.8, 1, 1, 1, 1], spread: 0 },
-    L: { pos: [-0.065, -0.14, -0.57], rot: [-1.3, 0, -0.55], curl: [0.8, 1, 1, 1, 1], spread: 0 },
+    R: { pos: [0.075, -0.21, -0.55], rot: [-1.3, 0, 0.55], curl: [0.8, 1, 1, 1, 1], spread: 0 },
+    L: { pos: [-0.075, -0.21, -0.57], rot: [-1.3, 0, -0.55], curl: [0.8, 1, 1, 1, 1], spread: 0 },
   },
   slash: { // V: index and middle spread (Sever)
-    R: { pos: [0.14, -0.17, -0.6], rot: [-1.4, 0, 0.12], curl: [0.85, 0, 0, 1, 1], spread: 0.55 },
+    R: { pos: [0.2, -0.24, -0.6], rot: [-1.4, 0, 0.12], curl: [0.85, 0, 0, 1, 1], spread: 0.55 },
     L: { pos: [-0.3, -0.32, -0.55], rot: [-1.0, 0.15, -0.3], curl: [0.4, 0.4, 0.45, 0.5, 0.55], spread: 0.3 },
   },
   domain: { // Diamond Seal: index tips and thumb tips touching, a diamond opening between the hands
-    R: { pos: [0.05, -0.12, -0.56], rot: [-1.5, 0, 0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
-    L: { pos: [-0.05, -0.12, -0.56], rot: [-1.5, 0, -0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
+    R: { pos: [0.05, -0.18, -0.56], rot: [-1.5, 0, 0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
+    L: { pos: [-0.05, -0.18, -0.56], rot: [-1.5, 0, -0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
   },
   finisher: {
     R: { pos: [0.03, -0.1, -0.52], rot: [-1.5, 0, 0.95], curl: [0.9, 0, 0, 1, 1], spread: 0 },

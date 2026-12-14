@@ -157,7 +157,55 @@ export class World {
     this.buildSummit();
     this.buildEmbers();
     this.buildLeaves();
+    this.mergeStatic();
     this.setMood(1, true);
+  }
+
+  /**
+   * Performance: the scenery is ~900 separate meshes that never move. Merge the ones that share a material into one
+   * mesh per 32 m stretch of road, which cuts draw calls by an order of magnitude while keeping off-screen chunks culled.
+   * Anything animated (sky, bell, leaves, embers) is left alone.
+   */
+  mergeStatic() {
+    const keep = new Set([this.sky, this.bellPivot, this.leaves, this.embers].filter(Boolean));
+    this.root.updateMatrixWorld(true);
+    const inv = this.root.matrixWorld.clone().invert();
+    const buckets = new Map();
+    const wp = new THREE.Vector3();
+    this.root.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return;
+      for (let p = o; p; p = p.parent) if (keep.has(p)) return;
+      const g = o.geometry;
+      if (g.morphAttributes && Object.keys(g.morphAttributes).length) return;
+      const sig = Object.keys(g.attributes).sort().join(',') + (g.index ? '|i' : '|n');
+      wp.setFromMatrixPosition(o.matrixWorld);
+      const key = `${o.material.uuid}|${sig}|${Math.floor(wp.z / 32)}|${o.renderOrder}|${o.frustumCulled}`;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(o);
+    });
+    let before = 0, after = 0;
+    const m = new THREE.Matrix4();
+    for (const list of buckets.values()) {
+      before += list.length;
+      if (list.length < 2) { after += list.length; continue; }
+      const geos = list.map((o) => o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)));
+      const merged = mergeGeometries(geos, false);
+      geos.forEach((g) => g.dispose());
+      if (!merged) { after += list.length; continue; }
+      const mesh = new THREE.Mesh(merged, list[0].material);
+      mesh.renderOrder = list[0].renderOrder;
+      mesh.frustumCulled = list[0].frustumCulled;
+      mesh.matrixAutoUpdate = false;
+      this.root.add(mesh);
+      list.forEach((o) => o.removeFromParent());
+      after++;
+    }
+    // drop the now-empty groups so the per-frame matrix walk stays short
+    const prune = (o) => { [...o.children].forEach(prune); if (o !== this.root && !o.isMesh && !o.isLight && !o.isPoints && !o.isSprite && !keep.has(o) && o.children.length === 0) o.removeFromParent(); };
+    prune(this.root);
+    // what is left of the scenery never moves either: stop recomputing its matrices every frame
+    this.root.traverse((o) => { if (o === this.root) return; for (let p = o; p; p = p.parent) if (keep.has(p)) return; o.updateMatrix(); o.matrixAutoUpdate = false; });
+    this.mergeStats = { before, after };
   }
 
   buildLights() {
@@ -555,9 +603,11 @@ export class World {
     }
     this.lampLights.forEach((l, i) => { l.intensity = (13 + Math.sin(time * 7 + i * 2.1) * 2 + Math.sin(time * 13 + i) * 1.2) * (1 - domain * 0.8); });
     if (foePos) {
-      this.foeLight.position.set(foePos.x, foePos.y + 2.2, foePos.z + 2);
+      // above and slightly in front: it tints the boss's top and edges instead of flooding the whole body in one colour
+      // (at 8 + 22x it turned the Warden radioactive green and Kagero into a pale ghost on every wind-up and hit)
+      this.foeLight.position.set(foePos.x, foePos.y + 4.2, foePos.z + 1.2);
       this.foeLight.color.set(foeColor);
-      this.foeLight.intensity = 8 + foePower * 22;
+      this.foeLight.intensity = 5 + Math.min(1.2, foePower) * 8;
     } else this.foeLight.intensity = 0;
   }
 }

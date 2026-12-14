@@ -3,7 +3,8 @@ import { Game } from './game/engine.js';
 import { Stage } from './render/stage.js';
 import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
-import { HandTracker } from './input/hands.js';
+// the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
+const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
 import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES } from './data/content.js';
 import { loadSculptPack } from './render/sculpt.js';
@@ -283,7 +284,13 @@ function act(action, source = 'key', opts = {}) {
 const CHARGE_FULL = 1.1;
 let keyCharge = null; // { since, source }
 function chargeLevel() { return keyCharge ? Math.min(1, (performance.now() - keyCharge.since) / 1000 / CHARGE_FULL) : 0; }
-function startCharge(source) { if (!keyCharge && game.status !== 'idle' && !paused) keyCharge = { since: performance.now(), source }; }
+function startCharge(source) {
+  if (keyCharge || game.status === 'idle' || paused) return;
+  // can't launch right now (recharging / no energy): don't pretend to charge, give the reason at once
+  const why = game.status === 'fight' ? game.blockedReason('red') : '';
+  if (why && why !== 'gcd' && why !== 'intro') { act('red', source); return; }
+  keyCharge = { since: performance.now(), source };
+}
 function releaseCharge() { if (!keyCharge) return; const c = chargeLevel(); const src = keyCharge.source; keyCharge = null; act('red', src, { charge: c }); }
 hud.buildAbilities((key, _b, phase) => {
   if (key !== 'red') { act(key, 'tap'); return; }
@@ -351,8 +358,11 @@ async function startTracking() {
   $('tracking-state').textContent = 'STARTING';
   $('btn-camera').textContent = 'Camera starting…';
   try {
+    const { HandTracker } = await loadTracker();
     tracker = new HandTracker({
       video: $('video'), canvas: $('landmarks'),
+      // Fireball only charges when it could launch; otherwise the press goes straight through so the refusal is explained
+      redReady: () => game.status !== 'fight' || ['', 'gcd', 'intro'].includes(game.blockedReason('red')),
       domainReady: () => (game.chapter?.kind === 'boss' && game.status === 'fight' && game.sealFull && !game.domainActive) || !$('dojo').hidden,
       onFrame: onSign,
       onError: (err) => { console.error(err); trackingFailed('Tracking stopped. Keys and taps still work.'); },
@@ -391,12 +401,13 @@ function toggleCamera() { tracker?.running ? stopTracking() : startTracking(); }
 
 let camCharge = 0;
 let camHold = null;
-function onSign({ sign, fired, hand, charge, charging, chargeHand, hands, raw, perHand, progress, swipe, latency, note, diamond }) {
+function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands, raw, perHand, progress, swipe, latency, note, diamond }) {
   // recognition state: recognised / low confidence (hand seen, no sign) / no hands. Shows which hand made the sign.
   const side = (h) => (h === 'left' ? 'L' : h === 'right' ? 'R' : '');
   const per = (perHand || []).filter((h) => h.tech).map((h) => `${side(h.hand)} ${TECHNIQUES[h.tech].name}`).join(' · ');
   $('detected').textContent = !hands ? 'Show your hands'
-    : charging ? `Fireball charging ${Math.round(charging * 100)}% · ${chargeHand} hand — thrust to launch`
+    : charging ? `Fireball charging ${Math.round(charging * 100)}% · ${chargeHand} hand — push toward the camera or close your hand to launch`
+    : rearm ? `${TECHNIQUES[rearm]?.name || rearm} used — lower your hand, then sign again`
     : note === 'seal-locked' ? 'Diamond Seal — the Seal is not full yet'
     : diamond === 'forming' ? 'Forming the Diamond Seal…'
     : sign ? `${SIGN_LABEL[sign] || sign}${per && sign !== 'domain' ? ` (${per})` : ''}`

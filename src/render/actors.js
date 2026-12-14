@@ -69,7 +69,7 @@ class Actor {
     this.hurt = Math.max(0, this.hurt - dt * 6.5); // a crisp ~0.15 s hit flash, so the silhouette never washes out
     this.time += dt;
     const c = this.hurtColor || [1.4, 0.35, 0.3];
-    const hk = this.hurt * (0.16 + 0.3 * this.hurt); // sharp spike, short tail (the rim shader pushes it to the silhouette edge)
+    const hk = this.hurt * (0.1 + 0.2 * this.hurt); // a rim-weighted tint, never a full-body white-out // sharp spike, short tail (the rim shader pushes it to the silhouette edge)
     for (const m of this.flashMats) m.emissive?.setRGB(hk * c[0], hk * c[1], hk * c[2]);
   }
   track(mat) { this.flashMats.push(mat); return mat; }
@@ -521,7 +521,7 @@ export class Rival extends Actor {
     this.edge = edge;
     this.blade.add(edge);
     // lightning crackles over his body
-    this.boltMat = additive(0x6ad0ff, 2.6, { opacity: 0.9 });
+    this.boltMat = additive(0x6ad0ff, 1.3, { opacity: 0.6 }); // crackle, not a white-out: he must stay readable while charging
     this.bolts = Array.from({ length: 7 }, () => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.45, 0.025), this.boltMat);
       this.body.add(b);
@@ -617,7 +617,7 @@ export class Rival extends Actor {
       this.boltT = 0.05 + Math.random() * 0.06;
       const charge = 0.35 + p * 0.65 + (rageLvl(s) * 0.15);
       this.bolts.forEach((b) => {
-        b.visible = Math.random() < charge;
+        b.visible = Math.random() < charge * 0.55;
         b.position.set((Math.random() - 0.5) * 0.9, 0.4 + Math.random() * 1.8, (Math.random() - 0.5) * 0.5);
         b.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
         b.scale.y = 0.5 + Math.random() * 1.2;

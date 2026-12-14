@@ -372,17 +372,25 @@ export class FX {
         it.hit = true;
         const f = this.fit(end, 4.5 * big, 0.75);
         // crisp, graphic contact: shards and a ring read as a shape, a few embers add heat
-        this.shards(end, 0xff8a3a, charge > 0.5 ? 10 : 7, charge > 0.5);
-        this.burst(end, 0xff7a3a, 26 + charge * 30, 7 * big * f, 0.6, 0.16);
-        this.burst(end, 0xffe0a0, 12, 3.5 * f, 0.4, 0.12, 0);
-        this.flash(end, 0xff5a2a, 5 * f, 0.35);
-        this.ring(end, 0xff6a3a, 4.5 * big * f, 0.45, { faceCamera: true });
+        const at = this.surface(end);
+        this.shards(at, 0xff8a3a, charge > 0.5 ? 9 : 6, charge > 0.5);
+        this.burst(at, 0xff7a3a, 12 + charge * 16, 5 * big * f, 0.5, 0.12);
+        this.burst(at, 0xffe0a0, 6, 2.5 * f, 0.3, 0.09, 0);
+        this.flash(at, 0xff5a2a, 2.6 * f, 0.22);
+        this.ring(at, 0xff6a3a, 2.6 * big * f, 0.38, { faceCamera: true, k: 0.9 });
       }
     }, () => { orb.removeFromParent(); halo.removeFromParent(); streak.removeFromParent(); [orb, core, streak].forEach((m) => m.material.dispose()); halo.material.dispose(); });
     return delay + flight;
   }
 
   /** World size that keeps an effect at `to` within `frac` of the screen's half-height (close enemies get smaller FX). */
+  /** a point just in front of the target's surface (toward the camera): contact effects read as a hit on him, not a fog over him */
+  surface(to, d = 1.1) {
+    const v = this.camera.position.clone().sub(to);
+    const len = v.length();
+    return len > d * 2 ? to.clone().addScaledVector(v, d / len) : to.clone();
+  }
+
   fit(to, worldRadius, frac = 0.6) {
     const d = to.distanceTo(this.camera.position);
     const hh = d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
@@ -430,26 +438,27 @@ export class FX {
       }
       if (!it.hit && p > 0.6) {
         it.hit = true;
-        this.shards(to, 0xa898ff, 8, false);
-        this.burst(to, 0x9fb8ff, 30, 7 * f, 0.7, 0.12, 1);
-        this.flash(to, 0x6a7cff, 4 * f, 0.4);
-        this.ring(to, 0x9a86ff, 4.2 * f, 0.55, { faceCamera: true, k: 1.2 });
+        const at = this.surface(to);
+        this.shards(at, 0xa898ff, 7, false);
+        this.burst(at, 0x9fb8ff, 16, 5 * f, 0.6, 0.1, 1);
+        this.flash(at, 0x6a7cff, 2.4 * f, 0.3);
+        this.ring(at, 0x9a86ff, 2.8 * f, 0.45, { faceCamera: true, k: 0.8 });
       }
     }, () => { grp.removeFromParent(); rings.forEach((r) => r.material.dispose()); hole.material.dispose(); halo.material.dispose(); });
     return 0.34;
   }
 
   slash(to, color) {
-    const m = new THREE.Mesh(this.crescentGeo, additive(color, 3.4, { opacity: 1 }));
+    const m = new THREE.Mesh(this.crescentGeo, additive(color, 2.2, { opacity: 1 }));
     m.position.copy(to);
     m.quaternion.copy(this.camera.quaternion);
     m.rotateZ(-0.5);
     this.scene.add(m);
     const m2 = m.clone();
-    m2.material = additive(0xffffff, 2.2, { opacity: 1 });
+    m2.material = additive(0xffffff, 1.3, { opacity: 1 });
     m2.scale.setScalar(0.9);
     this.scene.add(m2);
-    const f = this.fit(to, 5.1, 0.85);
+    const f = this.fit(to, 5.1, 0.6); // the crescent frames the target instead of covering half the screen
     // the cut itself: a hair-thin white line that snaps across the target, then thins away
     const cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), additive(0xffffff, 3.2, { opacity: 1 }));
     cut.position.copy(to);
@@ -469,17 +478,17 @@ export class FX {
     }, () => { cut.removeFromParent(); glowCut.removeFromParent(); cut.geometry.dispose(); cut.material.dispose(); glowCut.material.dispose(); });
     this.add(0.42, (p, dt, it) => {
       const e = 1 - (1 - clamp(p * 2.4)) ** 3;
-      m.scale.setScalar((1.6 + e * 3.4) * f);
-      m2.scale.setScalar((1.4 + e * 3.7) * f);
-      m.material.opacity = m2.material.opacity = (1 - p) ** 2;
+      m.scale.setScalar((1.3 + e * 2.5) * f);
+      m2.scale.setScalar((1.15 + e * 2.7) * f);
+      m.material.opacity = m2.material.opacity = 0.8 * (1 - p) ** 2.4;
       if (!it.hit && p > 0.1) {
         it.hit = true;
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < 16; i++) {
           const a = 0.42 + (i % 2 ? 0 : Math.PI) + rand(-0.25, 0.25); // sparks fly along the cut, both ways
           const s = rand(6, 13);
           this.parts.emit(to.x, to.y, to.z, Math.cos(a) * s, Math.sin(a) * s * 0.7, rand(-1, 1), rand(0.25, 0.5), 0.1, i % 3 ? color : 0xffffff, 0);
         }
-        this.flash(to, 0xffc8ff, 5 * f, 0.3);
+        this.flash(this.surface(to), 0xffc8ff, 2.6 * f, 0.2);
       }
     }, () => { m.removeFromParent(); m2.removeFromParent(); m.material.dispose(); m2.material.dispose(); });
     return 0.1;

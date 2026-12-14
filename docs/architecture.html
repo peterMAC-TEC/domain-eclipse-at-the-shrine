@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How DOMAIN works</title>
+<meta name="claude:search" content="An architecture flowchart and explainer for DOMAIN, a browser combat game played with webcam hand signs. It shows the path from webcam to an on-device hand-tracking model, a rule-based sign reader, the game engine and the 3D scene, and marks exactly where machine learning is used. It also lists every hand sign, the combos and how to finish each boss. Dark shrine-at-night styling with vermilion accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120b0e;--band:#1b1115;--card:#231519;--ink:#f3e9e4;--dim:#b9a7a1;--line:#4a3036;--red:#ff5a3c;--gold:#e6b866;--teal:#5ad8c8;--blue:#7aa6ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Shippori Mincho B1",Georgia,serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5.4vw,52px);max-width:16ch}
+h2{font-size:clamp(26px,3.6vw,36px);margin-bottom:14px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 26px;background:radial-gradient(60% 120% at 85% 0%,rgba(255,90,60,.22),transparent 60%)}
+header p{color:var(--dim);font-size:17px;margin-top:14px}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 20px;border-block:1px solid var(--line);font-size:15px}
+.scroll a{flex:none;color:var(--gold);text-decoration:none;white-space:nowrap}
+.scroll a:hover{text-decoration:underline}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+section.band{background:var(--band)}
+figure{margin:0}
+.fx{overflow-x:auto}svg.flow{width:100%;min-width:880px;height:auto;display:block;color:var(--ink)}
+figcaption{color:var(--dim);font-size:15px;margin-top:10px;max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--dim);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 8px}
+.card.ai{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;margin-bottom:10px}
+.tag.ml{background:var(--red);color:#1a0806}.tag.rule{background:#3a2a2e;color:var(--gold)}.tag.no{background:#2a2124;color:var(--dim)}
+.card ul{margin:0 0 12px;padding-left:18px}.card li{margin-bottom:4px}
+.big{font-size:clamp(40px,6vw,64px);font-family:"Shippori Mincho B1",serif;color:var(--red);line-height:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px;margin:20px 0 6px}
+.stats div{border-top:2px solid var(--red);padding-top:8px}.stats small{color:var(--dim);font-size:14px;display:block}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.steps b.n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#1a0806;font-weight:700}
+.steps em{font-style:normal;color:var(--gold)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500}
+td b{color:var(--ink)}
+.combo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;padding:2px 10px;border-radius:4px;border:1px solid var(--line);background:#2b1b20;font-weight:700;font-size:14px}
+.bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.bosses ol{margin:6px 0 12px;padding-left:20px}.bosses li{margin-bottom:6px}
+.note{color:var(--dim);font-size:14px}
+footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>How DOMAIN works: one AI model reads your hands, plain rules do the rest</h1>
+    <p>You fight by making real hand signs at your webcam. A small machine-learning model, running inside your browser, finds your hands. Everything after that, from naming the sign to how the bosses fight back, is ordinary game code you can read and test.</p>
+    <div class="stats">
+      <div><span class="big">1</span><small>machine-learning model (Google MediaPipe Hand Landmarker)</small></div>
+      <div><span class="big">21</span><small>3D points found on each hand, up to 2 hands</small></div>
+      <div><span class="big">~30</span><small>hand readings a second (one every 32 ms)</small></div>
+      <div><span class="big">0</span><small>camera frames sent anywhere: no server, no cloud, no LLM</small></div>
+    </div>
+  </div>
+</header>
+<nav class="wrap scroll" aria-label="Sections"><a href="#flow">The pipeline</a><a href="#ai">Where the AI is</a><a href="#signs">Hand signs</a><a href="#attack">One attack, frame by frame</a><a href="#finish">How to finish each boss</a><a href="#combos">Combos</a></nav>
+
+<section id="flow">
+  <div class="wrap">
+    <h2>The pipeline, from webcam to screen</h2>
+    <figure>
+      <div class="fx"><svg class="flow" viewBox="0 0 1100 470" role="img" aria-label="Webcam video goes into the MediaPipe hand model, the only machine-learning step. Its 21 hand points go to a rule-based sign reader, then a hold gate, which sends a technique to the game engine. Keys and taps reach the engine directly. The engine sends events to the 3D stage, the HUD and the audio.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+        <rect x="6" y="6" width="1088" height="458" rx="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="6 6"/>
+        <text x="22" y="30" font-size="13" fill="currentColor" fill-opacity=".7">Everything runs in the browser tab on your device</text>
+
+        <!-- row 1: input -->
+        <g font-size="14" fill="currentColor" text-anchor="middle">
+          <rect x="22" y="56" width="150" height="76" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="97" y="90" font-weight="700">Webcam</text><text x="97" y="110" font-size="12" fill-opacity=".75">640×480 video</text>
+
+          <rect x="222" y="46" width="250" height="96" rx="6" fill="#3a1510" stroke="#ff5a3c" stroke-width="2.5"/>
+          <text x="347" y="72" font-size="12" font-weight="700" fill="#ff5a3c">AI · MACHINE LEARNING</text>
+          <text x="347" y="94" font-weight="700">MediaPipe Hand Landmarker</text>
+          <text x="347" y="114" font-size="12" fill-opacity=".8">palm detector + landmark model</text>
+          <text x="347" y="131" font-size="12" fill-opacity=".8">WASM, GPU (CPU fallback)</text>
+
+          <rect x="522" y="56" width="190" height="76" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="617" y="86" font-weight="700">Sign reader</text><text x="617" y="106" font-size="12" fill-opacity=".75">finger geometry rules</text>
+
+          <rect x="762" y="56" width="170" height="76" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="847" y="86" font-weight="700">Hold gate</text><text x="847" y="106" font-size="12" fill-opacity=".75">steady sign, charge, re-arm</text>
+
+          <rect x="962" y="56" width="116" height="76" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="1020" y="86" font-weight="700">Keys / taps</text><text x="1020" y="106" font-size="12" fill-opacity=".75">no camera needed</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)">
+          <line x1="172" y1="94" x2="218" y2="94"/><line x1="472" y1="94" x2="518" y2="94"/><line x1="712" y1="94" x2="758" y2="94"/>
+          <line x1="847" y1="132" x2="847" y2="196"/><line x1="1020" y1="132" x2="1020" y2="196"/>
+        </g>
+        <g font-size="12" fill="currentColor" fill-opacity=".8">
+          <text x="176" y="160">video frames</text>
+          <text x="476" y="160">21 points × 2</text>
+          <text x="716" y="160">fist, palm, V, L</text>
+          <text x="855" y="178">act('red')</text>
+          <text x="940" y="178" text-anchor="end"></text>
+          <text x="1026" y="178">keys 1–4</text>
+        </g>
+
+        <!-- row 2: engine -->
+        <rect x="222" y="200" width="856" height="120" rx="8" fill="#231519" stroke="#e6b866" stroke-width="1.8"/>
+        <text x="242" y="226" font-size="15" font-weight="700" fill="#e6b866">Game engine (rules, no ML)</text>
+        <g font-size="13" fill="currentColor" text-anchor="middle">
+          <rect x="242" y="240" width="190" height="62" rx="5" fill="#2e1c21"/><text x="337" y="266" font-weight="700">Rules</text><text x="337" y="286" font-size="12" fill-opacity=".75">energy, cooldowns, damage</text>
+          <rect x="446" y="240" width="190" height="62" rx="5" fill="#2e1c21"/><text x="541" y="266" font-weight="700">Combos and Seal</text><text x="541" y="286" font-size="12" fill-opacity=".75">sign pairs, 7-hit Seal</text>
+          <rect x="650" y="240" width="200" height="62" rx="5" fill="#2e1c21"/><text x="750" y="266" font-weight="700">Boss AI</text><text x="750" y="286" font-size="12" fill-opacity=".75">rule-based, reads your habits</text>
+          <rect x="864" y="240" width="196" height="62" rx="5" fill="#2e1c21"/><text x="962" y="266" font-weight="700">Story and chapters</text><text x="962" y="286" font-size="12" fill-opacity=".75">7 chapters, 4 bosses</text>
+        </g>
+
+        <!-- row 3: outputs -->
+        <g stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)">
+          <line x1="337" y1="320" x2="337" y2="374"/><line x1="650" y1="320" x2="650" y2="374"/><line x1="962" y1="320" x2="962" y2="374"/>
+        </g>
+        <text x="344" y="352" font-size="12" fill="currentColor" fill-opacity=".8">events: hit, block, combo</text>
+        <g font-size="14" fill="currentColor" text-anchor="middle">
+          <rect x="222" y="378" width="230" height="70" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="337" y="406" font-weight="700">3D stage (three.js)</text><text x="337" y="426" font-size="12" fill-opacity=".75">actors, effects, bloom</text>
+          <rect x="535" y="378" width="230" height="70" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="650" y="406" font-weight="700">HUD</text><text x="650" y="426" font-size="12" fill-opacity=".75">bars, prompts, finish guide</text>
+          <rect x="848" y="378" width="230" height="70" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
+          <text x="962" y="406" font-weight="700">Audio</text><text x="962" y="426" font-size="12" fill-opacity=".75">synthesised live (Web Audio)</text>
+        </g>
+        <text x="22" y="400" font-size="12" fill="currentColor" fill-opacity=".7">What you</text>
+        <text x="22" y="416" font-size="12" fill="currentColor" fill-opacity=".7">see and hear</text>
+      </svg></div>
+      <figcaption>Only the red box is machine learning. It turns pixels into hand points; every box after it is deterministic code, so the same hand pose always gives the same technique.</figcaption>
+    </figure>
+    <div class="key"><span><i style="background:#ff5a3c"></i>AI model (machine learning)</span><span><i style="background:#e6b866"></i>Game logic, including the rule-based boss AI</span><span><i style="background:#4a3036"></i>Plain code</span></div>
+  </div>
+</section>
+
+<section id="ai" class="band">
+  <div class="wrap">
+    <h2>Where the AI is, and why it belongs there</h2>
+    <div class="grid">
+      <div class="card ai">
+        <span class="tag ml">Machine learning</span>
+        <h3>Hand tracking: MediaPipe Hand Landmarker</h3>
+        <ul>
+          <li><b>What:</b> Google's MediaPipe Tasks Vision. One file, <code>hand_landmarker.task</code> (7.8 MB), holds two neural networks: a palm detector that finds hands in the frame, and a landmark model that places 21 3D points on each one.</li>
+          <li><b>Where:</b> <code>src/input/hands.js</code>. Runs through WebAssembly, on the GPU when it can and the CPU otherwise. Video mode, up to 2 hands, a reading every 32 ms.</li>
+          <li><b>Why here:</b> turning raw camera pixels into finger positions is the one job that cannot be written as rules: lighting, skin tone, angle and background all vary. A trained model handles that.</li>
+          <li><b>Why on-device:</b> no network delay (a sign has to land in a fraction of a second), and privacy: frames never leave the computer.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag rule">Game AI, rule-based</span>
+        <h3>Boss behaviour</h3>
+        <ul>
+          <li><b>Adaptive attacks:</b> if you lean on one technique, the boss raises a Ward that resists it; if you block a lot, he switches to an unblockable rush.</li>
+          <li><b>Habit reading:</b> Kagero remembers your last few combos and can read the rest of your favourite one when you start it again.</li>
+          <li><b>Why rules, not ML:</b> a boss has to be fair and readable. Every attack is telegraphed with a warning card, and the same play always gets the same answer.</li>
+          <li><b>Where:</b> <code>src/game/engine.js</code> (<code>adaptive()</code>, <code>anticipate()</code>).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag no">Not AI</span>
+        <h3>Everything else</h3>
+        <ul>
+          <li><b>Sign reader:</b> measures how far each finger is curled and spread from the 21 points, then names the sign. Pure geometry.</li>
+          <li><b>Characters:</b> sculpted from maths (signed distance fields) and meshed in the browser. No generated images.</li>
+          <li><b>Music and sound:</b> synthesised live with Web Audio. No samples, no generated audio.</li>
+          <li><b>No LLM</b> and no cloud service anywhere in the game.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="signs">
+  <div class="wrap">
+    <h2>Five hand signs, five techniques</h2>
+    <table class="stack">
+      <thead><tr><th>Hand sign</th><th>Technique</th><th>Key</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><b>Fist</b></td><td>Shield</td><td>3</td><td>Blocks the next strike. Time it late for a perfect block.</td></tr>
+        <tr><td><b>Open palm</b>, held</td><td>Fireball</td><td>1</td><td>Charges while you hold it. Push toward the camera or close your hand to launch; it auto-fires at full charge after 1.8 s.</td></tr>
+        <tr><td><b>V sign</b></td><td>Sever</td><td>4</td><td>Fast cut. Good for finishing combos.</td></tr>
+        <tr><td><b>L sign</b></td><td>Singularity</td><td>2</td><td>Gravity well. Breaks shields and poise.</td></tr>
+        <tr><td><b>Diamond Seal</b>, both hands</td><td>Forbidden Seal</td><td>Space</td><td>The finisher. Needs the Seal meter full (7 techniques in a row without getting hit).</td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:12px">After a technique fires, lower your hand briefly before signing it again. The game shows "lower your hand, then sign again" so a held pose never fires twice by accident.</p>
+  </div>
+</section>
+
+<section id="attack" class="band">
+  <div class="wrap">
+    <h2>One attack, frame by frame</h2>
+    <ol class="steps">
+      <li><b class="n">1</b><div><em>Camera to points.</em> Every 32 ms the hand model returns 21 points per hand.</div></li>
+      <li><b class="n">2</b><div><em>Points to sign.</em> The sign reader sees an open palm. The hold gate waits until it is steady, so a passing hand shape does nothing.</div></li>
+      <li><b class="n">3</b><div><em>Charging.</em> A ring in the middle of the screen fills from 0 to 100% while you hold the palm. If the Fireball is on cooldown or you lack energy, it tells you instead of pretending to charge.</div></li>
+      <li><b class="n">4</b><div><em>Launch.</em> Pushing toward the camera (the hand grows by about a fifth) or closing the hand sends <code>act('red')</code> to the engine.</div></li>
+      <li><b class="n">5</b><div><em>Rules.</em> The engine checks energy and cooldowns, applies damage and poise, counts it toward a combo and the Seal, and lets the boss AI react.</div></li>
+      <li><b class="n">6</b><div><em>Show it.</em> The stage throws the fireball, flashes the hit, shows the damage number; the HUD updates the bars and the finish guide; the audio plays the impact.</div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="finish">
+  <div class="wrap">
+    <h2>How to finish each boss</h2>
+    <p>The same steps show in game, in a "How to finish" panel on the right during every boss fight, with the current step lit.</p>
+    <div class="bosses">
+      <div class="card"><h3>Kagero, the Shadow Heir</h3><ol><li>Wear his health below 30%.</li><li>Break his poise: empty the gold bar with combos and perfect blocks.</li><li>Show <b>Shield</b> (fist) or <b>Sever</b> (V) to start the execution, then follow the on-screen beat prompt.</li></ol></div>
+      <div class="card"><h3>The Fourfold Beast and the Lantern Warden</h3><ol><li>Break his poise: a stagger takes 1.5× damage.</li><li>Fill the Seal: 7 techniques in a row.</li><li>Cast the <b>Forbidden Seal</b> (Diamond Seal, or Space). It binds him for a few seconds; pour damage in while he is bound.</li></ol></div>
+      <div class="card"><h3>The Abbot (final)</h3><ol><li>Wear him down until he turns <b>Hollow</b> at 8% health. Techniques cannot take him lower.</li><li>Fill the Seal: 7 techniques in a row.</li><li>Cast the <b>Forbidden Seal</b>. If he is already Hollow it shatters him; if not, he is bound and your techniques keep landing until he turns Hollow, then the finisher fires.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<section id="combos" class="band">
+  <div class="wrap">
+    <h2>Combos: two signs in a row</h2>
+    <p>Make the second sign within about 2 seconds of the first. During a fight the finish panel shows "COMBO NOW" with a timer when one is open.</p>
+    <table class="stack">
+      <thead><tr><th>Combo</th><th>Signs</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><b>Shield Burst</b></td><td><span class="combo"><span class="chip">Fist</span>→<span class="chip">Palm</span></span></td><td>Fire wave that interrupts an attack in progress.</td></tr>
+        <tr><td><b>Black Star</b></td><td><span class="combo"><span class="chip">L</span>→<span class="chip">V</span></span></td><td>Collapses space around the boss; shatters shields.</td></tr>
+        <tr><td><b>Counter Slash</b></td><td><span class="combo"><span class="chip">Fist</span>→<span class="chip">V</span></span></td><td>Only after a successful block: the blow returns as a cut. Biggest poise damage.</td></tr>
+        <tr><td><b>Inferno Cutter</b></td><td><span class="combo"><span class="chip">Palm</span>→<span class="chip">V</span></span></td><td>The fireball becomes a burning blade.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer><div class="wrap">Built with three.js, Vite and Google MediaPipe Tasks Vision. Hand tracking runs locally in the browser.</div></footer>
+</body>
+</html>

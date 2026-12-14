@@ -103,7 +103,8 @@ const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14,
 const REARM_MS = 160;
 const MIN_HANDEDNESS = 0.55;
 /** Fireball: hold the palm to charge, thrust it toward the camera (or drop it) to launch. */
-const CHARGE_FULL = 1.1, CHARGE_MAX_HOLD = 1.8, THRUST_GROWTH = 1.16, THRUST_MS = 260;
+// a thrust only counts after a short real charge, and needs a clear push: landmark jitter alone used to launch it at ~0%
+const CHARGE_FULL = 1.1, CHARGE_MAX_HOLD = 1.8, THRUST_GROWTH = 1.22, THRUST_MS = 280, THRUST_MIN_HOLD = 0.32;
 
 export class HandTracker {
   /** opts: { video, canvas, onFrame(info), onError(err), finisherReady(), domainReady() } */
@@ -234,7 +235,9 @@ export class HandTracker {
         // duplicate guard: the same technique already fired and not yet released by every hand
         if (t.disarmed.has(out)) continue;
         if (out === 'red') {
-          // Fireball does not fire on recognition: it starts charging (launch below)
+          // Fireball does not fire on recognition: it starts charging (launch below). When it cannot launch
+          // (recharging, no energy) it fires at once instead, so the game explains why rather than charging for nothing.
+          if (t.redReady && !t.redReady()) { fired = 'red'; firedHand = side; heldMs = now - gate.since; t.disarmed.add('red'); t.lastCharge = 0; continue; }
           if (!t.charge) t.charge = { hand: side, since: now, sizes: [] };
           continue;
         }
@@ -254,7 +257,7 @@ export class HandTracker {
         c.sizes = c.sizes.filter((p) => now - p.t < THRUST_MS);
         c.sizes.push({ t: now, s: h.size });
         const minS = Math.min(...c.sizes.map((p) => p.s));
-        c.thrust = held > 0.12 && h.size / Math.max(1e-4, minS) > THRUST_GROWTH;
+        c.thrust = held > THRUST_MIN_HOLD && h.size / Math.max(1e-4, minS) > THRUST_GROWTH;
       }
       if (c.thrust || !palmUp || held >= CHARGE_MAX_HOLD) {
         fired = 'red'; firedHand = c.hand; heldMs = now - c.since;
@@ -266,7 +269,8 @@ export class HandTracker {
     if (fired === 'red') charge = t.lastCharge ?? 0;
     const progress = Math.max(t.gates.both.progress || 0, t.gates.left.progress || 0, t.gates.right.progress || 0);
     const raw = perHand.find((h) => h.raw)?.raw || '';
-    return { sign, fired, hand: firedHand, charge, charging: t.charge ? charge : 0, chargeHand: t.charge?.hand || '', hands: landmarks.length, raw, perHand, progress, heldMs, note, diamond: d };
+    const rearm = !fired && !t.charge && sign && sign !== 'finisher' && t.disarmed.has(sign) ? sign : '';
+    return { rearm, sign, fired, hand: firedHand, charge, charging: t.charge ? charge : 0, chargeHand: t.charge?.hand || '', hands: landmarks.length, raw, perHand, progress, heldMs, note, diamond: d };
   }
 
   /**

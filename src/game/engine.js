@@ -28,6 +28,7 @@ const EXEC_BREAK_TIME = 6.5;  // ... longer when an execution is on offer
 const POISE_REGEN_DELAY = 3;
 const DOMAIN_STARTUP = 0.8;   // vulnerable wind-up: a hit here breaks the Domain
 const DOMAIN_BIND = 3.4;
+const DOMAIN_BIND_FINAL = 5.5; // the Abbot bound by an early Seal (before Hollow)
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -218,7 +219,8 @@ export class Game {
       if (ex) return this.startExecution(ex);
     }
     if (key === 'domain' && ch.kind !== 'boss') { this.lastFail = 'locked'; return false; }
-    if (this.domainActive && (ch.id === 'final' || key === 'domain')) { this.lastFail = 'domain'; return false; }
+    // inside the Boundary the boss is bound: techniques keep landing (a damage window). Only a second Seal is refused.
+    if (this.domainActive && key === 'domain') { this.lastFail = 'domain'; return false; }
     const why = this.blockedReason(key);
     if (why) { this.lastFail = why; if (this.enc && (why === 'energy' || why === 'cooldown')) this.enc.refused++; return false; }
     if (this.enc) { this.enc.casts++; this.enc.techs.add(key); }
@@ -238,7 +240,9 @@ export class Game {
       this.streak = 0;
       this.streakUntil = 0;
       if (ch.id === 'final') {
-        this.domainUntil = this.t + DOMAIN_TIME;
+        // Hollowed: the Seal is the finishing move. Earlier it binds him for a shorter damage window, and if your
+        // techniques wear him down to Hollow inside it, the shatter follows at once (see step()).
+        this.domainUntil = this.t + (this.hollowed ? DOMAIN_TIME : DOMAIN_BIND_FINAL);
         this.finisherOpens = this.t + FINISHER_OPEN;
         this.telegraph = null;
         this.followUp = null;
