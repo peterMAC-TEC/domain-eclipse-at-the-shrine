@@ -236,7 +236,7 @@ export class Stage {
           break;
         }
         const from = this.hands.R.root.getWorldPosition(new THREE.Vector3());
-        if (payload === 'guard') { this.fx.guardUp(); break; }
+        if (payload === 'guard') { this.fx.guardUp(Math.max(0.5, (game.guardUntil ?? 0) - game.t) || 1.45); break; }
         const ck = payload === 'red' ? game.castCharge || 0 : 0;
         this.lastDelay = this.fx.spell(payload, from, aim, ck) || 0.1;
         if (payload === 'red') { this.fovKick = 4 + ck * 6; this.kickShake(0.15 + ck * 0.3); }

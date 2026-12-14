@@ -1,0 +1,98 @@
+/* =====================================================================================================
+   Title screen, take 3: a painted scroll instead of a web page.
+   No boxed buttons, no corner brackets, no HUD read-outs. The menu is a list of brushed words; the chosen
+   one sits on a stroke of vermilion ink, the others are quiet until you point at them.
+   ===================================================================================================== */
+.intro .hero-frame, .intro .intro-inner > .kicker, .intro .logo::after { display: none !important; }
+
+/* ink stroke shape, reused for the title wash and the menu highlight */
+:root {
+  --ink-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M6 34 C30 14 70 10 120 12 C190 8 260 6 330 10 C362 12 388 16 396 26 C392 38 370 46 330 48 C262 54 190 52 120 50 C76 52 36 54 12 46 C2 42 2 38 6 34 Z M60 48 C120 58 180 56 220 52 L210 56 C170 60 110 60 62 52 Z M300 8 C340 4 372 6 390 14 L380 12 C350 6 320 8 300 10 Z' fill='black'/%3E%3C/svg%3E");
+}
+
+/* the title: one wide ink wash behind the word, slightly off-axis like it was painted in one pass */
+.intro .logo { gap: 14px; margin-bottom: 6px; }
+.intro .logo > div { position: relative; isolation: isolate; }
+.intro .logo > div::before {
+  content: ''; position: absolute; z-index: -1; left: -8%; right: -10%; top: 6%; bottom: 18%;
+  background: linear-gradient(95deg, rgba(150, 24, 24, .0), rgba(170, 30, 26, .38) 18%, rgba(120, 18, 20, .32) 70%, rgba(120, 18, 20, 0));
+  -webkit-mask: var(--ink-stroke) center / 100% 100% no-repeat; mask: var(--ink-stroke) center / 100% 100% no-repeat;
+  rotate: -2.2deg; transform-origin: left center; animation: m-wash 1.1s .35s cubic-bezier(.7, 0, .2, 1) both;
+}
+@keyframes m-wash { from { transform: scaleX(0); opacity: 0; } 30% { opacity: 1; } to { transform: scaleX(1); } }
+.intro .logo-sub { letter-spacing: .38em; color: #e9cf9a; font-family: var(--serif); font-weight: 600; text-transform: none; }
+.intro .lede { font-style: italic; color: #d9cbc2; font-size: 1.02em; max-width: 400px; margin: 6px 0 18px; }
+.intro .lede b { font-style: normal; color: #ffd9a0; }
+
+/* ---------------------------------------------------------------- the menu */
+.intro .title-menu { display: flex !important; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; flex-wrap: nowrap !important; }
+.intro .title-menu button {
+  all: unset; box-sizing: border-box; position: relative; isolation: isolate; cursor: pointer;
+  display: inline-flex; align-items: baseline; gap: .6em;
+  padding: .32em 1.4em .38em 1.9em; margin-left: -1.9em;
+  font-family: var(--serif); font-size: clamp(1.08rem, 2.2vw, 1.32rem); font-weight: 600; letter-spacing: .04em;
+  color: rgba(241, 232, 226, .62); text-shadow: 0 2px 10px rgba(0, 0, 0, .7);
+  transition: color .25s, translate .35s cubic-bezier(.3, 1.6, .5, 1), letter-spacing .35s cubic-bezier(.16, 1, .3, 1);
+  animation: none !important; box-shadow: none !important; transform: none !important; min-width: 0 !important; flex: none !important;
+  background: none !important; border: 0 !important; text-transform: none !important; overflow: visible !important; filter: none !important;
+}
+.intro .title-menu button em { font-style: normal; }
+.intro .title-menu button small { font: 600 .62em var(--hud); letter-spacing: .2em; color: var(--gold); opacity: .8; }
+.intro .title-menu button > span { font-size: .8em; opacity: .7; }
+/* the brush stroke under the chosen word */
+.intro .title-menu button::before {
+  content: '' !important; position: absolute !important; z-index: -1; inset: 4% -2% 0 .9em !important; padding: 0 !important;
+  background: linear-gradient(95deg, #d8402c, #b42a22 60%, rgba(150, 30, 24, .0)) !important;
+  -webkit-mask: var(--ink-stroke) center / 100% 100% no-repeat !important; mask: var(--ink-stroke) center / 100% 100% no-repeat !important;
+  -webkit-mask-composite: source-over !important; mask-composite: add !important;
+  transform: scaleX(0); transform-origin: left center; opacity: 1 !important; border: 0 !important; width: auto !important; height: auto !important;
+  transition: transform .45s cubic-bezier(.16, 1, .3, 1); animation: none !important; rotate: -1.2deg;
+}
+/* a small flame that marks the chosen line */
+.intro .title-menu button::after {
+  content: '' !important; position: absolute !important; left: .45em !important; top: 50% !important; inset: auto auto auto .45em !important;
+  width: .5em !important; height: .5em !important; margin-top: -.25em; border-radius: 50% 50% 50% 0; rotate: -45deg;
+  background: radial-gradient(circle at 60% 40%, #fff2c8, #ffb050 45%, #e4503a) !important; box-shadow: 0 0 12px #ff8a40 !important;
+  translate: none !important; transform: scale(0) !important; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1) !important; animation: none !important; opacity: 1 !important;
+}
+.intro .title-menu button:hover, .intro .title-menu button:focus-visible { color: #fff; translate: 6px 0; letter-spacing: .07em; outline: none; }
+.intro .title-menu button:hover::before, .intro .title-menu button:focus-visible::before { transform: scaleX(1); }
+.intro .title-menu button:hover::after, .intro .title-menu button:focus-visible::after { transform: scale(1) !important; animation: m-flick 1.2s ease-in-out infinite !important; }
+@keyframes m-flick { 50% { filter: brightness(1.4); scale: 1.15 1.25; } }
+/* the first line is the one to press: larger, already inked */
+.intro .title-menu .primary { font-size: clamp(1.5rem, 3.4vw, 2rem); color: #fff; margin-bottom: 6px; letter-spacing: .05em; }
+.intro .title-menu .primary::before { transform: scaleX(1); }
+.intro .title-menu .primary::after { transform: scale(1) !important; animation: m-flick 1.2s ease-in-out infinite !important; }
+/* while another line is pointed at, the first line's ink recedes so only one stroke reads as chosen */
+.intro .title-menu:has(button:not(.primary):hover) .primary::before,
+.intro .title-menu:has(button:not(.primary):focus-visible) .primary::before { transform: scaleX(.12); }
+.intro .title-menu:has(button:not(.primary):hover) .primary { color: rgba(241, 232, 226, .75); }
+.intro .title-menu .primary:active, .intro .title-menu button:active { translate: 3px 1px; }
+.intro .title-menu button.m-mag { translate: 6px 0; }
+
+/* "More" becomes a quiet footnote */
+.intro .more > summary { font-family: var(--serif); letter-spacing: .1em; text-transform: none; opacity: .6; }
+.intro .intro-links { gap: 18px; }
+
+/* the techniques rail: glyphs floating on the dark, not a row of cards */
+.intro .sign-strip > div { background: none !important; border: 0 !important; border-radius: 50%; box-shadow: none !important; min-width: 74px; }
+.intro .sign-strip > div::before { content: ''; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 2px; border-radius: 2px; background: var(--hue); opacity: .5; transition: opacity .25s, left .3s, right .3s; }
+.intro .sign-strip > div:hover, .intro .sign-strip > div.live { background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 22%, transparent), transparent) !important; }
+.intro .sign-strip > div:hover::before, .intro .sign-strip > div.live::before { opacity: 1; left: 8%; right: 8%; }
+.intro .title-menu button:not(.primary) { font-size: clamp(1.02rem, 2vw, 1.22rem) !important; }
+
+/* phones: centre the composition, title over the eclipse, menu down the middle */
+@media (max-width: 760px) {
+  .intro .intro-inner { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .intro .logo { flex-direction: column; gap: 4px; }
+  .intro .logo .hanko.big { width: 44px; height: 44px; font-size: 26px; }
+  .intro .lede { margin-inline: auto; font-size: .96em; }
+  .intro .title-menu { align-items: center; }
+  .intro .title-menu button { margin-left: 0; padding: .34em 1.6em .4em; }
+  .intro .title-menu button::before { inset: 4% -2% 0 -2% !important; }
+  .intro .title-menu button::after { display: none !important; }
+  .intro .title-menu button:hover, .intro .title-menu button:focus-visible { translate: 0; }
+  .intro .intro-links { justify-content: center; }
+}
+body.reduced .intro .logo > div::before { animation: none; }
+body.reduced .intro .title-menu button::after { animation: none !important; }

@@ -461,9 +461,10 @@ export class HUD {
     if (isBoss) {
       const en = ENEMIES[g.foe.key];
       this.text('enemy-name', g.foe.name);
-      this.text('enemy-phase', `${en.element ? en.element + ' · ' : ''}${en.phaseNames[g.phase - 1]}`);
+      const rounds = en.rounds ?? en.phaseNames.length;
+      this.text('enemy-phase', rounds > 1 ? `${en.element ? en.element + ' · ' : ''}ROUND ${['I', 'II', 'III'][g.phase - 1]} OF III` : `${en.element ? en.element + ' · ' : ''}ONE ROUND`);
       if (this.cache.bossHue !== en.hue) { this.cache.bossHue = en.hue; this.ref('boss-ui').style.setProperty('--boss-hue', en.hue || '#ff5a3a'); }
-      this.updatePips(g.phase, en.phaseNames.length);
+      this.updatePips(rounds > 1 ? g.phase : 1, rounds);
       this.width('boss-fill', g.foe.hp / g.foe.max);
       this.width('boss-ghost', g.foe.hp / g.foe.max);
       const hasShield = g.foe.shieldMax > 0 && g.foe.shield > 0;

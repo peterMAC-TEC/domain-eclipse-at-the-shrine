@@ -1,0 +1,56 @@
+/* =====================================================================================================
+   Fight HUD: your health is the first thing you find, and a phone screen only carries what you need now.
+   - Vitality is a thick, glowing bar with a heart and a big number; Cursed Energy is a slim line under it.
+   - On phones: one player strip above the techniques, a slim boss plate at the top, a compact attack warning,
+     and the secondary read-outs (poise label, run line, tactician notes) tucked away.
+   ===================================================================================================== */
+.vitals { gap: 8px; }
+.vital.hp label { color: #ffd6cc; font-size: .66em; }
+.vital.hp label::before { content: '♥'; color: #ff5a4a; font-size: 1.25em; margin-right: .45em; text-shadow: 0 0 10px rgba(255, 70, 50, .8); }
+.vital.hp label { justify-content: flex-start; }
+.vital.hp label span { margin-left: auto; font-size: 1.7em; color: #fff; text-shadow: 0 0 14px rgba(255, 90, 60, .55); }
+.vital.hp .meter {
+  height: 14px; border: 1px solid rgba(255, 140, 110, .45); background: rgba(40, 6, 8, .75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 18px -4px rgba(255, 70, 50, .7);
+}
+.vital.hp .meter i { background: linear-gradient(90deg, #a8201a, #ff4a36 55%, #ff9a70); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+/* quarter ticks so you can read it at a glance */
+.vital.hp .meter::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(0, 0, 0, .55) 25%, transparent calc(25% + 1px), transparent calc(50% - 1px), rgba(0, 0, 0, .55) 50%, transparent calc(50% + 1px), transparent calc(75% - 1px), rgba(0, 0, 0, .55) 75%, transparent calc(75% + 1px)); }
+.vital.en label { font-size: .56em; }
+.vital.en .meter { height: 5px; }
+body.low-hp .vital.hp label span { color: #ff6a50; animation: m-lowtext .5s ease-in-out infinite alternate; }
+@keyframes m-lowtext { to { text-shadow: 0 0 20px #ff3020; } }
+
+@media (max-width: 860px) {
+  :root { --bottom-h: 206px; } /* the taller health strip: everything that sits above the footer moves up with it */
+  /* one player strip: health across the width, energy slim beneath */
+  .vitals { grid-template-columns: 1fr !important; gap: 4px !important; }
+  .vital.hp label { font-size: .62em; margin-bottom: 2px; }
+  .vital.hp label span { font-size: 1.9em; line-height: 1; }
+  .vital.hp .meter { height: 16px; }
+  .vital.en { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+  .vital.en label { margin: 0; font-size: .5em; letter-spacing: .12em; }
+  .vital.en label span { font-size: 1.3em; }
+  footer.bottom { padding-top: 10px; background: linear-gradient(180deg, transparent, rgba(6, 3, 8, .82) 30%); }
+
+  /* slim boss plate: name + rounds + one bar, poise as a hairline with no label */
+  .boss-ui { padding: 4px 10px 5px; top: 52px; }
+  .boss-label { font-size: .86em; margin-bottom: 3px; }
+  .boss-meter { height: 8px; }
+  .poise-row small, .boss-note { display: none !important; }
+  .poise-row { margin-top: 2px; } .poise-meter { height: 2px !important; }
+
+  /* attack warning: name, sign and timer. The long "read" note from the tactician stays on desktop only */
+  .cue { top: 132px; padding: 6px 12px 9px; max-width: calc(100vw - 24px); }
+  .cue.has-sign { bottom: calc(var(--bottom-h) + 6px); }
+  .cue #cue-tag { display: block; max-width: 62vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .56em; }
+  .cue strong { font-size: 1.35rem !important; }
+  .cue.has-sign .cue-sign { min-width: 84px; padding: 5px 8px; }
+  .cue small#cue-hint { font-size: .62em; }
+
+  /* less chatter at the edges */
+  .run-hud { opacity: .7; }
+  .objective { font-size: .64em; }
+}
+@media (max-height: 520px) { :root { --bottom-h: 150px; } }
+@media (max-width: 860px) and (max-height: 700px) { .run-hud #journey { display: none; } }

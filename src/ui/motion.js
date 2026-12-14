@@ -2,6 +2,8 @@
 // decode, counting numbers and screen entrances. It only listens: it reacts to screens being shown (the [hidden]
 // attribute) and to clicks, so no game code has to call it. Respects "Reduce motion" and prefers-reduced-motion.
 import './motion.css';
+import './menu.css';
+import './hud-layout.css';
 
 const BTN = 'button, .boon-card, [role="button"]';
 const GLYPHS = '域炎雷翠虚封鐘影刃気◇✹⟋⟐#%*+=/<>';

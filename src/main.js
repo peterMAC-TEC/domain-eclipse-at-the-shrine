@@ -148,7 +148,7 @@ function route(type, payload) {
     case 'wraithDown': audio.play('wraithDown'); break;
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;
     case 'recover': break;
-    case 'phase': audio.play('phase'); if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); hud.toast(`Phase ${['', 'I', 'II', 'III'][payload]}`); if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
+    case 'phase': if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); if ((ENEMIES[game.foe?.key]?.rounds ?? 3) > 1) { audio.play('phase'); hud.toast(`Round ${['', 'I', 'II', 'III'][payload]}`); } if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
     case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;

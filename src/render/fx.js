@@ -95,12 +95,13 @@ const HEX_FRAG = /* glsl */ `
     // see-through middle: the barrier frames the enemy instead of painting over it (it used to white out the boss)
     // in screen space, so it behaves the same on a wide monitor and a portrait phone
     vec2 sp = gl_FragCoord.xy / uRes;             // 0..1
-    vec2 c = (sp - vec2(.5, .54)) * vec2(uRes.x / uRes.y, 1.);
+    // measured against the shorter side, so on a portrait phone the clear middle fits the enemy and the hex wall shows around it
+    vec2 c = (sp - vec2(.5, .54)) * vec2(uRes.x / uRes.y, 1.) / min(1., uRes.x / uRes.y);
     float off = length(c);
     float clear = mix(.08, 1., smoothstep(.14, .34, off));
     // ...and it never reaches the screen edges or the top band, where the HUD and the boss bar live
     float side = min(sp.x, 1. - sp.x);
-    float rim = smoothstep(.02, .16, side) * smoothstep(.0, .14, sp.y);
+    float rim = smoothstep(.02, mix(.07, .16, clamp(uRes.x / uRes.y, 0., 1.)), side) * smoothstep(.0, .14, sp.y);
     float top = 1. - smoothstep(.56, .72, sp.y);
     gl_FragColor = vec4(uC*(.55+col*1.2), (fres*.5+edge*.32+.04)*uA*clear*rim*top);
   }`;
@@ -505,8 +506,10 @@ export class FX {
     return 0.1;
   }
 
-  guardUp() {
+  /** Raise the shield for exactly as long as the engine says it protects (assist mode holds it longer). */
+  guardUp(duration = 1.45) {
     this.guardT = 0;
+    this.guardDur = Math.max(0.5, duration);
     this.guard.visible = true;
   }
 
@@ -517,6 +520,9 @@ export class FX {
     this.burst(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 40 : 18, perfect ? 5 : 3, 0.5, 0.12, 0);
     this.ring(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 4 : 2.4, 0.5, { faceCamera: true });
     this.guardMat.uniforms.uA.value = perfect ? 3 : 1.8;
+    // a block always shows the dome taking the hit, even in the last instant of the guard
+    if (!this.guard.visible || this.guardDur - this.guardT < 0.35) { this.guard.visible = true; this.guardDur = this.guardT + 0.35; }
+    this.guardHitT = 0;
   }
 
   // ------------------------------------------------------------- big moments
@@ -580,12 +586,25 @@ export class FX {
     // guard dome
     if (this.guard.visible) {
       this.guardT += dt;
-      const k = this.guardT / this.guardDur;
-      const target = k < 0.08 ? k / 0.08 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1;
+      // full strength for the whole time it actually protects; it only fades in the last 0.16s (it used to fade
+      // from 78%, so blocks near the end looked as if they went through a shield that was already going)
+      const left = this.guardDur - this.guardT;
+      const target = this.guardT < 0.09 ? this.guardT / 0.09 : left < 0.16 ? Math.max(0, left / 0.16) : 1;
       const u = this.guardMat.uniforms;
-      u.uA.value += (target * 0.95 - u.uA.value) * Math.min(1, dt * 20);
+      u.uA.value += (target * 0.95 - u.uA.value) * Math.min(1, dt * 24);
       u.uT.value = this.time;
-      if (k >= 1) this.guard.visible = false;
+      // it snaps up from below with a small overshoot, and flinches when something hits it
+      const r = Math.min(1, this.guardT / 0.16);
+      const rise = 1 + 2.2 * Math.pow(r - 1, 3) + 1.2 * Math.pow(r - 1, 2); // ease-out-back
+      this.guardHitT = (this.guardHitT ?? 9) + dt;
+      const flinch = this.guardHitT < 0.25 ? Math.sin((this.guardHitT / 0.25) * Math.PI) * 0.06 : 0;
+      const sc = (0.7 + 0.3 * rise) * (1 - flinch);
+      // on a narrow (portrait) screen the dome is narrowed to the view, so its glowing rim stays on screen
+      const halfW = Math.abs(this.guard.position.z) * Math.tan((this.camera.fov * Math.PI) / 360) * (this.camera.aspect || 1);
+      const wide = Math.min(1.05, halfW * 1.08);
+      this.guard.scale.set(wide * sc, 0.85 * sc, 0.85 * sc);
+      this.guard.position.y = -0.18 - 0.3 * (1 - Math.min(1, rise));
+      if (left <= 0) { this.guard.visible = false; this.guard.scale.set(1.05, 0.85, 0.85); this.guard.position.y = -0.18; }
     }
 
     // domain shell

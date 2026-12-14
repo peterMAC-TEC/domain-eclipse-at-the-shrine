@@ -191,14 +191,13 @@
         </div>
       </div>
       <p class="lede">The sun has gone black. Climb the mountain and ring the bell, fighting with <b>real hand signs</b>.</p>
-      <div class="start-actions">
+      <nav class="title-menu start-actions" aria-label="Main menu">
         <button class="primary" type="button" id="start-camera"><em>Begin the story</em> <span>↗</span></button>
-        <button class="secondary" type="button" id="start-keyboard"><em>Play with touch / keys</em></button>
-      </div>
-      <div class="intro-links">
-        <button class="link demo" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ 3-minute boss rush</button>
-        <button class="link" type="button" id="intro-settings">Settings</button>
-      </div>
+        <button class="secondary" type="button" id="start-keyboard"><em>Play without a camera</em></button>
+        <button class="link demo" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes"><em>Boss rush</em> <small>3 min</small></button>
+        <button class="link" type="button" id="open-dojo"><em>Practise the signs</em></button>
+        <button class="link" type="button" id="intro-settings"><em>Settings</em></button>
+      </nav>
       <details class="more"><summary>More</summary>
       <fieldset class="difficulty" id="difficulty">
         <legend>Path</legend><div class="opts">
@@ -207,7 +206,6 @@
         <label><input type="radio" name="diff" value="lapse"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Lapse</b><small>Bosses play to win</small></span></label>
       </div></fieldset>
       <div class="intro-links">
-        <button class="link" type="button" id="open-dojo">Practice signs</button>
         <button class="link" type="button" id="open-help-intro">How to play</button>
         <details class="chapters"><summary>Chapters</summary><div id="chapter-list"></div></details>
       </div>

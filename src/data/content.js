@@ -45,24 +45,26 @@ export const WRAITHS = {
   armored: { name: 'Armored Wraith', hp: 90,  shield: 90, bite: 3.0, firstBite: 5.5, damage: 17, tag: 'Resists Fireball · use Singularity or Sever' },
 };
 
+// `rounds`: how many rounds the fight is shown as. The first two bosses are one quick round each (their attacks
+// still sharpen as their health drops, without a break between rounds); the last two are fought over three rounds.
 export const ENEMIES = {
   beast: {
-    name: 'THE FOURFOLD BEAST', element: 'FIRE', hue: '#ff5a2a', kanji: '炎', epithet: 'Four souls, one hunger. Its tails multiply as it burns.', hp: 2900, shield: 0, poise: 300, first: 3.15,
+    name: 'THE FOURFOLD BEAST', element: 'FIRE', hue: '#ff5a2a', kanji: '炎', epithet: 'Four souls, one hunger. Its tails multiply as it burns.', hp: 1900, rounds: 1, shield: 0, poise: 300, first: 3.15,
     phaseNames: ['I / PACK', 'II / PACK', 'III / PACK'],
     pattern: ['rapture', 'descent'], intervals: [0, 3.1, 2.55, 1.95],
   },
   rival: {
-    name: 'KAGERO, THE SHADOW HEIR', element: 'LIGHTNING', hue: '#5ac8ff', kanji: '雷', epithet: 'He strikes before the thunder lands. Guard early.', hp: 2200, shield: 0, poise: 240, execution: true, execThreshold: 0.3, first: 2.6,
+    name: 'KAGERO, THE SHADOW HEIR', element: 'LIGHTNING', hue: '#5ac8ff', kanji: '雷', epithet: 'He strikes before the thunder lands. Guard early.', hp: 1500, rounds: 1, shield: 0, poise: 240, execution: true, execThreshold: 0.3, first: 2.6,
     phaseNames: ['I / BLADE', 'II / CLONES', 'III / STORM EYES'],
     pattern: ['dash', 'rapture', 'dash', 'cleave'], intervals: [0, 2.6, 2.1, 1.7],
   },
   warden: {
-    name: 'THE LANTERN WARDEN', element: 'SPIRIT JADE', hue: '#40ff9a', kanji: '翠', epithet: 'Keeper of the stair. Break the lantern shield first.', hp: 2600, shield: 320, poise: 280, first: 2.5,
+    name: 'THE LANTERN WARDEN', element: 'SPIRIT JADE', hue: '#40ff9a', kanji: '翠', epithet: 'Keeper of the stair. Break the lantern shield first.', hp: 2600, rounds: 3, shield: 320, poise: 280, first: 2.5,
     phaseNames: ['I / GUARDED', 'II / GUARDED', 'III / BROKEN'],
     pattern: ['sweep', 'cleave', 'sweep', 'descent'], intervals: [0, 2.7, 2.3, 1.9],
   },
   abbot: {
-    name: 'THE HOLLOW ABBOT', element: 'VOID', hue: '#b060ff', kanji: '虚', epithet: 'He called the eclipse. Ring the bell before dawn.', hp: 4200, shield: 0, poise: 380, first: 2.7,
+    name: 'THE HOLLOW ABBOT', element: 'VOID', hue: '#b060ff', kanji: '虚', epithet: 'He called the eclipse. Ring the bell before dawn.', hp: 4200, rounds: 3, shield: 0, poise: 380, first: 2.7,
     phaseNames: ['I / VESSEL', 'II / VEIL', 'III / HOLLOW'],
     pattern: ['descent', 'cleave'], intervals: [0, 3.1, 2.55, 1.95],
   },
