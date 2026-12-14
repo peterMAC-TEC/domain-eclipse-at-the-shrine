@@ -4,6 +4,7 @@ import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
 import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
+import { Narrator } from './narrator.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
@@ -17,7 +18,7 @@ const DEFAULTS = {
   ambience: 0.8, uivol: 0.7, audioReduced: false,
   master: 0.8, music: 0.7, sfx: 0.9, ui: 1, look: 1, hold: 1, quality: 'medium',
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, flash: false, contrast: false,
-  captions: false, voice: true, assist: false, difficulty: 'mid', sensitivity: 0.45,
+  captions: false, voice: true, narrator: true, assist: false, difficulty: 'mid', sensitivity: 0.45,
 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('domain2-settings') || '{}') }; } catch { /* ignore */ }
@@ -100,7 +101,7 @@ function applySettings() {
 function syncSettingsForm() {
   const set = (id, k) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k]; };
   [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ambience', 'ambience'], ['set-uivol', 'uivol'], ['set-audio-reduced', 'audioReduced'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
-    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-assist', 'assist']].forEach(([id, k]) => {
     set(id, k);
     $(id).addEventListener('input', () => {
       const el = $(id);
@@ -220,31 +221,57 @@ function onChapter(id) {
   if (opening) showInterlude(ACTS[opening], beats); else beats();
 }
 
-// ------------------------------------------------------------------ story interludes
-// A cut to black between acts: chapter number, title and one narrated line. Game time is frozen behind it (the next
-// scene is already set up and its camera settles), so nothing attacks while you read. Tap or press any key to skip.
+// ------------------------------------------------------------------ story cinematics
+// Before each act the camera flies over the place it happens while the storyteller reads the narration (subtitled
+// at the bottom, letterboxed). Game time is frozen behind it, so nothing attacks. Tap or press a key to skip.
+const narrator = new Narrator();
 let shownAct = null, interlude = null;
-const IL_MS = 4600;
-function showInterlude(a, then) {
+const SPOKEN_KICKER = { PROLOGUE: 'Prologue', 'CHAPTER I': 'Chapter one', 'CHAPTER II': 'Chapter two', 'CHAPTER III': 'Chapter three', 'FINAL CHAPTER': 'The final chapter', EPILOGUE: 'Epilogue' };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function showInterlude(a, then) {
   const el = $('interlude');
-  $('il-kicker').textContent = a.kicker; $('il-title').textContent = a.title; $('il-text').textContent = a.text;
-  el.hidden = false; el.classList.remove('out', 'in'); void el.offsetWidth; el.classList.add('in');
-  interlude?.then?.();
-  interlude = { end: performance.now() + (settings.reduced ? 3200 : IL_MS), then };
+  if (interlude) endInterlude();
+  const me = interlude = { then, started: performance.now() };
+  $('il-kicker').textContent = a.kicker; $('il-title').textContent = a.title; $('il-text').textContent = '';
+  el.hidden = false; el.classList.remove('out', 'in', 'lines'); void el.offsetWidth; el.classList.add('in');
+  document.body.classList.add('storytime');
+  const est = a.lines.reduce((t, l) => t + Narrator.estimate(l) + 0.5, 3.2);
+  stage.playCine?.(a.shot, est);
+  narrator.enabled = settings.narrator && !audio.muted;
+  narrator.volume = settings.master;
   audio.play('interlude');
+  audio.duck?.(0.35, est, 2.5);
+  const live = () => interlude === me;
+  await Promise.all([narrator.say(`${SPOKEN_KICKER[a.kicker] || a.kicker}. ${a.title}.`), wait(2300)]);
+  if (!live()) return;
+  el.classList.add('lines');
+  for (const line of a.lines) {
+    const t = $('il-text');
+    t.classList.remove('show'); void t.offsetWidth; t.textContent = line; t.classList.add('show');
+    await narrator.say(line);
+    if (!live()) return;
+    await wait(300);
+    if (!live()) return;
+  }
+  await wait(600);
+  if (live()) endInterlude();
 }
 function endInterlude() {
   if (!interlude) return;
   const { then } = interlude;
   interlude = null;
+  narrator.stop();
+  stage.stopCine?.();
+  document.body.classList.remove('storytime');
   const el = $('interlude');
   el.classList.add('out');
   setTimeout(() => { if (!interlude) el.hidden = true; }, 900);
   then?.();
 }
-function cancelInterlude() { interlude = null; $('interlude').hidden = true; }
-$('interlude').addEventListener('pointerdown', () => { if (interlude && performance.now() < interlude.end - IL_MS + 700) return; endInterlude(); });
-addEventListener('keydown', () => { if (interlude && performance.now() > interlude.end - IL_MS + 700) endInterlude(); });
+function cancelInterlude() { if (interlude) { interlude = null; narrator.stop(); stage.stopCine?.(); document.body.classList.remove('storytime'); } $('interlude').hidden = true; }
+const canSkip = () => interlude && performance.now() - interlude.started > 700;
+$('interlude').addEventListener('pointerdown', () => { if (canSkip()) endInterlude(); });
+addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
@@ -535,7 +562,7 @@ $('settings-close').addEventListener('click', closeSettings);
 $('settings-reset').addEventListener('click', () => { settings = { ...DEFAULTS, difficulty: settings.difficulty, v: 2 }; saveSettings(); hud.resetSeen(); applySettings(); [...document.querySelectorAll('#settings input, #settings select')].forEach(() => {}); syncValues(); hud.toast('Settings and tips reset'); });
 function syncValues() {
   [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
-    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-assist', 'assist']].forEach(([id, k]) => {
     const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k];
   });
 }
@@ -570,7 +597,6 @@ function frame(now) {
 function tick(now) {
   const real = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (interlude && now >= interlude.end) endInterlude();
   const modal = paused || !!interlude || !$('settings').hidden || !$('help').hidden;
   const running = !modal && !['idle', 'won', 'defeat'].includes(game.status);
   // Kagero's body crackles with small arcs while he fights
@@ -595,7 +621,7 @@ function tick(now) {
   if (chg) stage.setCharge(live ? chg : 0, 'red');
   else stage.setCharge(live && camHold && tracker?.running ? camHold.level : 0, camHold?.key || 'red');
   if (chg) hud.setCharge?.(chg); else hud.setCharge?.(0);
-  stage.update(modal ? 0.0001 : real, game);
+  stage.update(modal && !interlude ? 0.0001 : real, game); // the story cinematic keeps the world moving
   audio.tick(modal ? 0 : real);
   hud.update(stage, now);
 

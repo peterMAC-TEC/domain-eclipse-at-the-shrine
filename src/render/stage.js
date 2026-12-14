@@ -14,6 +14,17 @@ const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.5, abbot: 3.6, rival: 
 const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
 
 /** Where the camera stands (z) and where the foe stands (z) for the current chapter. */
+// Story cinematics: one slow camera move per act, flown over the place the act happens while the narrator reads.
+// Each shot: camera from -> to, looking from -> to (y given above the terrain at that z), eased over the narration.
+const CINE_SHOTS = {
+  village: { from: [-1.5, 9, 6], to: [0.4, 3.4, 3], lookFrom: [0, 16, -150], lookTo: [0, 7, -70] },
+  gate: { from: [-1.2, 3.4, -38], to: [0.9, 1.7, -50.5], lookFrom: [0, 4, -60], lookTo: [0, 1.6, -57.5] },
+  beast: { from: [1.1, 1.2, -63], to: [0.4, 1.5, -73], lookFrom: [0, 3.5, -84], lookTo: [0, 2.4, -84] },
+  stair: { from: [-3.5, 5, -100], to: [0.8, 2.6, -116], lookFrom: [0, 10, -150], lookTo: [0, 3.8, -131] },
+  summit: { from: [-0.8, 2.2, -148], to: [0.4, 2.4, -170], lookFrom: [0, 6, -188], lookTo: [0, 4.2, -188] },
+  dawn: { from: [0, 1.4, -172], to: [0, 1.6, -175], lookFrom: [0, 7.5, -188], lookTo: [0, 9.5, -188] },
+};
+
 function station(game) {
   const w = game.wave?.i ?? 0;
   switch (game.stage) {
@@ -433,7 +444,7 @@ export class Stage {
       case 'execFail': this.exec.fail(); break;
       case 'retry': this.flashScreen(0xff2030, 0.3); this.hit = 0.8; break;
       case 'defeat': this.dim = 1; break;
-      case 'start': this.dim = 0; this.dawn = 0; this.dawnTarget = 0; this.domainK = 0; this.bellSwing = 0; this.world.swingBell(0); break;
+      case 'start': this.abbotGone = false; this.dim = 0; this.dawn = 0; this.dawnTarget = 0; this.domainK = 0; this.bellSwing = 0; this.world.swingBell(0); break;
       default: break;
     }
   }
@@ -588,6 +599,16 @@ export class Stage {
         rate = sp ? 3.8 : 2.6;
       }
     }
+    if (this.cine) {
+      // story cinematic: overrides everything else while the narrator speaks
+      const c = this.cine, k = ease(Math.min(1, c.t / c.dur));
+      const at = (v, w) => [lerp(v[0], w[0], k), lerp(v[2], w[2], k)];
+      const [px, pz] = at(c.shot.from, c.shot.to), [lx, lz] = at(c.shot.lookFrom, c.shot.lookTo);
+      pos.set(px, terrainY(pz) + lerp(c.shot.from[1], c.shot.to[1], k), pz);
+      look.set(lx, terrainY(lz) + lerp(c.shot.lookFrom[1], c.shot.lookTo[1], k), lz);
+      rate = 99; fp = false; this.handsVisible = false;
+      if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = false; // the training spirit waits off-camera
+    }
     this.fpCam = fp;
     // smoothing (cinematics set the position directly)
     if (this.snapCamera || rate >= 99) { this.camPos.copy(pos); this.camLook.copy(look); this.snapCamera = false; }
@@ -616,7 +637,12 @@ export class Stage {
     return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up);
   }
 
+  /** Start / stop a story cinematic (see CINE_SHOTS); `dur` is the expected narration length in seconds. */
+  playCine(name, dur = 14) { const shot = CINE_SHOTS[name]; this.cine = shot ? { shot, t: 0, dur } : null; this.snapCamera = true; if (name === 'dawn') this.abbotGone = true; }
+  stopCine() { if (this.cine) { this.cine = null; this.snapCamera = true; if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = true; } }
+
   update(dt, game) {
+    if (this.cine) this.cine.t += dt;
     if (this.chargeLevel || this.fx.charge) {
       const key = this.chargeKey || 'red';
       this.fx.chargeOrb(this.chargePoint(key), this.chargeLevel || 0, dt, key, this.camera.quaternion);
@@ -679,7 +705,7 @@ export class Stage {
     else if (game.stage === 'epilogue') {
       this.abbotAwake = Math.max(0, 1 - game.stageTime / 1.2);
       const a = this.actors.abbot;
-      a.group.visible = this.abbotAwake > 0.02;
+      a.group.visible = this.abbotAwake > 0.02 && !this.abbotGone;
       if (a.group.visible && Math.random() < 0.5) this.fx.burst(this.v.set(0, 18 + 3, -188), 0xff6a4a, 4, 3, 0.8, 0.2, -1);
     }
     else if (game.status === 'idle') this.abbotAwake = 1;

@@ -942,3 +942,25 @@ body.running.route-on .run-hud { opacity: .55; }
   .intro .logo h1 { font-size: clamp(2.4rem, 13vw, 3.6rem); }
   .intro .lede { font-size: 1rem; }
 }
+/* ---------------------------------------------------------------- story cinematic (overrides the black card above)
+   The world shows through, letterboxed; the chapter title appears over it, then the narration runs as subtitles. */
+.interlude { background: none; place-items: stretch; padding: 0; display: block; }
+.interlude::before, .interlude::after { content: ''; position: absolute; left: 0; right: 0; height: 12vh; background: #000; z-index: 1; transition: height .8s cubic-bezier(.2, .8, .2, 1); }
+.interlude::before { top: 0; } .interlude::after { bottom: 0; height: 16vh; }
+.interlude.in::before, .interlude.in::after { animation: ilBars .8s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ilBars { from { height: 50vh; } }
+.interlude .il-inner { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 0 7vw; max-width: none; z-index: 2;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 70%); transition: opacity 1s ease, transform 1.4s ease; }
+.interlude.lines .il-inner { opacity: 0; transform: translateY(-4vh); }
+.interlude h2 { text-shadow: 0 2px 24px rgba(0, 0, 0, .9), 0 0 34px rgba(228, 80, 58, .35); }
+.interlude #il-text { position: absolute; left: 6vw; right: 6vw; bottom: calc(16vh + 3vh); z-index: 3; margin: 0 auto; max-width: 760px; text-align: center; opacity: 0;
+  font: italic 400 clamp(1.05rem, 2.8vw, 1.45rem)/1.55 var(--serif); color: #f3ebe2; text-shadow: 0 2px 10px #000, 0 0 2px #000; }
+.interlude #il-text.show { animation: ilLine .9s ease forwards; }
+@keyframes ilLine { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.interlude .il-rule { display: block; }
+.interlude.in p { animation: none; }
+.interlude .il-skip { bottom: 5vh; z-index: 3; color: #8a7f78; }
+body.storytime #combat-ui, body.storytime .top, body.storytime .run-hud, body.storytime .boss-ui, body.storytime .route, body.storytime .dialogue,
+body.storytime .toasts, body.storytime .dodge-btn, body.storytime .title-card, body.storytime .coach, body.storytime .lanes, body.storytime #exec-skip { opacity: 0 !important; pointer-events: none !important; }
+@media (prefers-reduced-motion: reduce) { .interlude #il-text { opacity: 1; } }
+.interlude.lines::after { box-shadow: 0 -22vh 18vh -6vh rgba(0, 0, 0, .75); }

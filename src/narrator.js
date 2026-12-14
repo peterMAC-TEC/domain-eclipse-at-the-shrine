@@ -1,0 +1,66 @@
+// The storyteller: reads the chapter narration aloud with the device's own speech voices (Web Speech API).
+// Nothing is downloaded and no text leaves the device. Picks the calmest, most natural English voice available
+// (neural / "natural" voices first, British storyteller voices next) and falls back to silent timed subtitles
+// when the device has no voice or speech is switched off.
+
+const PREFER = [/natural/i, /neural/i, /premium|enhanced/i, /daniel|arthur|oliver|george|ryan|thomas/i, /google uk english male/i, /en-gb/i, /google us english/i];
+
+export class Narrator {
+  constructor() {
+    this.ok = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    this.voice = null;
+    this.enabled = true;
+    this.volume = 1;
+    this.token = 0;
+    if (!this.ok) return;
+    const pick = () => { this.voice = this.pickVoice(); };
+    pick();
+    speechSynthesis.addEventListener?.('voiceschanged', pick);
+    // iOS only lets a page speak after a user gesture has spoken once: prime it on the first touch or key
+    const prime = () => {
+      removeEventListener('pointerdown', prime, true); removeEventListener('keydown', prime, true);
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) { /* ignore */ }
+    };
+    addEventListener('pointerdown', prime, true); addEventListener('keydown', prime, true);
+  }
+
+  pickVoice() {
+    const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    if (!all.length) return null;
+    const score = (v) => {
+      let s = 0;
+      PREFER.forEach((re, i) => { if (re.test(`${v.name} ${v.lang}`)) s += (PREFER.length - i) * 10; });
+      if (/female|zira|samantha|karen|moira|tessa|susan|hazel/i.test(v.name)) s -= 5; // a low storyteller voice reads best
+      if (/novelty|whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|organ|hysterical|deranged|albert|jester|wobble|superstar|grandma|grandpa|junior|ralph|fred|kathy/i.test(v.name)) s -= 500;
+      if (v.localService) s += 3;
+      return s;
+    };
+    return all.sort((a, b) => score(b) - score(a))[0];
+  }
+
+  /** Estimated reading time in seconds, used when there is no voice and as a safety net if a voice never ends. */
+  static estimate(text) { return 0.9 + text.split(/\s+/).length * 0.4; }
+
+  /** Speak one line; resolves when it has been said (or its subtitle time has passed). */
+  say(text) {
+    const token = ++this.token;
+    const est = Narrator.estimate(text);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; clearTimeout(guard); resolve(token === this.token); };
+      const speaking = this.ok && this.enabled && this.voice && this.volume > 0.01;
+      const guard = setTimeout(finish, (speaking ? est * 1.9 + 2 : est) * 1000);
+      if (!speaking) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = this.voice; u.lang = this.voice.lang;
+        u.rate = 0.9; u.pitch = 0.82; u.volume = Math.min(1, this.volume);
+        u.onend = finish; u.onerror = finish;
+        speechSynthesis.speak(u);
+      } catch (_) { /* fall back to the subtitle timer */ }
+    });
+  }
+
+  stop() { this.token++; if (this.ok) try { speechSynthesis.cancel(); } catch (_) { /* ignore */ } }
+}

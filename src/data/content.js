@@ -70,15 +70,43 @@ export const ENEMIES = {
 
 // The story in acts. Each act opens with an interlude (cut to black, chapter title, one narrated line that links the
 // last scene to the next) so the run reads as one story rather than a list of levels. ACT_OF maps every chapter to its act.
+// The story, told by a narrator in acts. Each act opens with a cinematic: the camera flies over the place where it
+// happens while the storyteller reads `lines` (subtitled). ACT_OF maps every chapter to its act; a card plays the
+// first time a run reaches a new act. `shot` names the camera move in render/stage.js (CINE_SHOTS).
 export const ACTS = {
-  prologue: { kicker: 'PROLOGUE', title: 'The Night the Sun Went Out', text: 'Hinomori sleeps at the foot of a sacred mountain. Tonight the sun went black, and only the bell at the summit can bring it back.' },
-  rival: { kicker: 'CHAPTER I', title: 'Kagero, the Shadow Heir', text: 'Through the hollowed woods, at the shrine gate, stands Kagero: Sorai’s other student, and Ren’s oldest rival. His orders are simple. No one passes.' },
-  beast: { kicker: 'CHAPTER II', title: 'The Fourfold Beast', text: 'Kagero falls, and the charm he drops is still warm. Then the seal on Ren’s chest begins to burn.' },
-  warden: { kicker: 'CHAPTER III', title: 'The Lantern Warden', text: 'The beast sleeps again, and the road climbs to the last stair. Its oldest keeper still guards the bell, faithful to a master who lied to him.' },
-  abbot: { kicker: 'FINAL CHAPTER', title: 'The Hollow Abbot', text: 'Kagero holds the stair behind him. At the summit, under the black sun, Master Sorai is waiting. He has been waiting for Ren all along.' },
-  dawn: { kicker: 'EPILOGUE', title: 'Dawn', text: 'One strike of the bell.' },
+  prologue: { kicker: 'PROLOGUE', title: 'The Night the Sun Went Out', shot: 'village', lines: [
+    'Long ago, the people of Hinomori learned to speak to the spirits with their hands.',
+    'Five signs. A shield, a flame, a pull, a cut, and a circle that seals.',
+    'Tonight the sun went black over the sacred mountain, and the villagers fell silent, their eyes empty.',
+    'Only the bell at the summit can wake the dawn. Ren, the last student of the shrine, must climb.',
+    'But first, the hands must remember.',
+  ] },
+  rival: { kicker: 'CHAPTER I', title: 'Kagero, the Shadow Heir', shot: 'gate', lines: [
+    'Ren climbed through the hollow woods, past neighbours who no longer knew a single name.',
+    'At the shrine gate, in the rain, waited Kagero: Master Sorai’s other student, and Ren’s oldest rival.',
+    'Kagero carries the lightning, and an order he will not break. No one passes.',
+  ] },
+  beast: { kicker: 'CHAPTER II', title: 'The Fourfold Beast', shot: 'beast', lines: [
+    'Kagero fell, and left behind a charm that was still warm.',
+    'But something older stirred. The seal on Ren’s chest, placed there in childhood, began to burn.',
+    'Four tails. Four bells. The beast within wanted out.',
+  ] },
+  warden: { kicker: 'CHAPTER III', title: 'The Lantern Warden', shot: 'stair', lines: [
+    'The beast slept again. But one question would not: who had sealed it inside Ren, and why?',
+    'The lantern road wound up to the last stair, where the oldest keeper of the bell still stood guard.',
+    'The Warden had served Master Sorai for a hundred years. It did not know it had been lied to.',
+  ] },
+  abbot: { kicker: 'FINAL CHAPTER', title: 'The Hollow Abbot', shot: 'summit', lines: [
+    'Spirits rose from the stair to stop the climb, and an old rival stepped out of the shadows to hold them back.',
+    'Go, said Kagero. Ring it.',
+    'At the summit, under the black sun, Master Sorai was waiting. He had been waiting for Ren all along.',
+  ] },
+  dawn: { kicker: 'EPILOGUE', title: 'Dawn', shot: 'dawn', lines: [
+    'One strike of the bell.',
+    'The black sun cracked, and the light came home to Hinomori.',
+  ] },
 };
-export const ACT_OF = { wake: 'prologue', forestGate: 'prologue', forestRun: 'prologue', rival: 'rival', boon0: 'rival', beast: 'beast', boon1: 'beast',
+export const ACT_OF = { train: 'prologue', wake: 'prologue', forestGate: 'prologue', forestRun: 'prologue', rival: 'rival', boon0: 'rival', beast: 'beast', boon1: 'beast',
   stairGate: 'beast', approach: 'beast', reveal: 'warden', warden: 'warden', boon2: 'warden', stairs: 'warden', summitWalk: 'abbot', meditate: 'abbot', final: 'abbot', epilogue: 'dawn' };
 
 export const CHAPTERS = [
