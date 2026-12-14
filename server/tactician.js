@@ -24,6 +24,8 @@ export const FOCI = ['pressure', 'bait-shield', 'break-guard', 'punish-charge', 
 const TECHS = ['red', 'blue', 'slash', 'guard'];
 const OUTCOMES = ['hit', 'blocked', 'perfect', 'evaded'];
 export const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5';
+// OpenRouter tries these in order when the first is unavailable or blocked by the account's guardrails
+export const FALLBACK_MODELS = ['google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash-lite'];
 
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -116,12 +118,16 @@ export async function plan(body, env, fetchImpl = fetch) {
       method: 'POST', signal: ctrl.signal,
       headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'DOMAIN: Eclipse at the Shrine' },
       body: JSON.stringify({
-        model, messages: buildMessages(req), max_tokens: 220, temperature: 0.8,
+        model, models: [model, ...FALLBACK_MODELS.filter((m) => m !== model)].slice(0, 3), messages: buildMessages(req), max_tokens: 220, temperature: 0.8,
         reasoning: { effort: 'none' },
         response_format: { type: 'json_schema', json_schema: { name: 'boss_plan', strict: true, schema: schemaFor(BOSSES[req.boss].moves) } },
       }),
     });
-    if (!r.ok) return { status: 502, body: { ok: false, error: `model service answered ${r.status}` } };
+    if (!r.ok) {
+      // pass on OpenRouter's own reason (e.g. unknown model, privacy settings), never the request or key
+      const detail = await r.json().then((j) => clean(j?.error?.message || j?.error || '', 400)).catch(() => '');
+      return { status: 502, body: { ok: false, error: `model service answered ${r.status}`, detail } };
+    }
     const data = await r.json();
     const plan = parsePlan(data?.choices?.[0]?.message?.content, req.boss);
     return { status: 200, body: { ok: true, plan, model: data?.model || model, ms: Date.now() - t0, tokens: data?.usage?.total_tokens ?? null } };
