@@ -1,12 +1,12 @@
 import { Game } from '../src/game/engine.js';
 const results = {};
-for (const diff of ['wanderer', 'pilgrim', 'penitent']) {
+for (const diff of ['peace', 'mid', 'lapse']) {
   const log = [];
   const g = new Game((e, p) => { if (['chapter','retry','won','defeat','shieldBreak','hollowed','finisher','phase','cloneDispel','poiseBreak','execStart','execDone','execFail','read','combo'].includes(e)) log.push(e + (typeof p === 'string' || typeof p === 'number' ? ':' + p : p?.id ? ':' + p.id : '')); });
   g.difficulty = diff;
   g.start();
   const dt = 1 / 30;
-  let skill = diff === 'penitent' ? 0.9 : 1; // bot reaction quality
+  let skill = diff === 'lapse' ? 0.9 : 1; // bot reaction quality
   let guard = null;
   for (let i = 0; i < 30 * 900 && !['won', 'defeat'].includes(g.status); i++) {
     // bot
@@ -20,14 +20,16 @@ for (const diff of ['wanderer', 'pilgrim', 'penitent']) {
       if (tg?.lanes) { if (tg.lanes.includes(g.lane)) g.cast(tg.lanes.includes(g.lane - 1) || g.lane === -1 ? 'dodgeR' : 'dodgeL'); g.step(dt); continue; }
       if (g.chapter.kind === 'tutorial' && g.lesson === 'block') { if (tg && tg.end - g.t < 0.5) g.cast('guard'); }
       else if (tg && tg.key === 'mirage' && tg.end - g.t > 0.3) g.cast('slash');
-      else if (tg && tg.end - g.t < 0.35 && Math.random() < skill) g.cast('guard');
+      // Shield still recharging (the boss baited it): sidestep instead, as the warning card allows
+      else if (tg && tg.end - g.t < 0.35 && Math.random() < skill) { if (g.cooldownLeft('guard') > tg.end - g.t || g.energy < 15) { if (!g.dodging) g.cast(g.lane >= 0 ? 'dodgeL' : 'dodgeR'); } else g.cast('guard'); }
       else if (g.followUp && g.followUp.at - g.t < 0.3) g.cast('guard');
       else if (g.chapter.kind === 'waves' && g.wave.wr && g.wave.warned && g.wave.biteAt - g.t < 0.25) g.cast('guard');
       else if (g.sealFull && g.chapter.id === 'final' && !g.domainActive) g.cast('domain');
       else {
         if (g.chapter.kind === 'boss' && g.chapter.id !== 'final' && g.sealFull && !g.domainActive && !tg && g.cast('domain')) { g.step(dt); continue; }
         const order = g.foe?.shield > 0 || g.wave?.wr?.shield > 0 ? ['slash', 'blue', 'red'] : g.hollowed ? ['slash'] : (g.t * 0.3 | 0) % 2 ? ['slash', 'red', 'blue'] : ['red', 'blue', 'slash'];
-        for (const k of order) if (g.cast(k)) break;
+        // on Lapse a careful player keeps a Shield's worth of energy (15) in reserve: the boss punishes an empty bar
+        if (diff !== 'lapse' || g.energy >= 34) for (const k of order) if (g.cast(k)) break;
       }
     }
     g.sprinting = g.status === 'fight';

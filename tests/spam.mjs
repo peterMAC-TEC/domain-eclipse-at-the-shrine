@@ -2,7 +2,7 @@
 // Reports boss fight length, accepted casts per second and burst damage, and fails on errors or NaN state.
 import { Game } from '../src/game/engine.js';
 const dt = 1 / 60;
-function run(label, { pace = 0, guard = true, diff = 'pilgrim' } = {}) {
+function run(label, { pace = 0, guard = true, diff = 'mid' } = {}) {
   const fights = {}; let cur = null, casts = 0, err = null, nan = false, minHp = 1e9, hits = 0, dmgTaken = 0;
   const g = new Game((e, p) => {
     if (e === 'chapter') { cur = p; fights[p] = fights[p] || { t0: g.t, casts: 0, dmg: 0, maxSec: 0, win: [] }; }
@@ -38,5 +38,5 @@ function run(label, { pace = 0, guard = true, diff = 'pilgrim' } = {}) {
   console.log(`${label.padEnd(22)} -> ${g.status}${err ? ' ERROR ' + err : ''}${nan ? ' NaN!' : ''} total ${g.t.toFixed(0)}s, ${casts} casts, hits taken ${hits} (${Math.round(dmgTaken)} dmg), lowest HP ${Math.round(minHp)}, lives left ${g.lives ?? '?'}\n   ` + rows.join('\n   '));
   return { status: g.status, err, nan };
 }
-const r = [run('mash, perfect guard', { pace: 0 }), run('mash, never guards', { pace: 0, guard: false, skipTrain: true }), run('mash penitent', { pace: 0, diff: 'penitent' }), run('paced 0.8s', { pace: 0.8 })];
+const r = [run('mash, perfect guard', { pace: 0 }), run('mash, never guards', { pace: 0, guard: false, skipTrain: true }), run('mash penitent', { pace: 0, diff: 'lapse' }), run('paced 0.8s', { pace: 0.8 })];
 if (r.some((x) => x.err || x.nan)) { console.log('FAIL'); process.exit(1); }

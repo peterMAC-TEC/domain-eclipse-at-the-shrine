@@ -2,7 +2,7 @@ import { Game } from '../src/game/engine.js';
 for (const pace of [0.7, 1.2]) {
   const marks = []; let last = 0, lastCh = '';
   const g = new Game((e, p) => { if (e === 'chapter') { marks.push(`${lastCh}:${(g.t - last).toFixed(1)}s`); last = g.t; lastCh = p; } });
-  g.difficulty = 'pilgrim'; g.start(); const dt = 1 / 30; let nextAct = 0, dmgLog = [];
+  g.difficulty = 'mid'; g.start(); const dt = 1 / 30; let nextAct = 0, dmgLog = [];
   for (let i = 0; i < 30 * 900 && !['won', 'defeat'].includes(g.status); i++) {
     if (g.status === 'gate') g.cast('move'); else if (g.status === 'boon') g.chooseBoon(0);
     else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.4) g.cast(g.exec.wait.sign); }

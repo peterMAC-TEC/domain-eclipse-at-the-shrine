@@ -169,10 +169,14 @@ export const BOONS = [
 ];
 
 export const DIFFICULTY = {
-  wanderer: { label: 'Wanderer', note: 'Assist: long warnings, extra health, gentler foes.', lead: 1.4, taken: 0.6, regen: 1.25, health: 140, boss: 0.85 },
-  pilgrim:  { label: 'Pilgrim',  note: 'The intended experience.',                             lead: 1.0, taken: 1.0, regen: 1.0,  health: 100, boss: 1.0 },
-  penitent: { label: 'Penitent', note: 'Short warnings, sharp claws, a hungrier curse.',        lead: 0.84, taken: 1.3, regen: 0.9,  health: 100, boss: 1.2 },
+  // iq: how often the brain overrules the script. learn: how fast it learns you. explore: randomness.
+  // pace: gap between attacks. chain: chance of a quick follow-on attack. jitter: timing variation (never shorter).
+  peace: { label: 'Peace', note: 'Relaxed: long warnings, extra health. Bosses mostly follow their script.', lead: 1.4, taken: 0.6, regen: 1.25, health: 140, boss: 0.85, iq: 0.15, learn: 0.1, explore: 1.2, pace: 1.3, chain: 0, jitter: 0, punish: 0 },
+  mid:   { label: 'Mid',   note: 'The intended fight. Bosses learn your habits and punish them.',         lead: 1.0, taken: 1.0, regen: 1.0,  health: 100, boss: 1.0,  iq: 0.8,  learn: 0.3, explore: 0.3, pace: 0.95, chain: 0.16, jitter: 0.15, punish: 0.3 },
+  lapse: { label: 'Lapse', note: 'Ruthless: short warnings, harder hits. Bosses play to win.',            lead: 0.84, taken: 1.3, regen: 0.9,  health: 100, boss: 1.2,  iq: 0.95, learn: 0.45, explore: 0.12, pace: 0.88, chain: 0.22, jitter: 0.25, punish: 0.55 },
 };
+// saves from before the rename
+export const DIFFICULTY_ALIAS = { wanderer: 'peace', pilgrim: 'mid', penitent: 'lapse' };
 
 export const RANKS = [
   { min: 6400, rank: 'S', text: 'The eclipse remembers your name.' },

@@ -6,7 +6,7 @@ import { HUD, $ } from './ui/hud.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
-import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES } from './data/content.js';
+import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES, DIFFICULTY, DIFFICULTY_ALIAS } from './data/content.js';
 import { loadSculptPack } from './render/sculpt.js';
 import { SCULPTS } from './render/sculpts.js';
 import { initBoot, dismissBoot, initHero } from './ui/title.js';
@@ -16,10 +16,11 @@ const DEFAULTS = {
   ambience: 0.8, uivol: 0.7, audioReduced: false,
   master: 0.8, music: 0.7, sfx: 0.9, ui: 1, look: 1, hold: 1, quality: 'medium',
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, flash: false, contrast: false,
-  captions: false, voice: true, assist: false, difficulty: 'pilgrim', sensitivity: 0.45,
+  captions: false, voice: true, assist: false, difficulty: 'mid', sensitivity: 0.45,
 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('domain2-settings') || '{}') }; } catch { /* ignore */ }
+settings.difficulty = DIFFICULTY_ALIAS[settings.difficulty] || (DIFFICULTY[settings.difficulty] ? settings.difficulty : 'mid');
 // v2: older builds saved an automatic drop to 'low' (0.75x resolution, no outlines) as if the player chose it
 const saveSettings = () => { try { localStorage.setItem('domain2-settings', JSON.stringify(settings)); } catch { /* ignore */ } };
 if ((settings.v || 1) < 2) { if (settings.quality === 'low') settings.quality = 'medium'; settings.v = 2; saveSettings(); }
@@ -512,6 +513,7 @@ function tick(now) {
   stage.sprinting = sprint;
   if (running) game.step(real * stage.timeScale());
   const chg = Math.max(camCharge, chargeLevel());
+  game.charging = chg; // the boss brain sees a Fireball being charged
   const live = game.status === 'fight' || game.status === 'execution';
   if (chg) stage.setCharge(live ? chg : 0, 'red');
   else stage.setCharge(live && camHold && tracker?.running ? camHold.level : 0, camHold?.key || 'red');

@@ -3,6 +3,7 @@ import {
   TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, RANKS, COMBOS, defaultStats,
 } from '../data/content.js';
 import { executionFor } from '../data/executions.js';
+import { BossBrain } from './brain.js';
 
 export const ATTACK_KEYS = ['red', 'blue', 'slash'];
 const GUARD_TIME = 1.45;
@@ -35,13 +36,16 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export class Game {
   constructor(emit = () => {}) {
     this.emit = emit;
-    this.difficulty = 'pilgrim';
+    this.difficulty = 'mid';
+    this.brain = new BossBrain(); // learns this player over one run
+    this.charging = 0; // Fireball charge the player is holding (0..1), set by the input layer
     this.assist = false; // wider Barrier window (accessibility)
     this.bossIntro = 2.3; // seconds of boss name-card before the duel starts (tests set 0)
     this.reset();
   }
 
-  get diff() { return DIFFICULTY[this.difficulty]; }
+  get diff() { return DIFFICULTY[this.difficulty] || DIFFICULTY.mid; }
+  rand() { return this.rng ? this.rng() : Math.random(); }
   get stageTime() { return this.t - this.stageAt; }
   get seal() { return (this.streak / SEAL_NEEDED) * 100; }
   get sealFull() { return this.streak >= SEAL_NEEDED; }
@@ -84,6 +88,7 @@ export class Game {
   /** Begin a run. `from` jumps to a chapter id (used by chapter select); `sealed` pre-fills the Seal. */
   start({ from = 'wake', sealed = false, demo = false } = {}) {
     this.reset();
+    this.brain.reset();
     this.demo = demo;
     this.stats.maxHealth = this.diff.health;
     this.health = this.stats.maxHealth;
@@ -491,6 +496,7 @@ export class Game {
   }
 
   evade(attackKey, perfect) {
+    if (this.chapter.kind === 'boss') this.brain.observe(attackKey, 'evaded');
     this.run.evades = (this.run.evades || 0) + 1;
     if (this.enc) { this.enc.avoided++; if (perfect) this.enc.perfects++; }
     this.score += perfect ? 250 : 100;
@@ -658,6 +664,7 @@ export class Game {
     }
     if (this.guarding) {
       const perfect = this.t - this.guardAt <= this.stats.perfectWindow;
+      if (source === 'boss') this.brain.observe(attackKey, perfect ? 'perfect' : 'blocked');
       this.run.blocks++;
       this.lastBlockAt = this.t;
       if (this.enc) { this.enc.avoided++; if (perfect) this.enc.perfects++; }
@@ -678,6 +685,7 @@ export class Game {
   }
 
   takeHit(attackKey, base, source) {
+    if (source === 'boss' && this.chapter.kind === 'boss') this.brain.observe(attackKey, 'hit');
     const dmg = Math.round(base * this.diff.taken * this.stats.armor);
     this.health = Math.max(0, this.health - dmg);
     this.run.hits++;
@@ -833,7 +841,7 @@ export class Game {
       if (key === 'ward') { this.resist = resist; this.wardUntil = this.t + 5; }
       if (a.followUp) this.followUp = { key, at: this.t + a.followUp };
       const en = ENEMIES[foe.key];
-      this.timeHit = this.t + en.intervals[this.phase] * this.diff.lead;
+      this.timeHit = this.t + this.brain.gap(en.intervals[this.phase], this, () => this.rand());
       if (lanes) {
         // Stormfall: only position matters
         this.emit('stormStrike', { lanes });
@@ -842,10 +850,11 @@ export class Game {
       } else this.strike(key);
     } else if (!this.telegraph && this.t >= this.timeHit && this.status === 'fight') {
       const { attack, resist, source } = this.tactic();
+      if (this.brain.lastReason) this.emit('bossRead', { attack, reason: this.brain.lastReason });
       this.turns++;
       const a = ATTACKS[attack];
       const lead = Math.max(0.7, a.lead * this.diff.lead - 0.12 * (this.phase - 1));
-      this.telegraph = { key: attack, resist, source, start: this.t, end: this.t + lead };
+      this.telegraph = { key: attack, resist, source, reason: this.brain.lastReason, start: this.t, end: this.t + lead + this.brain.delay(this, () => this.rand()) };
       if (attack === 'stormfall') {
         // two lanes are marked; the safe one is never the lane you are standing in
         const safeChoices = [-1, 0, 1].filter((l) => l !== this.lane);
@@ -958,7 +967,12 @@ export class Game {
     return { attack: seq[this.turns % seq.length], resist: 'none', source: src };
   }
 
+  /** The designer's script picks a move, then the learning brain may overrule it (see brain.js). */
   tactic() {
+    return this.brain.decide(this.scriptTactic(), this, () => this.rand());
+  }
+
+  scriptTactic() {
     const id = this.foe.key;
     if (id === 'beast') {
       const ad = this.adaptive();

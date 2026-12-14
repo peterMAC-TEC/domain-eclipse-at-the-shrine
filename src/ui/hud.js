@@ -600,7 +600,8 @@ export class HUD {
       const { start, end } = g.telegraph;
       const ctr = a.counter || 'guard';
       const T = TECHNIQUES[ctr];
-      const tag = g.telegraph.source === 'adaptive' ? 'HE HAS READ YOU' : 'INCOMING';
+      // the boss brain says why it chose this attack, so its learning is visible and counter-playable
+      const tag = g.telegraph.reason ? `READ: ${g.telegraph.reason.toUpperCase()}` : g.telegraph.source === 'adaptive' ? 'HE HAS READ YOU' : 'INCOMING';
       cue = ctr === 'dodge'
         ? { tag, title: a.name, hint: a.hint, cls: 'warn', line: Math.max(0, (end - g.t) / (end - start)) }
         : { tag, title: a.name, hint: a.hint, cls: 'warn', line: Math.max(0, (end - g.t) / (end - start)),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How DOMAIN works</title>
-<meta name="claude:search" content="An architecture flowchart and explainer for DOMAIN, a browser combat game played with webcam hand signs. It shows the path from webcam to an on-device hand-tracking model, a rule-based sign reader, the game engine and the 3D scene, and marks exactly where machine learning is used. It also lists every hand sign, the combos and how to finish each boss. Dark shrine-at-night styling with vermilion accents.">
+<meta name="claude:search" content="An architecture flowchart and explainer for DOMAIN, a browser combat game played with webcam hand signs. It shows the path from webcam to an on-device hand-tracking model, a rule-based sign reader, a learning boss AI, the game engine and the 3D scene, and marks exactly where AI is used, plus how the three difficulties change the bosses. It also lists every hand sign, the combos and how to finish each boss. Dark shrine-at-night styling with vermilion accents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -59,17 +59,17 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
 <body>
 <header>
   <div class="wrap">
-    <h1>How DOMAIN works: one AI model reads your hands, plain rules do the rest</h1>
-    <p>You fight by making real hand signs at your webcam. A small machine-learning model, running inside your browser, finds your hands. Everything after that, from naming the sign to how the bosses fight back, is ordinary game code you can read and test.</p>
+    <h1>How DOMAIN works: one AI reads your hands, another learns how you fight</h1>
+    <p>You fight by making real hand signs at your webcam. A machine-learning model, running inside your browser, finds your hands. A second, learning AI drives every boss: it studies which of its attacks you fail to stop and plays them more. Neither needs an API key or a server.</p>
     <div class="stats">
-      <div><span class="big">1</span><small>machine-learning model (Google MediaPipe Hand Landmarker)</small></div>
+      <div><span class="big">2</span><small>AI systems: a hand-tracking model and a learning boss brain</small></div>
       <div><span class="big">21</span><small>3D points found on each hand, up to 2 hands</small></div>
       <div><span class="big">~30</span><small>hand readings a second (one every 32 ms)</small></div>
-      <div><span class="big">0</span><small>camera frames sent anywhere: no server, no cloud, no LLM</small></div>
+      <div><span class="big">0</span><small>API keys, servers or cloud calls: it all runs on your device</small></div>
     </div>
   </div>
 </header>
-<nav class="wrap scroll" aria-label="Sections"><a href="#flow">The pipeline</a><a href="#ai">Where the AI is</a><a href="#signs">Hand signs</a><a href="#attack">One attack, frame by frame</a><a href="#finish">How to finish each boss</a><a href="#combos">Combos</a></nav>
+<nav class="wrap scroll" aria-label="Sections"><a href="#flow">The pipeline</a><a href="#ai">Where the AI is</a><a href="#difficulty">Difficulty</a><a href="#signs">Hand signs</a><a href="#attack">One attack, frame by frame</a><a href="#finish">How to finish each boss</a><a href="#combos">Combos</a></nav>
 
 <section id="flow">
   <div class="wrap">
@@ -117,11 +117,11 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
 
         <!-- row 2: engine -->
         <rect x="222" y="200" width="856" height="120" rx="8" fill="#231519" stroke="#e6b866" stroke-width="1.8"/>
-        <text x="242" y="226" font-size="15" font-weight="700" fill="#e6b866">Game engine (rules, no ML)</text>
+        <text x="242" y="226" font-size="15" font-weight="700" fill="#e6b866">Game engine</text>
         <g font-size="13" fill="currentColor" text-anchor="middle">
           <rect x="242" y="240" width="190" height="62" rx="5" fill="#2e1c21"/><text x="337" y="266" font-weight="700">Rules</text><text x="337" y="286" font-size="12" fill-opacity=".75">energy, cooldowns, damage</text>
           <rect x="446" y="240" width="190" height="62" rx="5" fill="#2e1c21"/><text x="541" y="266" font-weight="700">Combos and Seal</text><text x="541" y="286" font-size="12" fill-opacity=".75">sign pairs, 7-hit Seal</text>
-          <rect x="650" y="240" width="200" height="62" rx="5" fill="#2e1c21"/><text x="750" y="266" font-weight="700">Boss AI</text><text x="750" y="286" font-size="12" fill-opacity=".75">rule-based, reads your habits</text>
+          <rect x="650" y="240" width="200" height="62" rx="5" fill="#3a1510" stroke="#ff5a3c" stroke-width="2"/><text x="750" y="262" font-size="11" font-weight="700" fill="#ff5a3c">AI · LEARNS DURING THE RUN</text><text x="750" y="280" font-weight="700">Boss brain</text><text x="750" y="295" font-size="12" fill-opacity=".75">bandit + utility scoring</text>
           <rect x="864" y="240" width="196" height="62" rx="5" fill="#2e1c21"/><text x="962" y="266" font-weight="700">Story and chapters</text><text x="962" y="286" font-size="12" fill-opacity=".75">7 chapters, 4 bosses</text>
         </g>
 
@@ -141,9 +141,9 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
         <text x="22" y="400" font-size="12" fill="currentColor" fill-opacity=".7">What you</text>
         <text x="22" y="416" font-size="12" fill="currentColor" fill-opacity=".7">see and hear</text>
       </svg></div>
-      <figcaption>Only the red box is machine learning. It turns pixels into hand points; every box after it is deterministic code, so the same hand pose always gives the same technique.</figcaption>
+      <figcaption>The two red boxes are the AI. The hand model turns pixels into hand points. The boss brain watches how each of its attacks ends and adapts. Everything else is plain code, so the same hand pose always gives the same technique.</figcaption>
     </figure>
-    <div class="key"><span><i style="background:#ff5a3c"></i>AI model (machine learning)</span><span><i style="background:#e6b866"></i>Game logic, including the rule-based boss AI</span><span><i style="background:#4a3036"></i>Plain code</span></div>
+    <div class="key"><span><i style="background:#ff5a3c"></i>AI model (machine learning)</span><span><i style="background:#e6b866"></i>Game logic</span><span><i style="background:#4a3036"></i>Plain code</span></div>
   </div>
 </section>
 
@@ -161,14 +161,15 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
           <li><b>Why on-device:</b> no network delay (a sign has to land in a fraction of a second), and privacy: frames never leave the computer.</li>
         </ul>
       </div>
-      <div class="card">
-        <span class="tag rule">Game AI, rule-based</span>
-        <h3>Boss behaviour</h3>
+      <div class="card ai">
+        <span class="tag ml">Learning AI</span>
+        <h3>The boss brain</h3>
         <ul>
-          <li><b>Adaptive attacks:</b> if you lean on one technique, the boss raises a Ward that resists it; if you block a lot, he switches to an unblockable rush.</li>
-          <li><b>Habit reading:</b> Kagero remembers your last few combos and can read the rest of your favourite one when you start it again.</li>
-          <li><b>Why rules, not ML:</b> a boss has to be fair and readable. Every attack is telegraphed with a warning card, and the same play always gets the same answer.</li>
-          <li><b>Where:</b> <code>src/game/engine.js</code> (<code>adaptive()</code>, <code>anticipate()</code>).</li>
+          <li><b>Learns you:</b> after every attack it records how it ended (hit you, blocked, perfect-blocked, dodged) and keeps a running score per attack. This is a multi-armed bandit, a simple form of reinforcement learning. Attacks you handle badly get picked more. What it learns carries from boss to boss in one run.</li>
+          <li><b>Reads the moment:</b> each possible attack is scored on the situation. Is your Shield recharging? Are you charging a Fireball? Do you block or dodge a lot? Is your health low? Is your Seal nearly full?</li>
+          <li><b>Shows its thinking:</b> the warning card says why it chose the attack, for example "READ: YOUR SHIELD IS RECHARGING", so you can learn to counter it.</li>
+          <li><b>Stays fair:</b> every attack is still announced with its counter, and warnings never get shorter than the minimum.</li>
+          <li><b>Where:</b> <code>src/game/brain.js</code>, on top of the hand-written boss patterns in <code>engine.js</code>.</li>
         </ul>
       </div>
       <div class="card">
@@ -178,10 +179,24 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
           <li><b>Sign reader:</b> measures how far each finger is curled and spread from the 21 points, then names the sign. Pure geometry.</li>
           <li><b>Characters:</b> sculpted from maths (signed distance fields) and meshed in the browser. No generated images.</li>
           <li><b>Music and sound:</b> synthesised live with Web Audio. No samples, no generated audio.</li>
-          <li><b>No LLM</b> and no cloud service anywhere in the game.</li>
+          <li><b>No LLM, no API key</b> and no cloud service anywhere in the game.</li>
         </ul>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="difficulty" class="band">
+  <div class="wrap">
+    <h2>Difficulty sets how smart the bosses are</h2>
+    <table class="stack">
+      <thead><tr><th>Setting</th><th>Boss brain</th><th>Pressure</th><th>You</th></tr></thead>
+      <tbody>
+        <tr><td><b>Peace</b></td><td>Overrules its script 15% of the time, learns slowly, plays loosely</td><td>Long warnings, slower attacks, never baits your Shield</td><td>140 health, take 40% less damage</td></tr>
+        <tr><td><b>Mid</b></td><td>Overrules its script 80% of the time, learns your habits</td><td>Some quick follow-ups, sometimes times an attack for when your Shield is recharging</td><td>100 health, normal damage</td></tr>
+        <tr><td><b>Lapse</b></td><td>Overrules its script 95% of the time, learns fast, plays to win</td><td>Shorter warnings, frequent chains, varied timing, often baits your Shield: be ready to dodge</td><td>100 health, take 30% more damage; bosses have 20% more health</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
