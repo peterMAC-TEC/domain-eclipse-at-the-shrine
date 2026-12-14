@@ -59,3 +59,16 @@ Settings: don't collect email addresses; don't limit to one response (people may
 - [ ] Linked response sheet (Responses → **Link to Sheets**) screenshot or export
 - [ ] 1–2 screen recordings or photos of someone playing, taken with their permission
 - [ ] A short "what we heard → what we changed" list made from the notes sheet
+
+## Play data in Supabase (automatic)
+
+Every play is logged anonymously to the Supabase project `domain-eclipse-playtests`
+(https://supabase.com/dashboard/project/rvfkrszbzmrivnjxweyc → Table Editor).
+
+- `players`: one row per browser (random id): runs, deaths, wins, bosses beaten, furthest chapter, play minutes,
+  and `habits` (technique use, perfect blocks, dodges, how each boss attack ended). The boss AI reads this row.
+- `events`: the newest 10 events per player (older ones are deleted automatically to keep storage tiny).
+- Views `progress_overview` and `deaths_by_chapter`: screenshot these as proof of play data.
+
+Nothing personal is stored (no names, emails, IPs or camera frames). Players can switch it off in Settings.
+Server settings: `SUPABASE_URL` and `SUPABASE_KEY` in Vercel and `.env.local` (never in front-end code).
