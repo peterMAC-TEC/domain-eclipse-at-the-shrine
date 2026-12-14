@@ -43,14 +43,23 @@ export function classify(l, sensitivity = 0.5) {
   return relaxed === 4 || (relaxed === 3 && thumbOut && fingers.every((f) => !f.curled)) ? 'palm' : '';
 }
 
-/** thumb tip on index tip, index bent into an arc, a real hole between the index and thumb joints */
+/**
+ * Circle (Forbidden Seal), either of two everyday shapes:
+ *  - "OK" hand: thumb tip on index tip, at least two of the other fingers up or relaxed (a fist has them all folded);
+ *  - "O" hand: thumb tip on index tip with a hole between them, the index arched out from the palm.
+ * Both were made more forgiving after players' circles went unrecognised (the hole is often small on camera).
+ */
 export function isCircle(l, scale = Math.max(dist(l[0], l[9]), dist(l[5], l[17]))) {
   if (scale < 1e-5) return false;
   const touch = dist(l[4], l[8]) / scale;
+  if (touch > 0.38) return false;
+  const reach = (b) => (dist(l[b + 3], l[0]) - dist(l[b + 1], l[0])) / scale;
+  const othersUp = [9, 13, 17].filter((b) => reach(b) > 0.1 && straightness(l, b) > 0.7).length;
+  const tipOut = dist(l[8], l[0]) > dist(l[5], l[0]) * 1.06;          // index tip is out at the ring, not tucked in the palm (fist)
+  if (othersUp >= 2 && tipOut) return true;                          // OK sign
   const hole = Math.min(dist(l[6], l[3]), dist(l[7], l[2])) / scale; // ring opening, across the circle
-  const tipOut = dist(l[8], l[0]) > dist(l[5], l[0]) * 1.18;          // index tip is out at the ring, not tucked in the palm (fist)
-  const bent = straightness(l, 5) < 0.93;                             // index curves round (not a straight point)
-  return touch < 0.3 && hole > 0.26 && tipOut && bent;
+  const bent = straightness(l, 5) < 0.95;                             // index curves round (not a straight point)
+  return touch < 0.32 && hole > 0.18 && tipOut && bent;               // O sign
 }
 
 // Final gesture system v1.0: fist = Shield, open palm = Fireball, V = Sever, L = Singularity (either hand);
@@ -78,15 +87,20 @@ export function diamond(a, b) {
   return '';
 }
 
-/** index + middle finger crossed (segments 6-8 and 10-12 intersect) */
+/** index + middle finger crossed: the segments 6-8 and 10-12 intersect, or the two tips have swapped sides */
 export function crossedFingers(l) {
   const scale = dist(l[0], l[9]);
   if (scale < 0.001) return false;
-  const ext = (b) => dist(l[b + 3], l[0]) - dist(l[b + 1], l[0]) > scale * 0.13;
+  const ext = (b) => dist(l[b + 3], l[0]) - dist(l[b + 1], l[0]) > scale * 0.1;
   if (!ext(5) || !ext(9) || ext(13) || ext(17)) return false;
   const [a, b, c, d] = [l[6], l[8], l[10], l[12]];
   const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0 && Math.abs(b.z - d.z) < scale * 0.48;
+  if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+  // across the hand's own width axis (index knuckle -> pinky knuckle), the index tip ends up past the middle tip
+  const ax = { x: l[17].x - l[5].x, y: l[17].y - l[5].y };
+  const along = (p) => (p.x - l[5].x) * ax.x + (p.y - l[5].y) * ax.y;
+  const w = Math.hypot(ax.x, ax.y) || 1;
+  return (along(l[8]) - along(l[12])) / w > 0.04 && dist(l[8], l[12]) / scale < 0.5;
 }
 
 /**
@@ -99,7 +113,7 @@ export class HoldGate {
     if (!sign && this.candidate && now - this.lastSeen < 72) return undefined;
     if (sign) this.lastSeen = now;
     if (sign !== this.candidate) { this.candidate = sign; this.since = now; }
-    const base = sign === 'domain' ? 380 : sign === 'finisher' ? 290 : sign === 'red' ? 96 : sign === 'guard' ? 105 : sign ? 130 : 92;
+    const base = sign === 'domain' ? 240 : sign === 'finisher' ? 290 : sign === 'red' ? 96 : sign === 'guard' ? 105 : sign ? 130 : 92;
     const hold = base * holdScale;
     this.progress = sign ? Math.min(1, (now - this.since) / hold) : 0;
     if (now - this.since < hold) return undefined;
@@ -211,7 +225,7 @@ export class HandTracker {
     // per hand: classify on 3D world landmarks first (pose-invariant), image landmarks as a fallback
     const perHand = landmarks.map((lm, i) => {
       let raw = (worldLandmarks[i] && classify(worldLandmarks[i], t.threshold)) || '';
-      if (!raw) { const im = classify(img[i], t.threshold); raw = !worldLandmarks[i] || im === 'palm' || im === 'l' ? im : ''; }
+      if (!raw) { const im = classify(img[i], t.threshold); raw = !worldLandmarks[i] || im === 'palm' || im === 'l' || im === 'circle' ? im : ''; }
       const conf = handedness[i]?.[0]?.score ?? 1;
       return { hand: HandTracker.playerHand(handedness[i], lm[0]), raw: conf >= MIN_HANDEDNESS ? raw : '', tech: conf >= MIN_HANDEDNESS ? toTechnique(raw) : '', size: dist(img[i][0], img[i][9]) };
     });

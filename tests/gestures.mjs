@@ -2,7 +2,7 @@
 // Run: node tests/gestures.mjs
 // These prove the logic (either hand, mirroring, duplicate guard, neutral reset, charge, diamond). Real-webcam
 // thresholds still need testing with different players and lighting, as the spec says.
-import { classify, toTechnique, diamond, HandTracker } from '../src/input/hands.js';
+import { classify, toTechnique, diamond, crossedFingers, HandTracker } from '../src/input/hands.js';
 
 let pass = 0, fail = 0;
 const ok = (c, n) => { if (c) pass++; else { fail++; console.log('FAIL', n); } };
@@ -25,6 +25,8 @@ const POSES = {
   l: { up: [1, 0, 0, 0], thumb: THUMB_OUT },
   none: { up: [1, 0, 0, 1], thumb: THUMB_IN }, // rock-on: not a DOMAIN sign
   circle: { up: [0, 1, 1, 1], thumb: [[-0.3, 0.2, 0], [-0.55, 0.5, 0], [-0.75, 0.85, 0], [-0.78, 1.22, 0]], index: [[-0.36, 1.0, 0], [-0.42, 1.4, 0], [-0.6, 1.55, 0], [-0.75, 1.3, 0]] },
+  okSign: { up: [0, 1, 1, 1], thumb: [[-0.3, 0.2, 0], [-0.5, 0.5, 0], [-0.62, 0.8, 0], [-0.66, 0.97, 0]], index: [[-0.36, 1.0, 0], [-0.5, 1.22, 0], [-0.62, 1.16, 0], [-0.66, 1.02, 0]] }, // natural OK hand, small ring
+  tightO: { up: [0, 0, 0, 0], thumb: [[-0.3, 0.2, 0], [-0.55, 0.5, 0], [-0.72, 0.85, 0], [-0.74, 1.18, 0]], index: [[-0.36, 1.0, 0], [-0.44, 1.38, 0], [-0.62, 1.5, 0], [-0.74, 1.26, 0]] }, // O with the other fingers folded
   pinchFist: { up: [0, 0, 0, 0], thumb: [[-0.3, 0.2, 0], [-0.4, 0.45, -0.05], [-0.38, 0.75, -0.1], [-0.36, 0.98, -0.15]] }, // thumb on a curled index: still a fist
 };
 /** opts: mirror (left hand), rot (radians CCW), at [x,y] offset, k scale */
@@ -57,6 +59,16 @@ for (const pose of ['fist', 'palm', 'v', 'l']) {
 ok(classify(hand('none')) === '', 'an unrelated pose is not a sign');
 for (const o of [{}, { mirror: true }, { rot: 0.4, k: 0.7 }, { rot: -0.5 }]) ok(classify(hand('circle', o)) === 'circle', `circle ${JSON.stringify(o)}`);
 ok(toTechnique('circle') === 'domain', 'circle -> Forbidden Seal');
+for (const o of [{}, { mirror: true }, { rot: 0.5, k: 0.6 }]) ok(classify(hand('okSign', o)) === 'circle', `natural OK hand is a circle ${JSON.stringify(o)}: ${classify(hand('okSign', o))}`);
+for (const o of [{}, { mirror: true }]) ok(classify(hand('tightO', o)) === 'circle', `O with folded fingers is a circle ${JSON.stringify(o)}: ${classify(hand('tightO', o))}`);
+ok(classify(hand('fist', { rot: 0.3 })) === 'fist' && classify(hand('pinchFist', { mirror: true })) === 'fist', 'fists stay fists after loosening the circle');
+{ // crossed fingers (finisher): index and middle up and crossed; depth no longer has to match
+  const c = hand('v');
+  c[7] = { x: -0.05, y: 1.75, z: 0 }; c[8] = { x: 0.02, y: 1.95, z: -0.6 }; // index tip leans over past the middle finger, far in depth
+  c[11] = { x: -0.2, y: 1.7, z: 0 }; c[12] = { x: -0.3, y: 1.92, z: 0.3 };
+  ok(crossedFingers(c), 'crossed index and middle are recognised even with different depths');
+  ok(!crossedFingers(hand('v')) && !crossedFingers(hand('palm')), 'a V or a palm is not crossed fingers');
+}
 ok(classify(hand('pinchFist')) === 'fist', 'thumb resting on a curled index is a fist, not a circle: ' + classify(hand('pinchFist')));
 ok(toTechnique(classify(hand('palm'))) === 'red' && toTechnique(classify(hand('l'))) === 'blue', 'palm -> Fireball, L -> Singularity');
 

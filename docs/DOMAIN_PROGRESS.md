@@ -12,6 +12,15 @@ Everything below is committed on local `main`. **It is not pushed, so the live s
 | 53df8ee | Final choice at the bell and two endings ("The Fourth Bell", "Two Hands on the Rope") | Browser: both endings played to the end screen by key and by sign; ending narration and lines; Abbot stays on stage only when spared; "2 / 2 endings found". sim/pacing/spam/difficulty unchanged from baseline; build |
 | (this commit) | The DOMAIN_* project docs | — |
 
+## 2026-12-15 (later) — Forbidden Seal recognition
+
+Players reported the circle sign (Forbidden Seal) was not recognised. Changes in `src/input/hands.js`:
+- the circle now accepts a natural "OK" hand (thumb on index tip, other fingers up) as well as an "O" with a small hole;
+- a circle seen only in the 2D camera image is no longer thrown away when the 3D estimate misses it;
+- the hold needed to fire it is 240 ms instead of 380 ms;
+- the crossed-fingers finisher also counts when the tips swap sides, and no longer needs matching depth.
+Gesture tests: 46/46 (8 new). Still needs a real-webcam check by a player.
+
 ## Earlier (already live)
 
 - Supabase play tracking (10 newest events per player) and bosses that remember the player (112b60b, d1b747a).
