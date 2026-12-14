@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0e">
+<meta name="description" content="DOMAIN — Eclipse at the Shrine. A hand-sign combat game: ring the summit bell before dawn.">
+<title>DOMAIN — Eclipse at the Shrine</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23e4503a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%230d0b0e'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="game">
+  <div id="arena" aria-hidden="true"></div>
+  <div class="letterbox top" aria-hidden="true"></div>
+  <div class="letterbox bottom" aria-hidden="true"></div>
+
+  <!-- top-right controls (+ small brand on non-title menus) -->
+  <header class="top">
+    <div class="brand" aria-hidden="true"><i class="hanko">域</i><span>DOMAIN<small>ECLIPSE AT THE SHRINE</small></span></div>
+    <div class="toolbar" role="toolbar" aria-label="Game controls">
+      <button id="btn-sound" class="ibtn" type="button" aria-pressed="true" data-tip="Sound (M)">Sound on</button>
+      <button id="btn-camera" class="ibtn" type="button" aria-pressed="false" data-tip="Hand tracking (C)">Camera off</button>
+      <button id="btn-settings" class="ibtn" type="button" data-tip="Settings">Settings</button>
+      <button id="btn-pause" class="ibtn" type="button" data-tip="Pause (Esc)" hidden>Pause</button>
+    </div>
+  </header>
+
+  <!-- top-left run info -->
+  <div id="run-hud" class="run-hud" hidden>
+    <div id="level-line"></div>
+    <div id="run-line"></div>
+    <div id="boon-line"></div>
+    <ol id="journey" class="journey" aria-label="Journey to the summit"></ol>
+  </div>
+
+  <!-- top-center boss plate -->
+  <div id="boss-ui" class="boss-ui" hidden>
+    <div class="boss-label">
+      <span id="enemy-name"></span>
+      <span class="boss-phase"><small id="enemy-phase"></small><span class="pips" id="boss-pips" aria-hidden="true"><b></b><b></b><b></b></span></span>
+    </div>
+    <div class="meter boss-meter"><i id="boss-fill"></i><b id="boss-ghost"></b><em></em></div>
+    <div class="meter shield-meter" id="shield-wrap" hidden><i id="shield-fill"></i></div>
+    <div class="poise-row" id="poise-wrap" hidden><small>POISE</small><div class="meter poise-meter"><i id="poise-fill"></i></div></div>
+    <small id="boss-note" class="boss-note"></small>
+  </div>
+
+  <div id="foe-tag" class="foe-tag" hidden>
+    <div id="foe-sign" class="foe-sign"></div>
+    <strong id="foe-name"></strong>
+    <div class="meter small"><i id="foe-hp"></i></div>
+    <div class="meter small shield" id="foe-shield-wrap"><i id="foe-shield"></i></div>
+    <small id="foe-hint"></small>
+  </div>
+
+  <div id="cinebars" class="cinebars" aria-hidden="true"><i></i><i></i></div>
+  <div id="defeat" class="defeat" hidden role="status"><b id="defeat-kanji"></b><strong id="defeat-title"></strong><em id="defeat-sub"></em>
+    <div id="defeat-grade" class="defeat-grade" hidden><span id="grade-letter"></span><dl id="grade-parts"></dl></div></div>
+  <button id="exec-skip" class="exec-skip" type="button" hidden>Skip · X</button>
+  <div id="lanes" class="lanes" hidden aria-label="Your position"><i></i><i></i><i></i></div>
+  <button id="dodge-left" class="dodge-btn left" type="button" hidden aria-label="Dodge left (A)">‹</button>
+  <button id="dodge-right" class="dodge-btn right" type="button" hidden aria-label="Dodge right (D)">›</button>
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+  <div id="hitmarks" class="hitmarks" aria-hidden="true"></div>
+  <div id="kill" class="kill" aria-hidden="true"><i></i><div><small id="kill-sub">ELIMINATED</small><b id="kill-name"></b></div><em></em></div>
+  <div id="hits" class="hits" aria-hidden="true"><b id="hits-n">0</b><span>HITS</span><em id="hits-rank"></em><i id="hits-timer"></i></div>
+  <div id="wipe" class="wipe" aria-hidden="true"></div>
+  <div id="title-card" class="title-card" hidden><i class="tc-band"></i><b id="tc-kanji" class="tc-kanji"></b><span id="tc-emblem" class="tc-emblem"></span><small id="tc-level"></small><strong id="tc-title"></strong><em id="tc-epithet" class="tc-epithet"></em></div>
+
+  <!-- telegraph / cast banner -->
+  <div id="cue" class="cue" hidden role="status" aria-live="assertive">
+    <div id="cue-sign" class="cue-sign" hidden></div>
+    <span id="cue-tag"></span><strong id="cue-title"></strong><small id="cue-hint"></small><i id="cue-line"></i>
+    <button id="finisher-button" class="primary finisher-button" type="button" hidden>Cross the seal · F</button>
+  </div>
+  <div id="objective" class="objective" hidden role="status"></div>
+  <p id="dialogue" class="dialogue" hidden></p>
+  <p id="caption" class="caption" hidden aria-live="polite"></p>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <button id="move-button" class="primary move-button" type="button" hidden>Run · W</button>
+
+  <aside id="coach" class="coach" hidden>
+    <small id="coach-step"></small>
+    <strong id="coach-title"></strong>
+    <p id="coach-text"></p>
+  </aside>
+
+  <!-- TITLE -->
+  <section class="screen intro" id="intro" aria-label="Title">
+    <div class="intro-fx" aria-hidden="true">
+      <div class="corona"><span></span><span></span></div>
+      <div class="embers"><i style="--x:0%;--d:6s;--dl:-0s;--s:2px"></i><i style="--x:37%;--d:13s;--dl:-2s;--s:3px"></i><i style="--x:74%;--d:11s;--dl:-4s;--s:4px"></i><i style="--x:11%;--d:9s;--dl:-6s;--s:2px"></i><i style="--x:48%;--d:7s;--dl:-8s;--s:3px"></i><i style="--x:85%;--d:14s;--dl:-10s;--s:4px"></i><i style="--x:22%;--d:12s;--dl:-1s;--s:2px"></i><i style="--x:59%;--d:10s;--dl:-3s;--s:3px"></i><i style="--x:96%;--d:8s;--dl:-5s;--s:4px"></i><i style="--x:33%;--d:6s;--dl:-7s;--s:2px"></i><i style="--x:70%;--d:13s;--dl:-9s;--s:3px"></i><i style="--x:7%;--d:11s;--dl:-0s;--s:4px"></i><i style="--x:44%;--d:9s;--dl:-2s;--s:2px"></i><i style="--x:81%;--d:7s;--dl:-4s;--s:3px"></i><i style="--x:18%;--d:14s;--dl:-6s;--s:4px"></i><i style="--x:55%;--d:12s;--dl:-8s;--s:2px"></i><i style="--x:92%;--d:10s;--dl:-10s;--s:3px"></i><i style="--x:29%;--d:8s;--dl:-1s;--s:4px"></i><i style="--x:66%;--d:6s;--dl:-3s;--s:2px"></i><i style="--x:3%;--d:13s;--dl:-5s;--s:3px"></i><i style="--x:40%;--d:11s;--dl:-7s;--s:4px"></i><i style="--x:77%;--d:9s;--dl:-9s;--s:2px"></i></div>
+      <div class="brush"></div>
+    </div>
+    <div class="intro-inner">
+      <div class="kicker"><span></span> THE NIGHT OF THE ECLIPSE</div>
+      <div class="logo">
+        <i class="hanko big" aria-hidden="true">域</i>
+        <div>
+          <h1 aria-label="DOMAIN"><span style="--i:0">D</span><span style="--i:1">O</span><span style="--i:2">M</span><span style="--i:3">A</span><span style="--i:4">I</span><span style="--i:5">N</span></h1>
+          <div class="logo-sub">ECLIPSE AT THE SHRINE</div>
+        </div>
+      </div>
+      <p class="lede">Ring the summit bell before dawn. The curse already knows you’re coming.</p>
+
+      <fieldset class="difficulty" id="difficulty">
+        <legend>Choose your path</legend><div class="opts">
+        <label><input type="radio" name="diff" value="wanderer"><span><i class="dots" data-n="1" aria-hidden="true"></i><b>Wanderer</b><small>Assist · long warnings</small></span></label>
+        <label><input type="radio" name="diff" value="pilgrim" checked><span><i class="dots" data-n="2" aria-hidden="true"></i><b>Pilgrim</b><small>As intended</small></span></label>
+        <label><input type="radio" name="diff" value="penitent"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Penitent</b><small>Sharper &amp; faster</small></span></label>
+      </div></fieldset>
+
+      <div class="sign-strip" id="sign-strip" aria-label="The hand signs: four single-hand abilities and the two-hand Forbidden Seal"></div>
+      <p class="no-cam"><b>One hand for combat. Both hands for spectacle.</b> No webcam? Keys <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Space</kbd>, taps and the on-screen cards play the whole game.</p>
+      <div class="start-actions">
+        <button class="primary" type="button" id="start-camera"><em>Enter with camera</em> <span>↗</span></button>
+        <button class="secondary" type="button" id="start-keyboard">Play with keys or taps</button>
+        <button class="secondary" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ Quick demo (3-minute boss rush)</button>
+      </div>
+      <div class="intro-links">
+        <button class="link" type="button" id="open-dojo">Practice hand signs</button>
+        <button class="link" type="button" id="open-help-intro">How to play</button>
+        <button class="link" type="button" id="intro-settings">Settings</button>
+      </div>
+      <details class="chapters"><summary>Chapters</summary><div id="chapter-list"></div></details>
+      <small class="privacy" id="entry-note">Hand tracking runs on this device. Camera frames never leave it.</small>
+      <small class="best" id="best-line"></small>
+    </div>
+  </section>
+
+  <!-- BOON -->
+  <section class="screen boon" id="boon" hidden role="dialog" aria-modal="true" aria-labelledby="boon-title">
+    <div class="kicker"><span></span> A QUIET LANTERN <span></span></div>
+    <h2 id="boon-title">Take a gift</h2>
+    <p id="boon-text">Choose one. It stays with you to the summit.</p>
+    <div class="boon-cards" id="boon-cards"></div>
+  </section>
+
+  <!-- END -->
+  <section class="screen end" id="end" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="kicker"><span></span><span id="end-kicker"></span><span></span></div>
+    <h2 id="end-title"></h2>
+    <p id="end-text"></p>
+    <div class="end-grid" id="end-grid"></div>
+    <div class="start-actions">
+      <button class="primary" type="button" id="restart">Return to the shrine <span>↗</span></button>
+      <button class="secondary" type="button" id="to-title">Title</button>
+    </div>
+  </section>
+
+  <!-- PAUSE -->
+  <section class="screen modal pause" id="pause" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="sheet narrow">
+      <h2 id="pause-title">Paused</h2>
+      <div class="menu-col">
+        <button class="primary" type="button" id="pause-resume">Resume</button>
+        <button class="secondary" type="button" id="pause-settings">Settings</button>
+        <button class="secondary" type="button" id="pause-help">How to play</button>
+        <button class="secondary" type="button" id="pause-restart">Restart chapter run</button>
+        <button class="secondary" type="button" id="pause-title-btn">Quit to title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen modal settings" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet">
+      <h2 id="settings-title">Settings</h2>
+      <div class="grid">
+        <h3>Sound</h3>
+        <label class="row">Master volume <input type="range" id="set-master" min="0" max="1" step="0.05"></label>
+        <label class="row">Music <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
+        <label class="row">Effects <input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
+        <label class="row">Ambience <input type="range" id="set-ambience" min="0" max="1" step="0.05"></label>
+        <label class="row">Interface sounds <input type="range" id="set-uivol" min="0" max="1" step="0.05"></label>
+        <label class="row check"><input type="checkbox" id="set-audio-reduced"> Reduced audio intensity (softer impacts)</label>
+        <p class="row asset-status" id="asset-status"></p>
+        <h3>Display &amp; control</h3>
+        <label class="row">Interface size <input type="range" id="set-ui" min="0.85" max="1.4" step="0.05"></label>
+        <label class="row">Look sensitivity <input type="range" id="set-look" min="0.4" max="2" step="0.1"></label>
+        <label class="row">Hand-sign hold time <input type="range" id="set-hold" min="0.6" max="1.8" step="0.1"></label>
+        <label class="row">Graphics
+          <select id="set-quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select>
+        </label>
+        <h3>Comfort &amp; access</h3>
+        <label class="row check"><input type="checkbox" id="set-reduced"> Reduce motion (less shake, bob and distortion)</label>
+        <label class="row check"><input type="checkbox" id="set-flash"> Reduce flashes</label>
+        <label class="row check"><input type="checkbox" id="set-contrast"> High-contrast interface</label>
+        <label class="row check"><input type="checkbox" id="set-captions"> Sound captions</label>
+        <label class="row check"><input type="checkbox" id="set-voice"> Spoken villain lines</label>
+        <label class="row check"><input type="checkbox" id="set-assist"> Auto-hold Shield window (+0.4s)</label>
+      </div>
+      <div class="actions"><button class="secondary" type="button" id="settings-reset">Reset</button><button class="primary" type="button" id="settings-close">Done</button></div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="screen modal help-screen" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="sheet">
+      <h2 id="help-title">How to play</h2>
+      <p class="lede">Strike, guard, build the Seal. When the Abbot is hollowed, only the Forbidden Seal can end him.</p>
+      <div class="table-wrap">
+      <table class="signs">
+        <thead><tr><th>Technique</th><th>Keys / tap</th><th>Hand sign</th><th>Cost</th><th>Notes</th></tr></thead>
+        <tbody id="help-rows"></tbody>
+      </table>
+      </div>
+      <ul class="tips">
+        <li><b>Shield</b> (fist ✊): hold it to block. Cast it shortly before the strike lands for a <b>Perfect Block</b> — it refunds energy and counter-strikes.</li>
+        <li><b>Seal:</b> land 7 techniques with less than five seconds between them. A full Seal unlocks the <b>Forbidden Seal</b>: both hands, index tips and thumb tips touching in a diamond ◇ (or <kbd>Space</kbd>).</li>
+        <li><b>Shields:</b> amber shields shrug off Fireball. Use Singularity or Sever to break them, then strike the stagger.</li>
+        <li><b>Move:</b> press <kbd>W</kbd> (or show any hand sign) when the road opens. Hold it to run between fights. Drag or use arrow keys to look.</li>
+        <li><b>Other keys:</b> <kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>C</kbd> camera · <kbd>R</kbd> restart after a defeat.</li>
+      </ul>
+      <div class="actions"><button class="primary" type="button" id="help-close">Got it</button></div>
+    </div>
+  </section>
+
+  <!-- SIGN DOJO -->
+  <section class="screen modal dojo" id="dojo" hidden role="dialog" aria-modal="true" aria-labelledby="dojo-title">
+    <div class="sheet wide">
+      <h2 id="dojo-title">Hand-sign dojo</h2>
+      <p class="lede" id="dojo-note">Turn the camera on and hold each sign (the preview sits top-left). A card lights up when the game recognises it.</p>
+      <div class="dojo-grid">
+        <div class="dojo-cards" id="dojo-cards"></div>
+      </div>
+      <div class="actions"><button class="secondary" type="button" id="dojo-camera">Start camera</button><button class="primary" type="button" id="dojo-close">Close</button></div>
+    </div>
+  </section>
+
+  <aside id="ai" class="panel ai" hidden>
+    <div class="panel-title">BOSS INTELLIGENCE <span>LOCAL</span></div>
+    <p>The enemy reads how you fight — it answers button-mashing with a Ward that resists your favourite technique.</p>
+    <ol id="ai-log" aria-live="polite"></ol>
+  </aside>
+
+  <aside id="tracking" class="panel tracking" hidden>
+    <div class="panel-title">HAND TRACKING <span id="tracking-state">STARTING</span></div>
+    <div class="preview"><video id="video" muted playsinline autoplay></video><canvas id="landmarks" width="320" height="240"></canvas></div>
+    <div id="detected">Show your hands</div>
+    <progress id="sign-hold" max="1" value="0" aria-label="Gesture hold progress"></progress>
+    <details id="calibration"><summary>Calibrate</summary>
+      <label>Palm sensitivity <input id="sensitivity" type="range" min=".22" max=".74" step=".01" value=".45"></label>
+      <p>Try an open palm ✋, a fist ✊, a V ✌ or an L with either hand — or both hands in a Diamond Seal. Keep your wrist and fingertips in frame.</p>
+    </details>
+  </aside>
+
+  <!-- bottom: vitals | techniques | help -->
+  <footer id="combat-ui" class="bottom" hidden>
+    <div class="vitals">
+      <div class="vital hp"><label>VITALITY <span id="health-val">100</span></label><div class="meter"><b id="health-ghost" class="ghost"></b><i id="health-fill"></i></div></div>
+      <div class="vital en"><label>CURSED ENERGY <span id="energy-val">100</span></label><div class="meter mana"><i id="energy-fill"></i></div></div>
+    </div>
+    <div id="abilities" class="abilities" role="group" aria-label="Combat techniques"></div>
+    <div class="bottom-right">
+      <button id="help-toggle" class="help-toggle" type="button" aria-label="How to play" data-tip="How to play (H)">?</button>
+      <button id="ai-toggle" class="help-toggle" type="button" aria-expanded="false" aria-label="Boss intelligence" data-tip="Boss intelligence">AI</button>
+    </div>
+  </footer>
+
+  <div id="flare" aria-hidden="true"></div>
+  <div id="orient" class="orient" hidden>Rotate your device for the best view ⟳</div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

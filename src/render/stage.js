@@ -1,0 +1,786 @@
+import * as THREE from 'three';
+import { World, terrainY, groundY } from './world.js';
+import { Abbot, Wraith, Beast, Warden, Wisp, Pilgrim, Rival } from './actors.js';
+import { Hands } from './hands.js';
+import { FX } from './fx.js';
+import { ExecFX } from './execution.js';
+import { Post } from './post.js';
+import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from './util.js';
+import { CHAPTERS } from '../data/content.js';
+
+const camY = (z) => terrainY(z) + 1.65;
+const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.5, abbot: 3.6, rival: 2.6 };
+const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
+
+/** Where the camera stands (z) and where the foe stands (z) for the current chapter. */
+function station(game) {
+  const w = game.wave?.i ?? 0;
+  switch (game.stage) {
+    case 'train': return { cam: 0, foe: -7 };
+    case 'forestGate': return { cam: -12 };
+    case 'forestRun': return { cam: -24 - 12 * w, foe: -24 - 12 * w - 9 };
+    case 'rival': return { cam: -50, foe: -57.5 };
+    case 'boon0': return { cam: -50 };
+    case 'beast': return { cam: -72, foe: -84 };
+    case 'boon1': return { cam: -72 };
+    case 'stairGate': return { cam: -92 };
+    case 'approach': return { cam: -104, foe: -113 };
+    case 'warden': return { cam: -121, foe: -131 };
+    case 'boon2': return { cam: -121 };
+    case 'stairs': return { cam: -139 - 8 * w, foe: -139 - 8 * w - 8 };
+    case 'final': return { cam: -176, foe: -188 };
+    default: return { cam: 0 };
+  }
+}
+
+export class Stage {
+  constructor(parent, { quality = 'high', reduced = false } = {}) {
+    this.parent = parent;
+    this.quality = quality;
+    this.reduced = reduced;
+    this.flashScale = 1;
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    parent.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.05, 1500);
+    this.scene.add(this.camera);
+    this.world = new World(this.scene);
+    this.fx = new FX(this.scene, this.camera);
+    this.fx.parts.floor = groundY; // sparks and embers bounce on the real terrain
+    this.hands = new Hands(this.camera);
+    this.post = new Post(this.renderer, this.scene, this.camera);
+    this.exec = new ExecFX(this);
+
+    this.actors = {
+      abbot: new Abbot(), rival: new Rival(), wraith: new Wraith(), beast: new Beast(), warden: new Warden(), wisp: new Wisp(), pilgrim: new Pilgrim(),
+    };
+    Object.entries(this.actors).forEach(([k, a]) => { if (k !== 'wisp') addOutline(a.group, 0.018); this.scene.add(a.group); });
+    this.RIM = { abbot: 0xa050ff, rival: 0x4ab8ff, wraith: 0x60d0ff, beast: 0xff4a1a, warden: 0x40ff9a, pilgrim: 0xffd0a0 };
+    const HURT = { rival: [0.3, 0.8, 1.6], beast: [1.6, 0.5, 0.15], warden: [0.25, 1.4, 0.7], abbot: [1.0, 0.35, 1.6] };
+    Object.entries(HURT).forEach(([k, c]) => { if (this.actors[k]) this.actors[k].hurtColor = c; });
+    Object.entries(this.RIM).forEach(([k, c]) => rimify(this.actors[k].group, c, k === 'beast' || k === 'abbot' ? 0.45 : 0.7));
+    this.actors.pilgrim.group.rotation.y = Math.PI;
+    // streak-shaped slash arcs thrown at the camera when a strike lands
+    this.arcs = [];
+    this.foeKey = null;
+    this.foe = null;
+    this.foePos = new THREE.Vector3();
+
+    this.time = 0;
+    this.camPos = new THREE.Vector3(0, 1.65, 0);
+    this.camLook = new THREE.Vector3(0, 1.65, -10);
+    this.yawOff = 0; this.pitchOff = 0; this.lookIdle = 0;
+    this.punch = 0; this.punchV = 0; this.slowT = 0; this.slowLen = 1; this.slowK = 1;
+    this.shake = 0; this.hit = 0; this.flash = 0; this.flashColor = new THREE.Color(1, 1, 1);
+    this.domainK = 0; this.dawn = 0; this.dawnTarget = 0; this.eclipse = 1; this.pulse = 0;
+    this.fovKick = 0; this.hitstop = 0; this.bobPhase = 0; this.speed = 0; this.lastCamZ = 0;
+    this.later = [];
+    this.lastDelay = 0.1;
+    this.warn = 0;
+    this.dim = 0;
+    this.sprinting = false;
+    this.v = new THREE.Vector3();
+    this.v2 = new THREE.Vector3();
+
+    this.resize();
+    addEventListener('resize', () => this.resize());
+    this.precompile();
+  }
+
+  /** A loaded GLB character takes over from a TEMPORARY procedural actor (see render/characters.js). */
+  attachCharacter(replaces, rig, { weapon = null } = {}) {
+    if (replaces === 'hands') { this.hands.attachRig(rig); return; }
+    const actor = this.actors[replaces];
+    if (!actor) return;
+    actor.attachRig(rig, { weapon });
+    if (this.RIM[replaces]) rimify(rig.root, this.RIM[replaces], replaces === 'beast' || replaces === 'abbot' ? 0.45 : 0.7);
+    this.precompile();
+  }
+
+  /** Compile every actor's shaders up front: otherwise a boss's first frame can stall (black flash). */
+  precompile() {
+    const vis = Object.values(this.actors).map((a) => a.group.visible);
+    Object.values(this.actors).forEach((a) => { a.group.visible = true; });
+    try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
+    Object.values(this.actors).forEach((a, i) => { a.group.visible = vis[i]; });
+  }
+
+  // ------------------------------------------------------------------ settings
+  setQuality(q) {
+    this.quality = q;
+    this.post.bloom.enabled = true; // bloom is cheap at these resolutions and the look depends on it
+    this.post.bloom.strength = this.bloomBase = q === 'high' ? 0.55 : 0.4;
+    this.post.setSamples(q === 'high' ? 2 : 0);
+    // ink outlines stay on at every tier: they are what keeps the characters crisp
+    if (this.world.leaves) this.world.leaves.visible = q === 'high';
+    this.resize();
+  }
+  resize() {
+    const w = this.parent.clientWidth || innerWidth;
+    const h = this.parent.clientHeight || innerHeight;
+    // render at the display's real density (capped) so edges stay sharp on laptop / retina screens
+    const pr = Math.min(devicePixelRatio || 1, this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2);
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.fov = w / h < 0.9 ? 76 : 62;
+    this.baseFov = this.camera.fov;
+    this.camera.updateProjectionMatrix();
+    this.post.setSize(w, h, pr);
+  }
+
+  // ------------------------------------------------------------------ helpers the game loop needs
+  /** hitstop freezes; after it, slow-motion eases back to full speed (boss kills, perfect blocks) */
+  timeScale() {
+    if (this.hitstop > 0) return 0.06;
+    if (this.slowT > 0) { const k = 1 - this.slowT / this.slowLen; return lerp(this.slowK, 1, k * k); }
+    return 1;
+  }
+  slowMo(len, k) { if (this.reduced) { len *= 0.5; k = Math.max(k, 0.6); } if (len >= (this.slowT || 0)) { this.slowT = this.slowLen = len; this.slowK = k; } }
+  look(dx, dy) {
+    this.yawOff = clamp(this.yawOff + dx, -1.22, 1.22);
+    this.pitchOff = clamp(this.pitchOff + dy, -0.62, 0.62);
+    this.lookIdle = 0;
+  }
+  setHint(sign) { this.hands.setHint(sign); }
+  doLater(delay, fn) { this.later.push({ t: delay, fn }); }
+  kickShake(a) { this.shake = Math.max(this.shake, a * (this.reduced ? 0.25 : 1)); }
+  flashScreen(color, amt) { this.flashColor.set(color); this.flash = Math.max(this.flash, amt * this.flashScale); }
+
+  /** Foe position on screen for floating UI. */
+  projectFoe() {
+    if (!this.foe || !this.foe.group.visible) return null;
+    const p = this.v.copy(this.foePos).add(this.v2.set(0, (AIM[this.foeKey] || 2) * 1.35, 0)).project(this.camera);
+    if (p.z > 1) return null;
+    return { x: (p.x * 0.5 + 0.5) * this.parent.clientWidth, y: (-p.y * 0.5 + 0.5) * this.parent.clientHeight };
+  }
+
+  aimPoint(out = new THREE.Vector3()) {
+    return out.copy(this.foePos).add(this.v2.set(0, AIM[this.foeKey] ?? 2, 0));
+  }
+
+  // ------------------------------------------------------------------ events from the rules engine
+  on(type, payload, game) {
+    const aim = this.aimPoint(new THREE.Vector3());
+    switch (type) {
+      case 'chapter': this.enterChapter(payload, game); break;
+      case 'cast': {
+        this.hands.play(payload);
+        this.fx.handFlare(this.chargePoint(payload), payload);
+        if (payload === 'domain') {
+          const dir = aim.clone().sub(this.camera.position);
+          this.fx.domainOpen(dir, game.chapter?.id === 'final' ? 7.4 : Math.max(1, game.domainUntil - game.t));
+          this.flashScreen(0xb06aff, 0.35);
+          this.kickShake(0.5);
+          this.fovKick = 14;
+          this.pulse = 1;
+          break;
+        }
+        const from = this.hands.R.root.getWorldPosition(new THREE.Vector3());
+        if (payload === 'guard') { this.fx.guardUp(); break; }
+        const ck = payload === 'red' ? game.castCharge || 0 : 0;
+        this.lastDelay = this.fx.spell(payload, from, aim, ck) || 0.1;
+        if (payload === 'red') { this.fovKick = 4 + ck * 6; this.kickShake(0.15 + ck * 0.3); }
+        break;
+      }
+      case 'damage': {
+        const d = this.lastDelay;
+        this.doLater(d, () => {
+          if (this.foe) { this.foe.hurt = 1; this.foe.knock?.(payload.key === 'red' ? 0.7 + (game.castCharge || 0) * 0.6 : payload.key === 'blue' ? 0.25 : payload.combo ? 1.1 : 0.45); }
+          // sparks that fall and bounce on the ground
+          const hc = payload.key === 'red' ? 0xffa040 : payload.key === 'blue' ? 0x8ab8ff : 0xffc8f0;
+          this.fx.sparks(aim, hc, payload.key === 'slash' ? 26 : 18);
+          if (payload.key !== 'blue') this.fx.shards(aim, payload.crit ? 0xffe27a : hc, payload.combo || payload.crit ? 10 : 7, !!(payload.combo || payload.crit));
+          this.onImpact?.(payload);
+          this.kickShake(payload.key === 'blue' ? 0.35 : payload.key === 'red' ? 0.5 : 0.2);
+          this.hitstop = Math.max(this.hitstop, payload.key === 'slash' ? 0.03 : 0.05);
+          if (payload.counter) { this.fx.burst(aim, 0xffe27a, 50, 7, 0.6, 0.16, 0); this.fx.flash(aim, 0xffe27a, 6, 0.4); }
+        });
+        break;
+      }
+      case 'telegraph': {
+        this.pulse = 0.6;
+        if (payload === 'stormfall' && game.telegraph?.lanes) this.exec.stormMark(game.telegraph.lanes, game);
+        if (this.foe) this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.05), FOE_TINT[this.foeKey] || 0xff3a3a, 7, 0.7);
+        break;
+      }
+      case 'hit': {
+        if (this.foe) this.foe.kick = 1;
+        this.hit = Math.min(1, 0.55 + payload.dmg * 0.02);
+        this.kickShake(0.5 + payload.dmg * 0.02);
+        this.hitstop = 0.07;
+        this.punchV += 3 + payload.dmg * 0.12; // camera thrown back by the blow
+        this.flashScreen(0xff2030, 0.12);
+        // shards and a slash arc thrown at the camera
+        const fwd = this.v.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
+        const near = this.camera.position.clone().addScaledVector(fwd, 1.3);
+        this.spawnArc(near, 0xff3a4a, 2.4);
+        this.fx.burst(near, 0xff2a3a, 70, 7, 0.55, 0.1, 0);
+        this.fx.burst(near, 0x14060c, 40, 5, 0.7, 0.16, 1);
+        this.fx.flash(near, 0xff5060, 3, 0.25);
+        this.impact = Math.max(this.impact || 0, payload.dmg > 24 ? 0.04 : 0);
+        this.fovKick = Math.max(this.fovKick, -5 - payload.dmg * 0.1);
+        break;
+      }
+      case 'block': {
+        if (this.foe) this.foe.kick = payload.perfect ? 0.2 : 0.7;
+        this.fx.guardHit(payload.perfect);
+        this.spawnArc(this.camera.position.clone().addScaledVector(this.v.set(0, 0, -1).applyQuaternion(this.camera.quaternion), 1.6), payload.perfect ? 0xffe9a0 : 0x91e3e3, 1.6);
+        this.kickShake(payload.perfect ? 0.45 : 0.22);
+        this.hitstop = payload.perfect ? 0.1 : 0.04;
+        this.punchV += payload.perfect ? 1.2 : 2.2;
+        if (this.foe && payload.perfect) this.foe.knock?.(0.9);
+        if (payload.perfect) { this.flashScreen(0xfff0a0, 0.18); this.fovKick = 6; this.impact = 0.06; this.slowMo(0.4, 0.4); }
+        break;
+      }
+      case 'substitute': {
+        const at = this.foePos.clone().setY(this.foePos.y + 1.6);
+        if (this.foe?.swap) this.foe.swap();
+        this.fx.burst(at, 0xd8d0c8, 90, 5, 0.9, 0.3, 0);
+        this.fx.flash(at, 0xffffff, 5, 0.3);
+        this.kickShake(0.2);
+        break;
+      }
+      case 'cloneDispel': {
+        this.fx.burst(aim, 0xff4060, 120, 9, 0.9, 0.2, 0);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.05), 0xff4060, 9, 0.8);
+        this.fx.flash(aim, 0xff8090, 9, 0.5);
+        this.kickShake(0.5);
+        this.impact = 0.07;
+        this.hitstop = Math.max(this.hitstop, 0.1);
+        if (this.foe) this.foe.hurt = 1;
+        break;
+      }
+      case 'combo': {
+        const col = new THREE.Color(payload.color).getHex();
+        this.fx.burst(aim, col, 150, 11, 1.0, 0.24, 0);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 1.5), col, 10, 0.8, { faceCamera: true });
+        this.fx.flash(aim, col, 12, 0.5);
+        this.flashScreen(col, 0.16);
+        this.kickShake(0.55);
+        this.impact = 0.06;
+        this.pulse = 1;
+        break;
+      }
+      case 'biteWarn': break;
+      case 'wraithSpawn': {
+        const a = this.actors.wraith;
+        a.configure(payload);
+        a.group.visible = true;
+        a.spawn = 0;
+        this.setFoe('wraith', game);
+        this.fx.burst(this.foePos.clone().setY(this.foePos.y + 2), 0x70e0ff, 40, 4, 0.8, 0.15, 0);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.05), 0x70e0ff, 6, 0.7);
+        break;
+      }
+      case 'wraithDown': {
+        this.doLater(this.lastDelay, () => {
+          this.fx.burst(aim, 0xb8f0ff, 90, 8, 1.0, 0.2, -1);
+          this.fx.flash(aim, 0xb8f0ff, 7, 0.5);
+          this.actors.wraith.group.visible = false;
+        });
+        break;
+      }
+      case 'shieldBreak': {
+        this.doLater(this.lastDelay, () => {
+          const p = aim.clone().add(new THREE.Vector3(-1.4, -0.2, 1.1));
+          this.fx.burst(p, 0xffb060, 140, 12, 1.1, 0.24, 6);
+          this.fx.flash(p, 0xffc070, 12, 0.6);
+          this.fx.ring(p, 0xffc070, 9, 0.7, { faceCamera: true });
+          this.kickShake(0.7);
+          this.hitstop = 0.12;
+          this.flashScreen(0xffc070, 0.22);
+        });
+        break;
+      }
+      case 'phase': {
+        this.pulse = 1;
+        this.kickShake(0.8);
+        this.flashScreen(0xff3a5a, 0.18);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xff4a6a, 18, 0.9);
+        if (this.actors.abbot.group.visible) this.fx.burst(aim, 0xff4a6a, 80, 9, 1.0, 0.22, 0);
+        break;
+      }
+      case 'hollowed': this.fx.ring(aim, 0xc27aff, 10, 1.0, { faceCamera: true }); this.flashScreen(0xc27aff, 0.2); break;
+      case 'bossDown': {
+        if (payload === 'final') break;
+        if (game.executedBoss) { this.deathDone = true; break; } // the execution already played the death
+        // the killing blow: white-out, ink-inversion frame, then the boss staggers and falls (see update())
+        this.deathDone = false;
+        this.deathDir = Math.random() < 0.5 ? -1 : 1;
+        this.impact = 0.1;
+        this.flashScreen(0xffffff, 0.45);
+        this.kickShake(1);
+        this.hitstop = 0.3;
+        this.slowMo(1.1, 0.22); // the killing blow lingers
+        this.fx.burst(aim, 0xffffff, 160, 14, 1.4, 0.22, 1);
+        this.fx.sparks(aim, FOE_TINT[this.foeKey] || 0xffb070, 40);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 1), 0xffffff, 14, 0.9, { faceCamera: true });
+        this.fx.flash(aim, 0xffffff, 9, 0.6);
+        break;
+      }
+      case 'finisher': {
+        this.hands.play('finisher');
+        this.fx.crossedSeal(aim);
+        this.pulse = 1;
+        this.fovKick = -8;
+        break;
+      }
+      case 'shatter': {
+        this.fx.shatter(aim);
+        this.impact = 0.09;
+        this.flashScreen(0xffffff, 0.95);
+        this.kickShake(1);
+        this.hitstop = 0.2;
+        this.fx.domainClose();
+        if (this.foe) this.foe.group.visible = false;
+        break;
+      }
+      case 'landing': {
+        this.fx.landing(new THREE.Vector3(0, 18, -176));
+        this.kickShake(1);
+        this.flashScreen(0xff8d59, 0.3);
+        break;
+      }
+      case 'bell': {
+        this.world.swingBell(0.5);
+        this.bellSwing = 1;
+        this.fx.bellWave(this.world.bellPos);
+        this.dawnTarget = 1;
+        this.flashScreen(0xffe0b0, 0.5);
+        break;
+      }
+      case 'stormStrike': this.exec.stormStrike(payload.lanes); break;
+      case 'dodge': this.fovKick = Math.max(this.fovKick, 5); this.kickShake(0.08); break;
+      case 'evade': {
+        if (payload.perfect) { this.flashScreen(0xe8f6ff, 0.22); this.hitstop = 0.08; this.fovKick = 8; }
+        break;
+      }
+      case 'poiseBreak': {
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.08), 0xffd36a, 12, 0.9);
+        this.fx.ring(aim, 0xffd36a, 8, 0.7, { faceCamera: true });
+        this.fx.burst(aim, 0xffd36a, 120, 9, 0.9, 0.18, 2);
+        this.flashScreen(0xffe7a0, 0.3);
+        this.kickShake(0.6);
+        this.hitstop = Math.max(this.hitstop, 0.15);
+        this.pulse = 1;
+        break;
+      }
+      case 'execReady': this.fx.ring(aim, 0xffd36a, 6, 0.8, { faceCamera: true }); this.pulse = 1; break;
+      case 'read': this.fx.burst(aim, 0x5ac8ff, 60, 8, 0.5, 0.12, 0); this.flashScreen(0x5ac8ff, 0.18); break;
+      case 'domainBind': {
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xb060ff, 10, 1.0);
+        this.fx.ring(aim, 0xb060ff, 7, 0.9, { faceCamera: true });
+        this.fx.burst(aim, 0xb060ff, 140, 8, 1.0, 0.2, 0);
+        this.kickShake(0.6);
+        break;
+      }
+      case 'domainBroken': this.flashScreen(0xff3040, 0.35); this.kickShake(0.5); break;
+      case 'execStart': this.exec.start(); this.snapCamera = true; this.hitstop = 0.1; break;
+      case 'beat': this.exec.beat(payload.beat, game); break;
+      case 'execInput': {
+        this.flashScreen(payload.quality === 'perfect' ? 0xffe7a0 : 0xffffff, 0.3);
+        if (payload.quality === 'perfect') this.fx.ring(aim, 0xffd36a, 9, 0.7, { faceCamera: true });
+        break;
+      }
+      case 'execFail': this.exec.fail(); break;
+      case 'retry': this.flashScreen(0xff2030, 0.3); this.hit = 0.8; break;
+      case 'defeat': this.dim = 1; break;
+      case 'start': this.dim = 0; this.dawn = 0; this.dawnTarget = 0; this.domainK = 0; this.bellSwing = 0; this.world.swingBell(0); break;
+      default: break;
+    }
+  }
+
+  setFoe(key, game) {
+    this.foeKey = key;
+    this.foe = this.actors[key] || null;
+    this.updateFoePlacement(game);
+  }
+
+  updateFoePlacement(game) {
+    const st = station(game);
+    if (!this.foe || st.foe === undefined) return;
+    const y = terrainY(st.foe) + (this.foeKey === 'wisp' ? 1.9 : 0);
+    this.foePos.set(0, y, st.foe);
+    this.foe.group.position.copy(this.foePos);
+  }
+
+  enterChapter(id, game) {
+    const ch = CHAPTERS.find((c) => c.id === id);
+    Object.entries(this.actors).forEach(([, a]) => { a.group.visible = false; a.group.rotation.x = 0; a.group.rotation.z = 0; a.group.scale.setScalar(1); });
+    this.deathDone = true;
+    this.foe = null; this.foeKey = null;
+    this.world.setMood(ch.level);
+    this.fx.items.forEach((i) => i.end?.());
+    this.fx.items.length = 0;
+    this.later.length = 0;
+    this.yawOff = this.pitchOff = 0;
+    const show = (key) => { this.actors[key].group.visible = true; this.setFoe(key, game); };
+    if (id === 'wake') { this.actors.pilgrim.group.visible = true; this.actors.pilgrim.group.position.set(0, 0.35, -0.2); }
+    else if (id === 'train') show('wisp');
+    else if (ch.kind === 'boss') show(ch.enemy);
+    else if (id === 'meditate') { show('abbot'); this.abbotAwake = 0; }
+    if (ch.kind === 'boss' && ch.enemy === 'abbot') this.abbotAwake = 1;
+    if (id === 'epilogue') { this.actors.abbot.group.visible = true; this.foe = null; this.foeKey = null; this.epilogueAt = this.time; }
+    if (this.domainK > 0 || this.fx.domain.on) this.fx.domainClose();
+    this.exec.clear();
+    const snap = ['wake', 'reveal', 'summitWalk', 'meditate', 'epilogue'].includes(id) || game.status === 'idle';
+    this.snapCamera = snap;
+    this.chapterId = id;
+    this.chapterT0 = this.time;
+  }
+
+  /** A glowing crescent that faces the camera and fades fast: the visible 'swing' of an incoming strike. */
+  spawnArc(pos, color, size = 2) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.1, 24, 1, 0, 2.2), additive(color, 2.2, { opacity: 0.9 }));
+    m.position.copy(pos);
+    m.quaternion.copy(this.camera.quaternion);
+    m.rotateZ(Math.random() * Math.PI * 2);
+    m.scale.setScalar(size * 0.6);
+    m.renderOrder = 20;
+    this.scene.add(m);
+    this.arcs.push({ m, t: 0, size });
+  }
+
+  // ------------------------------------------------------------------ camera director
+  director(dt, game) {
+    const status = game.status;
+    const id = game.stage;
+    const st = game.stageTime;
+    const pos = this.v2.set(0, 1.65, 0);
+    let look = new THREE.Vector3(0, 1.65, -10);
+    let rate = 3.2;
+    let fp = true;
+    this.handsVisible = true;
+
+    if (status === 'idle' || !id) {
+      // title screen: slow orbit round the Abbot on the summit
+      const a = this.time * 0.07;
+      pos.set(Math.sin(a) * 2.6 + 1.2, 18 + 2.4 + Math.sin(this.time * 0.4) * 0.15, -176 + Math.cos(a) * 1.4);
+      look.set(-2.4, 18 + 3.4, -188);
+      rate = 99;
+      this.eclipseBoost = 1;
+    } else if ((status === 'execution' || (status === 'down' && game.executedBoss)) && this.foe && this.exec.camera(pos, look, game)) {
+      // execution cinematography (see render/execution.js); hands only show for the ritual beat
+      this.handsVisible = this.handsVisible && status === 'execution' && this.exec.shot === 'ritual';
+      rate = 99;
+    } else if (status === 'down' && this.foe) {
+      // death cinematic: the camera swings round the falling boss
+      const k = clamp((game.t - game.downAt) / game.downLen);
+      const a = lerp(0.12, 0.95, ease(k)) * (this.deathDir || 1);
+      const d = lerp(9.5, 5.4, ease(k));
+      const ay = this.foePos.y + (AIM[this.foeKey] || 2) * 0.8;
+      pos.set(this.foePos.x + Math.sin(a) * d, ay + lerp(0.1, 1.1, k), this.foePos.z + Math.cos(a) * d);
+      look.set(this.foePos.x, ay - k * 0.6, this.foePos.z);
+      rate = 99;
+      this.handsVisible = false;
+    } else switch (id) {
+      case 'wake': {
+        const k = ease(st / 5.4);
+        pos.set(lerp(-3.0, -0.9, k), lerp(1.75, 1.6, k), lerp(3.9, 2.2, k));
+        const end = ease((st - 5.4) / 1.4);
+        pos.lerp(this.v.set(0, 1.65, -0.2), end);
+        look.set(lerp(0, 0, k), lerp(1.4, 1.8, k), -0.5);
+        look.lerp(this.v.set(0, 1.9, -10), end);
+        rate = 99;
+        this.actors.pilgrim.group.visible = st < 6.2;
+        this.handsVisible = st > 6.2;
+        if (st > 3.2 && !this.wakeBell) { this.wakeBell = true; this.fx.bellWave(this.v.set(0, 6, -40)); this.kickShake(0.2); }
+        break;
+      }
+      case 'reveal': {
+        pos.set(0, camY(-108), -108);
+        const k = ease(st / 4.2);
+        look.set(0, lerp(camY(-108), 42, k), lerp(-130, -200, k));
+        rate = 99;
+        break;
+      }
+      case 'summitWalk': {
+        const z = lerp(-168, -176, ease(st / 2.1));
+        pos.set(0, camY(z), z);
+        look.set(0, 21, -190);
+        rate = 99;
+        break;
+      }
+      case 'meditate': {
+        const land = 3.65;
+        if (st < land) {
+          const k = clamp(st / land);
+          const fall = k * k;
+          pos.set(0, lerp(18 + 24, camY(-176), fall), lerp(-166, -176, k));
+          look.set(0, lerp(18 + 8, 18 + 3.2, k), -188);
+          this.handsVisible = false;
+        } else {
+          pos.set(0, camY(-176), -176);
+          look.set(0, 18 + 3, -188);
+        }
+        rate = 99;
+        break;
+      }
+      case 'epilogue': {
+        const k = ease(st / 4);
+        pos.set(lerp(0, 4.2, k), camY(-176), lerp(-176, -177, k));
+        look.set(lerp(0, 9.5, k), lerp(18 + 3, 18 + 3.6, k), lerp(-188, -180, k));
+        rate = 99;
+        this.handsVisible = false;
+        break;
+      }
+      default: {
+        const s = station(game);
+        const z = s.cam;
+        const sp = this.sprinting && game.status !== 'idle' ? 1 : 0;
+        pos.set(this.exec.laneX, camY(z), z);
+        if (s.foe !== undefined) look.set(0, terrainY(s.foe) + (this.foeKey === 'wisp' ? 1.9 : AIM[this.foeKey] ?? 2) * 0.9 + 0.1, s.foe);
+        else look.set(0, camY(z) + 0.15, z - 30);
+        rate = sp ? 3.8 : 2.6;
+      }
+    }
+    this.fpCam = fp;
+    // smoothing (cinematics set the position directly)
+    if (this.snapCamera || rate >= 99) { this.camPos.copy(pos); this.camLook.copy(look); this.snapCamera = false; }
+    else {
+      const k = 1 - Math.exp(-rate * dt);
+      this.camPos.lerp(pos, k);
+      this.camLook.lerp(look, 1 - Math.exp(-6 * dt));
+    }
+    // speed for head bob
+    const dz = Math.abs(this.camPos.z - this.lastCamZ);
+    this.lastCamZ = this.camPos.z;
+    this.speed = damp(this.speed, dz / Math.max(dt, 1e-4), 6, dt);
+  }
+
+  // ------------------------------------------------------------------ per frame
+  /** Charge-up level 0..1 and which technique is forming (camera hold progress, the 1 key, the Fireball card). */
+  setCharge(level, key = 'red') {
+    this.chargeLevel = level;
+    this.chargeKey = key;
+  }
+
+  /** Where the charge-up sits: Ren's right palm, or between both hands for the Diamond Seal. */
+  chargePoint(key) {
+    const up = new THREE.Vector3(0, 0.06, 0).applyQuaternion(this.camera.quaternion);
+    if (key === 'domain') {
+      const fwd = new THREE.Vector3(0, 0.02, -0.5).applyQuaternion(this.camera.quaternion);
+      return this.camera.position.clone().add(fwd);
+    }
+    return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up);
+  }
+
+  update(dt, game) {
+    if (this.chargeLevel || this.fx.charge) {
+      const key = this.chargeKey || 'red';
+      this.fx.chargeOrb(this.chargePoint(key), this.chargeLevel || 0, dt, key, this.camera.quaternion);
+    }
+    this.time += dt;
+    this.hitstop = Math.max(0, this.hitstop - dt);
+    if (this.hitstop <= 0 && this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
+    for (let i = this.later.length - 1; i >= 0; i--) {
+      this.later[i].t -= dt;
+      if (this.later[i].t <= 0) { this.later[i].fn(); this.later.splice(i, 1); }
+    }
+    this.lookIdle += dt;
+    if (this.lookIdle > 1.6) { this.yawOff = damp(this.yawOff, 0, 1.4, dt); this.pitchOff = damp(this.pitchOff, 0, 1.4, dt); }
+
+    this.exec.update(dt, game);
+    this.director(dt, game);
+    if (this.foe && game.stage) this.updateFoePlacement(game);
+
+    // ---- camera transform
+    const cam = this.camera;
+    const dir = this.v.copy(this.camLook).sub(this.camPos);
+    const yaw = Math.atan2(-dir.x, -dir.z) + (game.canLook ? this.yawOff : 0);
+    const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) + (game.canLook ? this.pitchOff : 0);
+    this.bobPhase += this.speed * dt * 1.35;
+    const bobAmp = clamp(this.speed / 4) * (this.reduced ? 0.25 : 1);
+    // trauma-style shake: smooth layered noise (not per-frame jitter), scaled by trauma^1.5
+    const sh = Math.pow(Math.min(1, this.shake), 1.5) * 1.35;
+    const T = this.time * 26;
+    const nz = (a, o) => Math.sin(T * a + o) * 0.6 + Math.sin(T * a * 2.37 + o * 1.7) * 0.3 + Math.sin(T * a * 5.1 + o * 2.3) * 0.1;
+    // camera punch: a spring that throws the view back when Ren takes a blow
+    const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+    for (let i = 0; i < steps; i++) { const h = dt / steps; this.punchV += (-160 * this.punch - 14 * this.punchV) * h; this.punch += this.punchV * h; }
+    cam.position.copy(this.camPos);
+    cam.position.y += Math.abs(Math.sin(this.bobPhase)) * 0.06 * bobAmp + Math.sin(this.time * 1.3) * 0.006;
+    cam.position.x += Math.cos(this.bobPhase * 0.5) * 0.03 * bobAmp + nz(1, 0) * sh * 0.1;
+    cam.position.y += nz(1.13, 4) * sh * 0.1;
+    cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03, 'YXZ');
+    cam.translateZ(this.punch * 0.12);
+    this.shake = damp(this.shake, 0, 7, dt);
+    this.fovKick = damp(this.fovKick, 0, 6, dt);
+    cam.fov = this.baseFov + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed);
+    cam.updateProjectionMatrix();
+
+    // ---- actors
+    const tg = game.telegraph;
+    const p = tg ? clamp((game.t - tg.start) / Math.max(0.01, tg.end - tg.start)) : 0;
+    const foeData = game.foe;
+    const waveWr = game.wave?.wr;
+    const warn = waveWr && game.wave.warned ? clamp(1 - (game.wave.biteAt - game.t) / 0.55) : 0;
+    const frozen = (game.domainActive && (game.domainBound || game.chapter?.id === 'final')) || game.status === 'finisher';
+    const state = {
+      tg: tg ? { key: tg.key, p } : null, phase: game.phase, frozen, awake: this.abbotAwake ?? 1,
+      stagger: foeData ? foeData.staggerUntil > game.t : false,
+      shieldRatio: foeData?.shieldMax ? foeData.shield / foeData.shieldMax : waveWr?.shieldMax ? waveWr.shield / waveWr.shieldMax : 0,
+      shield: waveWr?.shield ?? 0, warn,
+      execClones: game.status === 'execution' && this.exec.collapse ? this.exec.collapse.k : null,
+      execAnim: game.status === 'execution' || (game.status === 'down' && game.executedBoss) ? this.exec.anim : null,
+    };
+    if (game.stage === 'meditate') this.abbotAwake = smooth(0, 1, (game.stageTime - 3.65) / 4.5);
+    else if (game.stage === 'epilogue') {
+      this.abbotAwake = Math.max(0, 1 - game.stageTime / 1.2);
+      const a = this.actors.abbot;
+      a.group.visible = this.abbotAwake > 0.02;
+      if (a.group.visible && Math.random() < 0.5) this.fx.burst(this.v.set(0, 18 + 3, -188), 0xff6a4a, 4, 3, 0.8, 0.2, -1);
+    }
+    else if (game.status === 'idle') this.abbotAwake = 1;
+    state.awake = this.abbotAwake ?? 1;
+
+    for (const [key, a] of Object.entries(this.actors)) {
+      if (!a.group.visible) continue;
+      if (a === this.foe || key === 'abbot') {
+        if (key === 'abbot') { this.actors.abbot.group.position.set(0, terrainY(-188) + 0.01, -188); if (a !== this.foe) a.group.position.set(0, 18, -188); }
+        const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
+        const body = a.root || a.group;
+        if (a._recoilApplied) { body.position.z -= a._recoilApplied.z; body.rotation.x -= a._recoilApplied.r; }
+        a.update(dt * slow, state);
+        // knockback from your hits: pushed back and rocked, on a spring (recoil is negative = away from Ren)
+        const rz = a.recoil * 1.1, rr = a.recoil * 0.22;
+        body.position.z += rz; body.rotation.x += rr;
+        a._recoilApplied = { z: rz, r: rr };
+      } else a.update(dt, {});
+    }
+    if (game.status === 'idle') { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
+
+    for (let i = this.arcs.length - 1; i >= 0; i--) {
+      const a = this.arcs[i];
+      a.t += dt;
+      const k = a.t / 0.32;
+      a.m.scale.setScalar(a.size * (0.6 + k * 0.9));
+      a.m.material.opacity = Math.max(0, 0.9 * (1 - k));
+      if (k >= 1) { this.scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); this.arcs.splice(i, 1); }
+    }
+
+    // ---- boss death: stagger, topple, dissolve into embers
+    if (game.status === 'down' && !game.executedBoss && this.foe && this.foe.group.visible && !this.deathDone) {
+      const g = this.foe.group;
+      const td = game.t - game.downAt, L = game.downLen;
+      const fall = ease(clamp((td - 0.7) / 1.9));
+      const fade = ease(clamp((td - 2.7) / Math.max(0.5, L - 3.1)));
+      g.rotation.x = -fall * 1.15;
+      g.position.y = this.foePos.y - fall * 0.2 - fade * 0.5;
+      g.position.x = this.foePos.x + Math.sin(td * 55) * 0.06 * (1 - fall);
+      g.scale.setScalar(1 - fade * 0.88);
+      // one hard white-hot beat on the killing blow, then a low smoulder: the body stays readable as it falls
+      this.foe.hurt = Math.max(this.foe.hurt, td < 0.22 ? 0.85 : 0.18 + Math.sin(td * 9) * 0.06);
+      this.deathT = (this.deathT || 0) - dt;
+      if (this.deathT <= 0) {
+        this.deathT = 0.045;
+        const at = this.foePos.clone();
+        at.x += (Math.random() - 0.5) * 1.8; at.y += 0.4 + Math.random() * (AIM[this.foeKey] || 2) * 1.5; at.z += (Math.random() - 0.5) * 1.2;
+        const n = 3 + Math.floor((fall + fade) * 8);
+        this.fx.burst(at, Math.random() < 0.5 ? 0xffe9c8 : (FOE_TINT[this.foeKey] || 0xff5a3a), n, 1.5 + fade * 4, 0.9, 0.09, -2.2);
+      }
+      if (td >= L - 0.4) {
+        this.deathDone = true;
+        g.visible = false;
+        const at = this.foePos.clone().setY(this.foePos.y + 1.4);
+        this.fx.burst(at, 0xffffff, 240, 11, 1.6, 0.22, -1);
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xffe9c8, 22, 1.2);
+        this.fx.flash(at, 0xffffff, 20, 0.9);
+        this.flashScreen(0xffe9c8, 0.5);
+        this.kickShake(0.6);
+      }
+    }
+
+    // each boss sheds its element constantly: sparks, embers, spirit motes, void dust
+    if (game.chapter?.kind === 'boss' && game.status === 'fight' && this.foe?.group.visible) {
+      this.elemT = (this.elemT || 0) - dt;
+      if (this.elemT <= 0) {
+        this.elemT = 0.09;
+        const at = this.foePos.clone();
+        at.x += (Math.random() - 0.5) * 2.4; at.y += Math.random() * (AIM[this.foeKey] || 2) * 1.6; at.z += (Math.random() - 0.5) * 1.5;
+        const fast = this.foeKey === 'rival';
+        this.fx.burst(at, FOE_TINT[this.foeKey], fast ? 4 : 2, fast ? 4 : 1.2, fast ? 0.25 : 1.2, fast ? 0.05 : 0.09, this.foeKey === 'beast' ? -2.5 : this.foeKey === 'abbot' ? 0.3 : -0.8);
+      }
+    }
+
+    // wind-up: energy gathers on the attacker and ground rings pulse faster as the strike nears
+    if (tg && this.foe && this.foe.group.visible) {
+      this.chargeT = (this.chargeT || 0) - dt;
+      if (this.chargeT <= 0) {
+        this.chargeT = 0.07 - p * 0.04;
+        const ap = this.aimPoint(this.v.clone());
+        ap.x += (Math.random() - 0.5) * 1.6; ap.y += (Math.random() - 0.3) * 1.2;
+        this.fx.burst(ap, FOE_TINT[this.foeKey] || 0xff3a3a, 3 + Math.floor(p * 6), 1.5 + p * 3, 0.45, 0.07 + p * 0.05, -1.5);
+      }
+      this.ringT = (this.ringT || 0) - dt;
+      if (this.ringT <= 0) {
+        this.ringT = 0.55 - p * 0.3;
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.05), FOE_TINT[this.foeKey] || 0xff3a3a, 5 + p * 4, 0.45);
+      }
+    }
+
+    // hands
+    this.hands.setVisible(this.handsVisible && game.status !== 'idle' || game.status === 'idle');
+    // turn rate for weighted hand sway
+    const yawNow = this.camera.rotation.y, pitchNow = this.camera.rotation.x;
+    const tx = this._lastYaw == null || dt <= 0 ? 0 : clamp(Math.atan2(Math.sin(yawNow - this._lastYaw), Math.cos(yawNow - this._lastYaw)) / dt, -6, 6);
+    const ty = this._lastPitch == null || dt <= 0 ? 0 : clamp((pitchNow - this._lastPitch) / dt, -6, 6);
+    this._lastYaw = yawNow; this._lastPitch = pitchNow;
+    this.hands.update(dt, { bob: this.bobPhase, speed: bobAmp, reduced: this.reduced, turnX: -tx, turnY: ty });
+
+    // ---- sky / world / post
+    this.domainK = damp(this.domainK, game.domainActive || game.status === 'finisher' ? 1 : 0, 3.2, dt);
+    this.dawn = damp(this.dawn, this.dawnTarget, 0.7, dt);
+    this.pulse = damp(this.pulse, 0, 3, dt);
+    if (this.fx.domain.on && !game.domainActive && game.status !== 'finisher' && !this.fx.domain.collapse) this.fx.domainClose();
+    if (this.bellSwing) {
+      this.bellSwing = Math.max(0, this.bellSwing - dt * 0.25);
+      this.world.swingBell(Math.sin(this.time * 2.4) * 0.5 * this.bellSwing);
+    }
+    // storm over Kagero's clearing: sheet lightning lights the scene, thunder follows a beat later
+    if (game.stage === 'rival' && game.status === 'fight' && !this.exec.freeze) {
+      this.boltIn = (this.boltIn ?? 3) - dt;
+      if (this.boltIn <= 0) {
+        this.boltIn = 4 + Math.random() * 6;
+        this.skyFlash = 1;
+        this.skyFlicker = Math.random() < 0.6 ? 0.12 : 0; // a double flicker, sometimes
+        this.doLater(0.5 + Math.random() * 0.9, () => this.onThunder?.());
+      }
+    }
+    if (this.skyFlicker > 0) { this.skyFlicker -= dt; if (this.skyFlicker <= 0) this.skyFlash = 0.8; }
+    this.skyFlash = damp(this.skyFlash || 0, 0, 9, dt);
+    this.world.skyFlash = this.reduced || this.flashScale === 0 ? this.skyFlash * 0.25 : this.skyFlash;
+    const tint = FOE_TINT[this.foeKey] || 0xff3a3a;
+    this.world.update(dt, this.time, this.camPos, {
+      dawn: this.dawn, domain: this.domainK, eclipse: 1 - this.dawn * 0.98, pulse: this.pulse,
+      foePos: this.foe && this.foe.group.visible ? this.foePos : null, foeColor: tint,
+      foePower: (tg ? p : 0) + this.pulse * 0.5 + (this.foe ? this.foe.hurt * 0.35 : 0),
+    });
+    this.fx.update(dt);
+
+    const u = this.post.u;
+    const cine = ['wake', 'reveal', 'meditate', 'epilogue'].includes(game.stage);
+    this.hit = damp(this.hit, 0, 2.8, dt);
+    this.flash = damp(this.flash, 0, 5, dt);
+    u.uTime.value = this.time;
+    u.uHit.value = this.hit * (this.reduced ? 0.6 : 1);
+    u.uFlash.value = this.flash;
+    u.uFlashColor.value.copy(this.flashColor);
+    u.uDomain.value = this.domainK;
+    u.uSpeed.value = this.reduced ? 0 : damp(u.uSpeed.value, tg && p > 0.55 ? (p - 0.55) * 2.2 : 0, 8, dt);
+    this.impact = Math.max(0, (this.impact || 0) - dt);
+    u.uInvert.value = this.impact > 0 && !this.reduced && this.flashScale > 0 ? 1 : 0;
+    u.uInk.value = (this.reduced ? 0.15 : 1) * this.domainK * 0.9;
+    u.uVignette.value = cine ? 0.85 : 0.6;
+    u.uChroma.value = this.reduced ? 0.0004 : 0.0016 + this.shake * 0.0015;
+    u.uGrain.value = this.reduced ? 0.015 : 0.035;
+    u.uDim.value = damp(u.uDim.value, this.dim, 3, dt);
+    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.25 + this.flash * 0.6 + (this.chargeLevel || 0) * 0.25 + (this.skyFlash || 0) * 0.35 + this.hit * 0.2;
+    this.post.render();
+  }
+}

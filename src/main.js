@@ -1,0 +1,518 @@
+import './styles.css';
+import { Game } from './game/engine.js';
+import { Stage } from './render/stage.js';
+import { GameAudio } from './audio.js';
+import { HUD, $ } from './ui/hud.js';
+import { HandTracker } from './input/hands.js';
+import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
+import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES } from './data/content.js';
+
+// ------------------------------------------------------------------ settings
+const DEFAULTS = {
+  ambience: 0.8, uivol: 0.7, audioReduced: false,
+  master: 0.8, music: 0.7, sfx: 0.9, ui: 1, look: 1, hold: 1, quality: 'medium',
+  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, flash: false, contrast: false,
+  captions: false, voice: true, assist: false, difficulty: 'pilgrim', sensitivity: 0.45,
+};
+let settings = { ...DEFAULTS };
+try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('domain2-settings') || '{}') }; } catch { /* ignore */ }
+// v2: older builds saved an automatic drop to 'low' (0.75x resolution, no outlines) as if the player chose it
+const saveSettings = () => { try { localStorage.setItem('domain2-settings', JSON.stringify(settings)); } catch { /* ignore */ } };
+if ((settings.v || 1) < 2) { if (settings.quality === 'low') settings.quality = 'medium'; settings.v = 2; saveSettings(); }
+
+// ------------------------------------------------------------------ core objects
+const audio = new GameAudio();
+const game = new Game((type, payload) => route(type, payload));
+const hud = new HUD(game);
+let stage;
+try {
+  stage = new Stage($('arena'), { quality: settings.quality, reduced: settings.reduced });
+} catch (err) {
+  console.error(err);
+  $('entry-note').textContent = 'Graphics are unavailable on this device (WebGL failed). The rules still run, but the scene cannot be drawn.';
+  stage = { on() {}, update() {}, timeScale: () => 1, projectFoe: () => null, look() {}, setHint() {}, setQuality() {}, hands: { play() {} }, flashScale: 1, reduced: false };
+}
+audio.captions = (t) => { if (settings.captions) hud.caption(t); };
+
+// ------------------------------------------------------------------ asset pipeline (GLB characters + audio files)
+// Supplied assets replace the TEMPORARY procedural ones; missing ones are reported, never faked. ?probeAssets ignores
+// manifest status and tries every file (for checking a fresh drop of assets).
+const PROBE = /probeAssets/.test(location.search);
+let charStatus = null;
+stage.onThunder = () => audio.play('thunderFar');
+stage.onImpact = (p) => { if (['fight', 'down', 'execution'].includes(game.status)) hud.hitMarker(stage.projectFoe(), p.crit || p.combo); };
+loadAllCharacters(stage, { probe: PROBE }).then((r) => { charStatus = r; });
+function assetStatusText() {
+  const a = audio.assets.ready ? audio.assets.stats : null;
+  const c = charStatus?.manifest ? `${charStatus.loaded.length}/${Object.keys(charStatus.manifest.characters).length} character models supplied` : 'character manifest loading';
+  const au = a ? `${a.supplied}/${a.total} audio files supplied` : 'audio manifest loads on first sound';
+  const temp = (!a || a.supplied < a.total || !charStatus || charStatus.missing.length) ? ' — the rest use TEMPORARY procedural stand-ins (see ASSET_MANIFEST.md).' : '.';
+  return `Assets: ${c}, ${au}${temp}`;
+}
+
+let paused = false;
+let lastStart = { from: 'wake', sealed: false, demo: false };
+let tracker = null;
+let trackingWanted = false;
+const keys = new Set();
+
+// ------------------------------------------------------------------ apply settings
+function applySettings() {
+  audio.setVolumes({ master: settings.master, music: settings.music, sfx: settings.sfx, ambience: settings.ambience, ui: settings.uivol });
+  audio.setReducedIntensity(settings.audioReduced);
+  document.documentElement.style.setProperty('--ui', settings.ui);
+  document.body.classList.toggle('contrast', settings.contrast);
+  document.body.classList.toggle('reduced', settings.reduced);
+  stage.reduced = settings.reduced;
+  stage.flashScale = settings.flash ? 0.15 : 1;
+  stage.setQuality?.(settings.quality);
+  game.assist = settings.assist;
+  game.difficulty = settings.difficulty;
+  if (tracker) { tracker.threshold = 0.95 - settings.sensitivity; tracker.holdScale = settings.hold; }
+  $('sensitivity').value = settings.sensitivity;
+  document.querySelectorAll('input[name=diff]').forEach((r) => { r.checked = r.value === settings.difficulty; });
+}
+function syncSettingsForm() {
+  const set = (id, k) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k]; };
+  [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ambience', 'ambience'], ['set-uivol', 'uivol'], ['set-audio-reduced', 'audioReduced'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    set(id, k);
+    $(id).addEventListener('input', () => {
+      const el = $(id);
+      settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+      saveSettings();
+      applySettings();
+    });
+  });
+}
+syncSettingsForm();
+applySettings();
+
+// ------------------------------------------------------------------ event routing
+const INTENSITY = { story: 0, gate: 0, boon: 0, tutorial: 1, waves: 1, boss: 2 };
+function route(type, payload) {
+  stage.on(type, payload, game);
+  switch (type) {
+    case 'start': hud.hideEnd(); hud.hideBoon(); break;
+    case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); onChapter(payload); break;
+    case 'cast': audio.handSeal?.(); audio.play('cast', payload); hud.setCastCue(payload); hud.castBurst(payload); break;
+    case 'damage': setTimeout(() => { audio.play('impact'); if (payload.amount && ['fight', 'down', 'execution'].includes(game.status)) { hud.damageNumber(payload.amount, payload.key, payload.crit); hud.hitStreak('add'); } }, (stage.lastDelay || 0.1) * 1000); break;
+    case 'telegraph':
+      audio.play('telegraph', payload);
+      if (payload === 'mirage') audio.cloneAppear?.();
+      else if (payload === 'roar') audio.roar?.();
+      else audio.charge?.(0.8);
+      break;
+    case 'hit': audio.play('hit'); audio.play('strike', payload.attack); hud.hitFx(payload); hud.hitStreak('break'); break;
+    case 'block': audio.play('block', payload); hud.blockFx(payload.perfect); break;
+    case 'biteWarn': audio.play('biteWarn'); break;
+    case 'wraithSpawn': audio.play('wraithSpawn'); break;
+    case 'wraithDown': audio.play('wraithDown'); break;
+    case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;
+    case 'recover': break;
+    case 'phase': audio.play('phase'); if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); hud.toast(`Phase ${['', 'I', 'II', 'III'][payload]}`); if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
+    case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (Diamond Seal)', 'good'); break;
+    case 'streakLost': hud.toast('Seal faded', 'bad'); break;
+    case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
+    case 'bossDown': if (game.chapter.id === 'rival') audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
+    case 'bossGone': hud.hideDefeat(); break;
+    case 'finisher': audio.play('finisher'); break;
+    case 'shatter': audio.play('shatter'); break;
+    case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
+    case 'bell': audio.play('bell'); break;
+    case 'retry': audio.play('retry'); hud.toast(`Life lost — ${payload} left`, 'bad'); break;
+    case 'defeat': audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
+    case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
+    case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
+    case 'won': audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
+    case 'lesson': break;
+    case 'combo': audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); hud.say(`${payload.name} — ${payload.text}`, 2.4); break;
+    case 'line': hud.say(`${payload.who} · ${payload.text}`, 5); break;
+    case 'substitute': audio.substitute?.(); hud.toast('Substitution — pull him out with Singularity', ''); break;
+    case 'cloneDispel': audio.cloneDispel?.(); hud.toast('Clones dispelled', 'good'); break;
+    case 'trainingRetry': hud.toast('Guard just as it strikes', 'bad'); break;
+    // movement, poise and executions
+    case 'dodge': audio.play('dodge', payload); break;
+    case 'evade': audio.play('evade', payload); hud.evadeFx(payload.perfect); break;
+    case 'stormStrike': audio.play('storm'); break;
+    case 'poiseBreak': audio.play('poiseBreak'); hud.toast(payload.eligible ? 'Poise broken — execute!' : 'Poise broken — strike now', 'good'); break;
+    case 'poiseRecover': hud.toast('He recovers — and changes tactics'); break;
+    case 'execReady': audio.play('execReady'); break;
+    case 'execHint': hud.toast('He will not fall to damage alone — break his poise', ''); break;
+    case 'execStart': audio.setMusicState('finisher'); audio.play('execStart'); hud.execStart(payload); break;
+    case 'beat': [].concat(payload.beat.audio || []).forEach((a) => audio.play(a)); if (payload.beat.text && payload.beat.type !== 'input') hud.say(payload.beat.text, 3.2); break;
+    case 'execInput': audio.play('execInput', payload); hud.toast(payload.quality === 'perfect' ? 'Perfect ritual' : 'Ritual complete', 'good'); break;
+    case 'execFail': audio.setMusicState(`kagero${game.phase}`); audio.play('fail'); hud.toast('Too slow — he broke free!', 'bad'); break;
+    case 'reward': hud.toast(`${payload.name} obtained`, 'good'); break;
+    case 'readStart': audio.play('read'); break;
+    case 'read': hud.toast(`Kagero read your ${payload.name} — vary your rituals`, 'bad'); break;
+    case 'interrupt': hud.toast('Interrupted!', 'good'); break;
+    case 'domainBind': audio.play('domainBind'); hud.toast('The Forbidden Boundary binds him', 'good'); break;
+    case 'domainBroken': hud.toast('Domain broken — you were hit during the startup', 'bad'); break;
+    default: break;
+  }
+}
+
+function onChapter(id) {
+  const ch = CHAPTERS.find((c) => c.id === id);
+  const idx = CHAPTERS.indexOf(ch);
+  const prev = CHAPTERS[idx - 1];
+  const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
+  document.body.classList.toggle('cinematic', cinematic);
+  audio.play('chapter');
+  let intensity = INTENSITY[ch.kind] ?? 0;
+  if (ch.kind === 'boss' && ch.enemy !== 'abbot') intensity = ch.enemy === 'beast' ? 2 : 1 + (ch.enemy === 'warden' ? 1 : 0);
+  if (id === 'final') intensity = 2;
+  audio.setIntensity(intensity);
+  // adaptive music + ambience for the vertical slice (other chapters keep the procedural themes)
+  if (id === 'rival') audio.setMusicState('kagero1');
+  else if (['forestGate', 'forestRun'].includes(id)) audio.setMusicState(ch.kind === 'waves' ? 'combat' : 'explore');
+  else audio.clearMusicState?.();
+  audio.setAmbience(id === 'rival' ? 'rain' : ['forestGate', 'forestRun', 'train', 'wake'].includes(id) ? 'forest' : ['final', 'meditate', 'summitWalk', 'epilogue'].includes(id) ? 'summit' : null);
+  const firstHold = ch.lines?.[0] ? Math.max(2.5, ch.lines[0].at - 0.2) : null;
+  if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
+  const THEME = { wake: 'village', train: 'village', forestGate: 'forest', forestRun: 'forest', rival: 'rival', boon0: 'forest', beast: 'beast', boon1: 'forest', stairGate: 'forest', approach: 'forest', reveal: 'warden', warden: 'warden', boon2: 'warden', stairs: 'warden', summitWalk: 'abbot', meditate: 'abbot', final: 'final', epilogue: 'victory' };
+  audio.setTheme?.(THEME[id] || 'forest');
+  if (id === 'reveal') audio.stinger?.('reveal'); else if (id === 'meditate') audio.stinger?.('betrayal'); else if (id === 'epilogue') audio.stinger?.('dawn');
+  if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
+  if (ch.kind === 'boon') { $('boon-title').textContent = ch.title; $('boon-text').textContent = ch.line; }
+  $('objective').hidden = true;
+  if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
+}
+
+// ------------------------------------------------------------------ run control
+async function begin({ from = 'wake', sealed = false, camera = false, demo = false } = {}) {
+  await audio.unlock();
+  lastStart = { from, sealed, demo };
+  // ink wipe from the title into the run
+  const wipe = $('wipe');
+  if (wipe && !$('intro').hidden) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
+  $('intro').hidden = true;
+  $('end').hidden = true;
+  closeDojo(true);
+  paused = false;
+  $('pause').hidden = true;
+  game.difficulty = settings.difficulty;
+  game.assist = settings.assist;
+  game.start({ from, sealed, demo });
+  $('btn-pause').hidden = false;
+  if (camera) startTracking();
+}
+
+function toTitle() {
+  paused = false;
+  $('pause').hidden = true;
+  $('btn-pause').hidden = true;
+  hud.hideEnd(); hud.hideBoon();
+  document.body.classList.remove('cinematic');
+  game.reset();
+  stage.on('start', null, game);
+  audio.setIntensity(0);
+  $('intro').hidden = false;
+  updateBest();
+}
+
+function setPaused(p) {
+  if (game.status === 'idle' || game.status === 'won' || game.status === 'defeat') return;
+  paused = p;
+  $('pause').hidden = !p;
+  if (p) $('pause-resume').focus({ preventScroll: true });
+}
+
+function updateBest() {
+  const best = Number(localStorage.getItem('domain2-best') || 0);
+  $('best-line').textContent = best ? `Best run · ${best.toLocaleString()} pts` : '';
+}
+updateBest();
+
+// ------------------------------------------------------------------ actions (shared by keys, taps and hand signs)
+let buffered = null;
+function act(action, source = 'key', opts = {}) {
+  if (paused || game.status === 'idle') return false;
+  if ((action === 'dodgeL' || action === 'dodgeR') && game.status !== 'fight') return false;
+  // any single-hand sign moves Ren on when the road opens
+  if (game.status === 'gate' && source === 'sign' && ['red', 'blue', 'guard', 'slash'].includes(action)) action = 'move';
+  const ok = game.cast(action, opts);
+  if (!ok && game.lastFail === 'intro') {
+    // pressed during the boss's entrance: hold the move and release it the instant the duel begins
+    buffered = { action, source, opts, until: performance.now() + (game.introUntil - game.t) * 1000 + 400 };
+    return false;
+  }
+  if (!ok && game.lastFail === 'cooldown' && game.cooldownLeft(action) < 0.45) {
+    // input buffer: a press just before the cooldown ends is remembered instead of dropped
+    buffered = { action, source, opts, until: performance.now() + 500 };
+    audio.play('buffered');
+    return false;
+  }
+  if (!ok && game.lastFail) {
+    const want = game.exec?.wait ? TECHNIQUES[game.exec.wait.sign].name : '';
+    const msg = { energy: 'Not enough Cursed Energy', cooldown: 'Still recharging', seal: 'The Seal is not full — land 7 techniques', locked: 'The Forbidden Seal only opens against a boss', domain: 'The Forbidden Boundary is already open', lesson: game.lesson === 'block' ? 'Now guard — Shield! (fist ✊)' : 'Strike it first', finisher: 'The Forbidden Boundary is not open yet', execSign: `Show ${want}`, skip: 'Finish the ritual first' }[game.lastFail];
+    if (msg && action !== 'finisher') hud.toast(msg, 'bad');
+    if (!['finisher', 'dodgeL', 'dodgeR', 'skip'].includes(action) && game.lastFail !== 'exec') { hud.flashAbility(action); audio.play('fail'); }
+  }
+  return ok;
+}
+// Fireball charge from keys and the touch card: hold to charge, release to launch (camera charge lives in the tracker)
+const CHARGE_FULL = 1.1;
+let keyCharge = null; // { since, source }
+function chargeLevel() { return keyCharge ? Math.min(1, (performance.now() - keyCharge.since) / 1000 / CHARGE_FULL) : 0; }
+function startCharge(source) { if (!keyCharge && game.status !== 'idle' && !paused) keyCharge = { since: performance.now(), source }; }
+function releaseCharge() { if (!keyCharge) return; const c = chargeLevel(); const src = keyCharge.source; keyCharge = null; act('red', src, { charge: c }); }
+hud.buildAbilities((key, _b, phase) => {
+  if (key !== 'red') { act(key, 'tap'); return; }
+  if (phase === 'down') startCharge('tap'); else releaseCharge();
+});
+$('finisher-button').addEventListener('pointerdown', (e) => { e.preventDefault(); act(hud.cueAction || 'finisher', 'tap'); });
+$('dodge-left').addEventListener('pointerdown', (e) => { e.preventDefault(); act('dodgeL', 'tap'); });
+$('dodge-right').addEventListener('pointerdown', (e) => { e.preventDefault(); act('dodgeR', 'tap'); });
+$('exec-skip').addEventListener('click', () => act('skip', 'tap'));
+const moveBtn = $('move-button');
+moveBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add('w'); act('move'); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => moveBtn.addEventListener(ev, () => keys.delete('w')));
+
+// ------------------------------------------------------------------ keyboard
+const KEYMAP = { '1': 'red', '2': 'blue', '3': 'guard', '4': 'slash', ' ': 'domain', f: 'finisher', a: 'dodgeL', d: 'dodgeR', ArrowLeft: 'dodgeL', ArrowRight: 'dodgeR', x: 'skip' };
+addEventListener('keydown', (e) => {
+  if (e.target.matches?.('input, select, textarea')) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'Escape') {
+    if (!$('settings').hidden) { closeSettings(); return; }
+    if (!$('help').hidden) { closeHelp(); return; }
+    if (!$('dojo').hidden) { closeDojo(); return; }
+    if (!$('intro').hidden) return;
+    setPaused(!paused);
+    return;
+  }
+  if (k === 'm') { toggleSound(); return; }
+  if (k === 'c') { toggleCamera(); return; }
+  if (k === 'h') { $('help').hidden ? openHelp() : closeHelp(); return; }
+  if (k === 'r' && (game.status === 'defeat' || game.status === 'won')) { begin({ ...lastStart, camera: false }); return; }
+  if (!$('intro').hidden || paused || !$('settings').hidden) return;
+  if (game.status === 'boon' && ['1', '2', '3'].includes(k)) { game.chooseBoon(+k - 1); return; }
+  if (e.repeat) return; // a held key is one input, like a held sign
+  if (k === 'w') { keys.add('w'); if (game.status === 'gate') act('move'); return; }
+  if (k === ' ') e.preventDefault();
+  if (k === '1') { startCharge('key'); return; }
+  if (KEYMAP[k]) { act(KEYMAP[k]); return; }
+  if (k === 'ArrowUp' || k === 'ArrowDown') { keys.add(k); e.preventDefault(); }
+});
+addEventListener('keyup', (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys.delete(k); if (k === '1') releaseCharge(); });
+addEventListener('blur', () => { keys.clear(); keyCharge = null; if (['fight', 'gate', 'execution'].includes(game.status)) setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ['fight', 'gate', 'boon'].includes(game.status)) setPaused(true); });
+
+// ------------------------------------------------------------------ look (drag / touch)
+let drag = null;
+$('arena').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; audio.unlock(); });
+addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (game.canLook) stage.look(dx * 0.0035 * settings.look, dy * 0.0035 * settings.look);
+});
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointercancel', () => { drag = null; });
+
+// ------------------------------------------------------------------ hand tracking
+const SIGN_LABEL = {
+  red: 'Fireball · open palm ✋', blue: 'Singularity · L', guard: 'Shield · fist ✊', slash: 'Sever · V ✌',
+  domain: 'Forbidden Seal · Diamond ◇', finisher: 'Crossed Seal',
+};
+async function startTracking() {
+  if (tracker?.running) return;
+  trackingWanted = true;
+  $('tracking').hidden = false;
+  $('tracking-state').textContent = 'STARTING';
+  $('btn-camera').textContent = 'Camera starting…';
+  try {
+    tracker = new HandTracker({
+      video: $('video'), canvas: $('landmarks'),
+      domainReady: () => (game.chapter?.kind === 'boss' && game.status === 'fight' && game.sealFull && !game.domainActive) || !$('dojo').hidden,
+      onFrame: onSign,
+      onError: (err) => { console.error(err); trackingFailed('Tracking stopped. Keys and taps still work.'); },
+    });
+    tracker.threshold = 0.95 - settings.sensitivity;
+    tracker.holdScale = settings.hold;
+    await tracker.start();
+    $('tracking-state').textContent = 'LIVE';
+    $('btn-camera').textContent = 'Camera on';
+    $('btn-camera').setAttribute('aria-pressed', 'true');
+    hud.toast('Hand tracking on', 'good');
+  } catch (err) {
+    console.error(err);
+    trackingFailed(err?.name === 'NotAllowedError' ? 'Camera permission was denied. Keys and taps still work.' : 'Could not start the camera. Keys and taps still work.');
+  }
+}
+function trackingFailed(msg) {
+  trackingWanted = false;
+  tracker = null;
+  $('tracking').hidden = true;
+  $('btn-camera').textContent = 'Camera off';
+  $('btn-camera').setAttribute('aria-pressed', 'false');
+  stage.setHint?.('');
+  hud.toast(msg, 'bad');
+}
+function stopTracking() {
+  trackingWanted = false;
+  tracker?.stop();
+  tracker = null;
+  $('tracking').hidden = true;
+  $('btn-camera').textContent = 'Camera off';
+  $('btn-camera').setAttribute('aria-pressed', 'false');
+  stage.setHint?.('');
+}
+function toggleCamera() { tracker?.running ? stopTracking() : startTracking(); }
+
+let camCharge = 0;
+let camHold = null;
+function onSign({ sign, fired, hand, charge, charging, chargeHand, hands, raw, perHand, progress, swipe, latency, note, diamond }) {
+  // recognition state: recognised / low confidence (hand seen, no sign) / no hands. Shows which hand made the sign.
+  const side = (h) => (h === 'left' ? 'L' : h === 'right' ? 'R' : '');
+  const per = (perHand || []).filter((h) => h.tech).map((h) => `${side(h.hand)} ${TECHNIQUES[h.tech].name}`).join(' · ');
+  $('detected').textContent = !hands ? 'Show your hands'
+    : charging ? `Fireball charging ${Math.round(charging * 100)}% · ${chargeHand} hand — thrust to launch`
+    : note === 'seal-locked' ? 'Diamond Seal — the Seal is not full yet'
+    : diamond === 'forming' ? 'Forming the Diamond Seal…'
+    : sign ? `${SIGN_LABEL[sign] || sign}${per && sign !== 'domain' ? ` (${per})` : ''}`
+    : raw ? 'Unclear — hold the pose' : 'Hand seen · no sign';
+  camCharge = charging || 0;
+  // every sign shows its charge-up while it is being held, until it fires
+  camHold = !fired && sign && sign !== 'red' && TECHNIQUES[sign] ? { key: sign, level: Math.max(0.15, progress || 0) } : null;
+  $('tracking').dataset.state = sign ? 'ok' : hands ? 'low' : 'none';
+  if (latency) $('tracking-state').textContent = `LIVE · ${latency} ms`;
+  if (swipe && !paused) act(swipe < 0 ? 'dodgeL' : 'dodgeR', 'sign');
+  $('sign-hold').value = progress || 0;
+  stage.setHint(hands && game.status !== 'idle' ? raw : '');
+  if (!$('dojo').hidden) {
+    document.querySelectorAll('.dojo-card').forEach((c) => c.classList.toggle('hit', c.dataset.sign === sign));
+    if (fired) $('dojo-cards').querySelector(`[data-sign="${fired}"]`)?.classList.add('done');
+  }
+  if (fired && !paused) { audio.play('recognised', fired); act(fired, 'sign', fired === 'red' ? { charge } : {}); }
+}
+
+// ------------------------------------------------------------------ buttons & panels
+function toggleSound() {
+  audio.setMuted(!audio.muted);
+  $('btn-sound').textContent = audio.muted ? 'Sound off' : 'Sound on';
+  $('btn-sound').setAttribute('aria-pressed', String(!audio.muted));
+}
+$('btn-sound').addEventListener('click', () => { audio.unlock(); toggleSound(); });
+$('btn-camera').addEventListener('click', () => { audio.unlock(); toggleCamera(); });
+$('btn-pause').addEventListener('click', () => setPaused(!paused));
+$('start-camera').addEventListener('click', () => begin({ camera: true }));
+$('start-keyboard').addEventListener('click', () => begin({}));
+$('start-demo').addEventListener('click', () => begin({ from: 'rival', demo: true }));
+$('restart').addEventListener('click', () => begin({ ...lastStart }));
+$('to-title').addEventListener('click', toTitle);
+$('pause-resume').addEventListener('click', () => setPaused(false));
+$('pause-settings').addEventListener('click', openSettings);
+$('pause-help').addEventListener('click', openHelp);
+$('pause-restart').addEventListener('click', () => begin({ ...lastStart }));
+$('pause-title-btn').addEventListener('click', toTitle);
+$('ai-toggle').addEventListener('click', () => { const open = $('ai').hidden; $('ai').hidden = !open; $('ai-toggle').setAttribute('aria-expanded', String(open)); });
+$('help-toggle').addEventListener('click', () => ($('help').hidden ? openHelp() : closeHelp()));
+$('open-help-intro').addEventListener('click', openHelp);
+$('help-close').addEventListener('click', closeHelp);
+$('open-dojo').addEventListener('click', openDojo);
+$('dojo-close').addEventListener('click', () => closeDojo());
+$('dojo-camera').addEventListener('click', () => { audio.unlock(); toggleCamera(); });
+$('btn-settings').addEventListener('click', openSettings);
+$('settings-close').addEventListener('click', closeSettings);
+$('settings-reset').addEventListener('click', () => { settings = { ...DEFAULTS, difficulty: settings.difficulty, v: 2 }; saveSettings(); hud.resetSeen(); applySettings(); [...document.querySelectorAll('#settings input, #settings select')].forEach(() => {}); syncValues(); hud.toast('Settings and tips reset'); });
+function syncValues() {
+  [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k];
+  });
+}
+function openSettings() { $('asset-status').textContent = assetStatusText(); syncValues(); $('settings').hidden = false; $('set-master').focus({ preventScroll: true }); }
+function closeSettings() { $('settings').hidden = true; }
+function openHelp() { $('help').hidden = false; $('help-close').focus({ preventScroll: true }); }
+function closeHelp() { $('help').hidden = true; }
+function openDojo() { $('dojo').hidden = false; $('dojo-close').focus({ preventScroll: true }); document.querySelectorAll('.dojo-card').forEach((c) => c.classList.remove('done', 'hit')); }
+function closeDojo(silent) {
+  if ($('dojo').hidden) return;
+  $('dojo').hidden = true;
+  if (!silent && game.status === 'idle' && tracker?.running) stopTracking();
+}
+$('sensitivity').addEventListener('input', () => { settings.sensitivity = Number($('sensitivity').value); saveSettings(); if (tracker) tracker.threshold = 0.95 - settings.sensitivity; });
+document.querySelectorAll('input[name=diff]').forEach((r) => r.addEventListener('change', () => { settings.difficulty = r.value; saveSettings(); applySettings(); }));
+$('chapter-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-from]');
+  if (!b) return;
+  const from = b.dataset.from;
+  begin(from === 'final+' ? { from: 'final', sealed: true } : { from });
+});
+addEventListener('pointerdown', () => audio.unlock(), { once: true });
+
+// ------------------------------------------------------------------ main loop
+let last = performance.now();
+let fpsFrames = 0, fpsT = 0, fpsSlow = 0, fpsHitch = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const real = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const modal = paused || !$('settings').hidden || !$('help').hidden;
+  const running = !modal && !['idle', 'won', 'defeat'].includes(game.status);
+  // Kagero's body crackles with small arcs while he fights
+  if (running && game.stage === 'rival' && game.status === 'fight' && Math.random() < real * 0.5) audio.play('arc');
+  // continuous look with arrow keys (left / right now dodge)
+  if (running && game.canLook) {
+    const k = real * 1.6 * settings.look;
+    if (keys.has('ArrowUp')) stage.look(0, k);
+    if (keys.has('ArrowDown')) stage.look(0, -k);
+  }
+  if (buffered) {
+    if (now > buffered.until || !running) buffered = null;
+    else if (game.cooldownLeft(buffered.action) <= 0 && !((game.introUntil || 0) > game.t)) { const b = buffered; buffered = null; act(b.action, b.source, b.opts); }
+  }
+  const sprint = running && keys.has('w');
+  game.sprinting = sprint && game.status === 'fight';
+  stage.sprinting = sprint;
+  if (running) game.step(real * stage.timeScale());
+  const chg = Math.max(camCharge, chargeLevel());
+  const live = game.status === 'fight' || game.status === 'execution';
+  if (chg) stage.setCharge(live ? chg : 0, 'red');
+  else stage.setCharge(live && camHold && tracker?.running ? camHold.level : 0, camHold?.key || 'red');
+  if (chg) hud.setCharge?.(chg); else hud.setCharge?.(0);
+  stage.update(modal ? 0.0001 : real, game);
+  audio.tick(modal ? 0 : real);
+  hud.update(stage, now);
+
+  // auto-quality: if the frame rate collapses, drop a graphics tier once
+  // only for sustained slowness (two windows in a row, no single hitch such as the camera model loading),
+  // only for this session (never saved), and never while the tab is hidden
+  fpsFrames++; fpsT += real;
+  if (real > 0.25 || document.hidden) fpsHitch = true;
+  if (fpsT > 3) {
+    const fps = fpsFrames / fpsT;
+    const slow = fps < 40 && !fpsHitch && !paused && running && game.status === 'fight';
+    fpsSlow = slow ? fpsSlow + 1 : 0;
+    if (fpsSlow >= 2 && stage.quality !== 'low') {
+      const q = stage.quality === 'high' ? 'medium' : 'low';
+      stage.setQuality(q); fpsSlow = 0; hud.toast(`Graphics eased to ${q} for smoothness (Settings to change)`);
+    }
+    fpsFrames = 0; fpsT = 0; fpsHitch = false;
+  }
+}
+requestAnimationFrame(frame);
+
+// ------------------------------------------------------------------ UI sound: every button, card and menu option ticks on hover and clicks on press
+{
+  const SEL = 'button, .ability, .diff-card, label:has(input[type=radio]), .sign-strip > div, summary, .boon-card, [role=button]';
+  let lastHover = null, lastHoverAt = 0;
+  document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest?.(SEL);
+    if (!el || el === lastHover || el.disabled || e.pointerType === 'touch') return;
+    lastHover = el;
+    const now = performance.now();
+    if (now - lastHoverAt < 45) return; // a fast sweep across a row should not machine-gun
+    lastHoverAt = now;
+    audio.play('ui', 'hover');
+  });
+  document.addEventListener('pointerout', (e) => { if (e.target.closest?.(SEL) === lastHover && !lastHover?.contains(e.relatedTarget)) lastHover = null; });
+  document.addEventListener('click', (e) => { const el = e.target.closest?.(SEL); if (el && !el.closest('.ability')) audio.play('ui', 'click'); }, true);
+}
+
+// small debugging / testing hook
+window.__domain = { game, stage, audio, settings, begin, act };
+if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };

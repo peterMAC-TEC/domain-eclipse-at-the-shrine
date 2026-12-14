@@ -1,0 +1,210 @@
+{
+ "version": 1,
+ "base": "assets/characters/",
+ "note": "Runtime character registry. status \"missing\" = not supplied; the procedural actor in src/render/actors.js is used and labelled TEMPORARY. Clip values are the exact AnimationClip names expected inside the GLB; keys are the logical names gameplay code uses. Sockets are exact bone/node names.",
+ "characters": {
+  "ren": {
+   "id": "CHR_001",
+   "name": "Ren (cinematic body)",
+   "file": "ren/model/CHR_001_ren.glb",
+   "status": "missing",
+   "targetHeight": 1.75,
+   "forward": "+Z",
+   "replaces": "pilgrim",
+   "clips": {
+    "idle": "Ren_Idle",
+    "walk": "Ren_Walk",
+    "run": "Ren_Run",
+    "turn": "Ren_Turn",
+    "dodgeL": "Ren_DodgeLeft",
+    "dodgeR": "Ren_DodgeRight",
+    "dodgeBack": "Ren_DodgeBack",
+    "land": "Ren_Land",
+    "hit": "Ren_Hit",
+    "stagger": "Ren_Stagger",
+    "victory": "Ren_Victory",
+    "death": "Ren_Death",
+    "sign_red": "Ren_Sign_Fireball",
+    "sign_blue": "Ren_Sign_Singularity",
+    "sign_guard": "Ren_Sign_Shield",
+    "sign_slash": "Ren_Sign_Sever",
+    "sign_domain": "Ren_Sign_DiamondSeal",
+    "domain": "Ren_ForbiddenSeal",
+    "wake": "Ren_Wake"
+   },
+   "sockets": {
+    "handR": "hand_R",
+    "handL": "hand_L",
+    "head": "head"
+   },
+   "budget": {
+    "triangles": 30000,
+    "textures": "2 x 2048 or 4 x 1024, KTX2/WebP"
+   }
+  },
+  "ren_fp": {
+   "id": "CHR_001_FP",
+   "name": "Ren first-person arms",
+   "file": "ren/model/CHR_001_ren_fp_arms.glb",
+   "status": "missing",
+   "forward": "-Z",
+   "replaces": "hands",
+   "offset": [
+    0,
+    -0.32,
+    -0.38
+   ],
+   "clips": {
+    "idle": "RenFP_Idle",
+    "red": "RenFP_Sign_Fireball",
+    "blue": "RenFP_Sign_Singularity",
+    "guard": "RenFP_Sign_Shield",
+    "slash": "RenFP_Sign_Sever",
+    "domain": "RenFP_Sign_DiamondSeal",
+    "finisher": "RenFP_Sign_CrossedSeal",
+    "combo": "RenFP_ComboTransition",
+    "dodgeL": "RenFP_DodgeLeft",
+    "dodgeR": "RenFP_DodgeRight",
+    "hit": "RenFP_Hit",
+    "charge": "RenFP_Fireball_Charge"
+   },
+   "sockets": {
+    "handR": "hand_R",
+    "handL": "hand_L"
+   },
+   "budget": {
+    "triangles": 12000,
+    "textures": "1 x 2048"
+   },
+   "note": "Gesture system v1.0: every single-hand sign must exist for BOTH hands (left-hand variants mirror the right: RenFP_*_L). Fireball has a looping charge pose then a forward thrust."
+  },
+  "kagero": {
+   "id": "CHR_002",
+   "name": "Kagero",
+   "file": "kagero/model/CHR_002_kagero.glb",
+   "status": "missing",
+   "targetHeight": 3.4,
+   "forward": "+Z",
+   "replaces": "rival",
+   "weapon": {
+    "file": "kagero/weapons/CHR_002_kagero_katana.glb",
+    "status": "missing",
+    "socket": "handR",
+    "fallback": "procedural blade (TEMPORARY)"
+   },
+   "clips": {
+    "idle": "Kagero_Idle",
+    "draw": "Kagero_SwordDraw",
+    "walk": "Kagero_Walk",
+    "dash": "Kagero_Dash",
+    "quickSlash": "Kagero_QuickSlash",
+    "heavySlash": "Kagero_HeavySlash",
+    "overhead": "Kagero_OverheadStrike",
+    "charge": "Kagero_LightningCharge",
+    "recovery": "Kagero_Recovery",
+    "counter": "Kagero_Counter",
+    "hit": "Kagero_Hit",
+    "stagger": "Kagero_Stagger",
+    "enrage": "Kagero_Enrage",
+    "execCaught": "Kagero_Exec_BladeCaught",
+    "execStruggle": "Kagero_Exec_Struggle",
+    "execKneel": "Kagero_Exec_Kneel",
+    "dissolve": "Kagero_Exec_Dissolve",
+    "death": "Kagero_Death"
+   },
+   "telegraph": {
+    "dash": "dash",
+    "splitter": "heavySlash",
+    "cleave": "overhead",
+    "stormfall": "charge",
+    "mirage": "counter",
+    "rapture": "quickSlash"
+   },
+   "sockets": {
+    "handR": "hand_R",
+    "spine": "spine_02"
+   },
+   "budget": {
+    "triangles": 35000,
+    "textures": "2 x 2048, KTX2/WebP"
+   }
+  },
+  "beast": {
+   "id": "CHR_003",
+   "name": "Fourfold Beast",
+   "file": "fourfold-beast/model/CHR_003_fourfold_beast.glb",
+   "status": "missing",
+   "priority": "full",
+   "targetHeight": 3.2,
+   "forward": "+Z",
+   "replaces": "beast",
+   "clips": {
+    "idle": "Beast_Idle",
+    "prowl": "Beast_Prowl",
+    "roar": "Beast_Roar",
+    "charge": "Beast_Charge",
+    "tailSweep": "Beast_TailSweep",
+    "fireBreath": "Beast_FireBreath",
+    "stagger": "Beast_Stagger",
+    "collapse": "Beast_Collapse",
+    "release": "Beast_SpiritRelease"
+   },
+   "sockets": {
+    "jaw": "jaw",
+    "tail1": "tail_1_end",
+    "tail2": "tail_2_end",
+    "tail3": "tail_3_end",
+    "tail4": "tail_4_end"
+   }
+  },
+  "warden": {
+   "id": "CHR_004",
+   "name": "Lantern Warden",
+   "file": "lantern-warden/model/CHR_004_lantern_warden.glb",
+   "status": "missing",
+   "priority": "full",
+   "targetHeight": 5.6,
+   "forward": "+Z",
+   "replaces": "warden",
+   "clips": {
+    "idle": "Warden_Idle",
+    "descend": "Warden_Descend",
+    "walk": "Warden_Walk",
+    "block": "Warden_ShieldBlock",
+    "glaive": "Warden_GlaiveSweep",
+    "spear": "Warden_SpiritSpear",
+    "stagger": "Warden_Stagger",
+    "kneel": "Warden_Kneel",
+    "collapse": "Warden_ArmourCollapse"
+   },
+   "sockets": {
+    "handR": "hand_R",
+    "handL": "hand_L"
+   }
+  },
+  "sorai": {
+   "id": "CHR_005",
+   "name": "Sorai, the Hollow Abbot",
+   "file": "sorai/model/CHR_005_sorai.glb",
+   "status": "missing",
+   "priority": "full",
+   "targetHeight": 5.8,
+   "forward": "+Z",
+   "replaces": "abbot",
+   "clips": {
+    "idle": "Sorai_IdleHover",
+    "gesture": "Sorai_Gesture",
+    "projectile": "Sorai_Projectile",
+    "teleport": "Sorai_Teleport",
+    "phase": "Sorai_PhaseTransition",
+    "gravity": "Sorai_GravityDistortion",
+    "stagger": "Sorai_Stagger",
+    "dissolve": "Sorai_Dissolution"
+   },
+   "sockets": {
+    "halo": "halo_root",
+    "chest": "void_core"
+   }
+  }
+ }
+}

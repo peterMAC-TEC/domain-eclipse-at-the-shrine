@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
+
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.55 }, uChroma: { value: 0.0015 },
+    uHit: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uDomain: { value: 0 },
+    uInk: { value: 0 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
+    uSpeed: { value: 0 }, uInvert: { value: 0 }, uSat: { value: 1.12 },
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: /* glsl */ `
+    varying vec2 vUv; uniform sampler2D tDiffuse;
+    uniform float uTime,uVignette,uChroma,uHit,uFlash,uDomain,uInk,uGrain,uDim,uSpeed,uInvert,uSat; uniform vec2 uRes; uniform vec3 uFlashColor;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    void main(){
+      vec2 c = vUv - .5; float r = length(c);
+      vec2 uv = vUv + c * sin(r*34. - uTime*7.) * .006 * uInk;
+      float ca = uChroma * (r*r*3. + .2) + uHit*.004;
+      vec3 col;
+      col.r = texture2D(tDiffuse, uv + c*ca).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv - c*ca).b;
+      float v = 1. - smoothstep(.2, .98, r*1.28);
+      col *= mix(1., v, uVignette);
+      col = mix(col, vec3(.9,.02,.04)*.8, uHit * smoothstep(.15,.95,r*1.4) * .75);
+      col *= 1. - uDim*.65;
+      col = mix(col, col*vec3(.78,.55,1.3) + vec3(.02,0.,.06), uDomain*.55);
+      col += uFlashColor * uFlash;
+      // cel-ish grade: saturation lift + gentle contrast curve
+      float lum = dot(col, vec3(.299,.587,.114));
+      col = mix(vec3(lum), col, uSat);
+      col = col * (1.0 + .08 * (1. - lum));
+      // radial speed lines when an attack is about to land
+      float ang = atan(c.y, c.x);
+      float sl = step(.9, hash(vec2(floor(ang*40.), floor(uTime*9.))));
+      col += vec3(1.,.92,.85) * sl * smoothstep(.3,.7,r) * uSpeed * .28;
+      // impact frame: a hard contrast pop. (It used to be a black/white ink inversion, which flipped the enemy into a
+      // solid black shape for several frames and read as the enemy vanishing on hit.) Colours and silhouettes stay readable.
+      vec3 pop = clamp((col - .5) * 1.45 + .5, 0., 1.6) * 1.08;
+      col = mix(col, pop, uInvert * .85);
+      col += (hash(vUv*uRes + fract(uTime)) - .5) * uGrain;
+      gl_FragColor = vec4(col, 1.);
+    }`,
+};
+
+export class Post {
+  constructor(renderer, scene, camera) {
+    this.renderer = renderer;
+    const size = renderer.getSize(new THREE.Vector2());
+    // No MSAA by default: 4x multisampled half-float targets were the biggest GPU cost.
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 0 });
+    this.composer = new EffectComposer(renderer, rt);
+    this.composer.addPass(new RenderPass(scene, camera));
+    // Sanitise before bloom: a single NaN / Inf pixel (an over-bright additive stack overflowing the half-float target,
+    // or a degenerate shader value) gets smeared by the bloom blur into a hard black disc over the action. Zero it,
+    // and clamp extreme HDR so no firefly can blow out the frame.
+    this.composer.addPass(new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = clamp(c, 0.0, 48.0); }',
+    }));
+    this.bloom = new UnrealBloomPass(size.clone().multiplyScalar(0.5), 0.55, 0.62, 0.9) /* higher threshold + tighter radius: bodies stay crisp, only lights and FX glow */;
+    this.composer.addPass(this.bloom);
+    this.grade = new ShaderPass(GradeShader);
+    this.composer.addPass(this.grade);
+    this.composer.addPass(new OutputPass());
+    // cheap edge smoothing now that the heavy multisampling is gone (stops shimmer on thin parts)
+    this.fxaa = new ShaderPass(FXAAShader);
+    this.composer.addPass(this.fxaa);
+    this.u = this.grade.uniforms;
+    this.enabled = true;
+  }
+  setSamples(n) {
+    [this.composer.renderTarget1, this.composer.renderTarget2].forEach((t) => { t.samples = n; t.dispose(); });
+  }
+  setSize(w, h, pr) {
+    this.composer.setPixelRatio(pr);
+    this.composer.setSize(w, h);
+    this.u.uRes.value.set(w * pr, h * pr);
+    this.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
+    // FXAA softens texture detail; once we render at 1.5x+ density the extra pixels already anti-alias
+    this.fxaa.enabled = pr < 1.5;
+  }
+  render() { this.composer.render(); }
+}

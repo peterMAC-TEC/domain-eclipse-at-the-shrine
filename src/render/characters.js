@@ -1,0 +1,157 @@
+// GLB character pipeline: registry, loading with fallbacks, clip mapping, weapon sockets.
+//
+// public/assets/characters/character-manifest.json lists every character with its exact GLB path, expected
+// AnimationClip names (logical name -> clip name), bone sockets, scale and forward axis. When a GLB is not
+// supplied (status "missing") or fails to load, the procedural actor stays in place — labelled TEMPORARY —
+// and a development warning names the exact file that is still needed.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
+
+export async function loadCharacterManifest() {
+  try {
+    const r = await fetch(`${BASE}/assets/characters/character-manifest.json`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('[characters] character-manifest.json could not be loaded — all characters are TEMPORARY procedural models.', e);
+    return null;
+  }
+}
+
+/** An animated, normalised GLB character. */
+export class CharacterRig {
+  constructor(gltf, def, key) {
+    this.key = key;
+    this.def = def;
+    this.scene = gltf.scene;
+    this.root = new THREE.Group();
+    this.root.name = `${def.id}_root`;
+    this.root.add(this.scene);
+    this.normalise();
+    this.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    this.mixer = new THREE.AnimationMixer(this.scene);
+    this.clips = new Map(gltf.animations.map((c) => [c.name, c]));
+    this.actions = new Map();
+    this.current = null;
+    this.missingClips = Object.entries(def.clips || {}).filter(([, name]) => !this.clips.has(name)).map(([k, name]) => `${k} -> ${name}`);
+    if (this.missingClips.length) console.warn(`[characters] ${def.file}: ${this.missingClips.length} expected clips missing (${this.missingClips.join(', ')}). Those moves keep the procedural pose.`);
+  }
+
+  /** Scale to targetHeight, stand on y=0, face +Z (the camera). */
+  normalise() {
+    const d = this.def;
+    if (d.forward === '-Z' && d.replaces !== 'hands') this.scene.rotation.y = Math.PI;
+    if (d.forward === '+X') this.scene.rotation.y = -Math.PI / 2;
+    if (d.forward === '-X') this.scene.rotation.y = Math.PI / 2;
+    if (!d.targetHeight) return;
+    this.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.scene);
+    const h = Math.max(1e-3, box.max.y - box.min.y);
+    const k = d.targetHeight / h;
+    this.scene.scale.multiplyScalar(k);
+    this.scene.position.y -= box.min.y * k;
+  }
+
+  has(name) { return this.clips.has(this.def.clips?.[name]); }
+
+  /** Play a logical clip ('idle', 'dash', ...). once=true holds the last frame (clampWhenFinished). */
+  play(name, { fade = 0.18, once = false, speed = 1 } = {}) {
+    const clipName = this.def.clips?.[name];
+    const clip = clipName && this.clips.get(clipName);
+    if (!clip) return false;
+    if (this.current?.name === name) return true;
+    let action = this.actions.get(name);
+    if (!action) { action = this.mixer.clipAction(clip); this.actions.set(name, action); }
+    action.reset();
+    action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    action.clampWhenFinished = once;
+    action.timeScale = speed;
+    action.enabled = true;
+    if (this.current) action.crossFadeFrom(this.current.action, fade, true);
+    action.play();
+    this.current = { name, action };
+    return true;
+  }
+
+  /** A bone or node by socket name (see manifest `sockets`). */
+  socket(name) {
+    const node = this.def.sockets?.[name] || name;
+    return this.scene.getObjectByName(node) || null;
+  }
+
+  /** Attach an object to a socket; returns false (and leaves it where it was) if the bone is missing. */
+  attach(obj, socketName) {
+    const s = this.socket(socketName);
+    if (!s) { console.warn(`[characters] ${this.def.file}: socket "${socketName}" (${this.def.sockets?.[socketName]}) not found.`); return false; }
+    s.add(obj);
+    return true;
+  }
+
+  /** Translucent copy for afterimages (shares the skeleton pose at creation; animates on its own mixer). */
+  ghost(material) {
+    const g = cloneSkinned(this.scene);
+    g.traverse((o) => { if (o.isMesh) { o.material = material; o.castShadow = false; } });
+    const mixer = new THREE.AnimationMixer(g);
+    return { object: g, mixer };
+  }
+
+  update(dt) { this.mixer.update(dt); }
+}
+
+const loader = new GLTFLoader();
+
+/** Load one character. Returns a CharacterRig, or null (with a warning) so callers keep the TEMPORARY fallback. */
+export async function loadCharacter(manifest, key, { url = null } = {}) {
+  const def = manifest?.characters?.[key];
+  if (!def) return null;
+  const href = url || `${BASE}/${manifest.base}${def.file}`;
+  try {
+    if (!href.startsWith('blob:') && !href.startsWith('data:')) {
+      // a dev server or SPA host answers a missing file with index.html: report that as "not found", clearly
+      const head = await fetch(href, { method: 'HEAD' });
+      if (!head.ok || (head.headers.get('content-type') || '').includes('text/html')) throw new Error('file not found');
+    }
+    const gltf = await loader.loadAsync(href);
+    return new CharacterRig(gltf, def, key);
+  } catch (e) {
+    console.warn(`[characters] could not load ${href} for ${def.id} (${e?.message || e}). Keeping the TEMPORARY procedural model.`);
+    return null;
+  }
+}
+
+/** Load a separate weapon GLB (e.g. Kagero's katana). */
+export async function loadProp(manifest, file, { url = null } = {}) {
+  try {
+    const gltf = await loader.loadAsync(url || `${BASE}/${manifest.base}${file}`);
+    return gltf.scene;
+  } catch (e) {
+    console.warn(`[characters] could not load prop ${file} (${e?.message || e}).`);
+    return null;
+  }
+}
+
+/**
+ * Load every supplied character and hand each rig to the stage. Missing ones are reported once, by exact path.
+ * Returns a status summary for the settings screen.
+ */
+export async function loadAllCharacters(stage, { probe = false } = {}) {
+  const manifest = await loadCharacterManifest();
+  if (!manifest) return { manifest: null, loaded: [], missing: [] };
+  const loaded = [], missing = [];
+  for (const [key, def] of Object.entries(manifest.characters)) {
+    if (def.status === 'missing' && !probe) { missing.push(def); continue; }
+    const rig = await loadCharacter(manifest, key);
+    if (!rig) { missing.push(def); continue; }
+    let weapon = null;
+    if (def.weapon && (def.weapon.status !== 'missing' || probe)) weapon = await loadProp(manifest, def.weapon.file);
+    stage.attachCharacter?.(def.replaces, rig, { weapon });
+    loaded.push(def);
+  }
+  if (missing.length) {
+    console.warn(`[characters] ${missing.length} character models not supplied; TEMPORARY procedural models are in use:\n${missing.map((d) => `  ${d.id} ${d.name}: public/${manifest.base}${d.file}`).join('\n')}\nSee ASSET_MANIFEST.md`);
+  }
+  return { manifest, loaded, missing };
+}

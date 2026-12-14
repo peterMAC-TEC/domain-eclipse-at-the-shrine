@@ -1,0 +1,557 @@
+import * as THREE from 'three';
+import { additive, glowSprite, glowTexture, clamp, smooth, lerp, rand } from './util.js';
+
+const COLORS = { red: 0xff6a1a, blue: 0x5aa8ff, slash: 0xffb8ff, guard: 0x6fe8ff, domain: 0xb06aff, finisher: 0xffffff };
+
+class Particles {
+  constructor(N = 1800) {
+    this.N = N;
+    this.pos = new Float32Array(N * 3);
+    this.col = new Float32Array(N * 3);
+    this.size = new Float32Array(N);
+    this.alpha = new Float32Array(N);
+    this.vel = new Float32Array(N * 3);
+    this.life = new Float32Array(N);
+    this.max = new Float32Array(N).fill(1);
+    this.grav = new Float32Array(N);
+    this.size0 = new Float32Array(N);
+    this.head = 0;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aColor', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    this.geo = g;
+    this.points = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: /* glsl */ `
+        attribute vec3 aColor; attribute float aSize; attribute float aAlpha; varying vec3 vC; varying float vA;
+        void main(){ vC=aColor; vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=aSize*(300./max(.5,-mv.z)); }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vC; varying float vA;
+        void main(){ float d=length(gl_PointCoord-.5); float a=1.-smoothstep(.05,.5,d); gl_FragColor=vec4(vC*2.2, a*vA); }`,
+    }));
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 5;
+    for (let i = 0; i < N; i++) this.life[i] = 0;
+  }
+
+  emit(x, y, z, vx, vy, vz, life, size, color, grav = 0) {
+    const i = this.head;
+    this.head = (this.head + 1) % this.N;
+    const c = color instanceof THREE.Color ? color : new THREE.Color(color);
+    this.pos.set([x, y, z], i * 3);
+    this.vel.set([vx, vy, vz], i * 3);
+    this.col.set([c.r, c.g, c.b], i * 3);
+    this.life[i] = life;
+    this.max[i] = life;
+    this.size0[i] = size;
+    this.grav[i] = grav;
+  }
+
+  update(dt) {
+    for (let i = 0; i < this.N; i++) {
+      if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
+      this.life[i] -= dt;
+      const k = clamp(this.life[i] / this.max[i]);
+      this.vel[i * 3 + 1] -= this.grav[i] * dt;
+      const drag = 1 - dt * 1.2;
+      this.vel[i * 3] *= drag; this.vel[i * 3 + 2] *= drag;
+      this.pos[i * 3] += this.vel[i * 3] * dt;
+      this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt;
+      this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
+      // falling particles bounce off the ground and skid (restitution .38, friction .65)
+      if (this.grav[i] > 0 && this.floor) {
+        const fy = this.floor(this.pos[i * 3], this.pos[i * 3 + 2]) + 0.02;
+        if (this.pos[i * 3 + 1] < fy && this.vel[i * 3 + 1] < 0) {
+          this.pos[i * 3 + 1] = fy;
+          this.vel[i * 3 + 1] *= -0.38;
+          this.vel[i * 3] *= 0.65; this.vel[i * 3 + 2] *= 0.65;
+        }
+      }
+      this.alpha[i] = Math.min(1, k * 2.2);
+      this.size[i] = this.size0[i] * (0.4 + 0.6 * k);
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.attributes.aAlpha.needsUpdate = true;
+    this.geo.attributes.aSize.needsUpdate = true;
+    this.geo.attributes.aColor.needsUpdate = true;
+  }
+}
+
+const HEX_FRAG = /* glsl */ `
+  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  uniform float uA; uniform float uT; uniform vec3 uC;
+  float hexd(vec2 p){ p=abs(p); return max(dot(p,normalize(vec2(1.,1.73))), p.x); }
+  void main(){
+    float fres = pow(1.-abs(dot(normalize(vN), normalize(vV))), 2.2);
+    vec2 p = vUv*vec2(14.,9.);
+    vec2 r = vec2(1.,1.73), h = r*.5;
+    vec2 a = mod(p, r)-h, b = mod(p-h, r)-h;
+    vec2 gv = dot(a,a)<dot(b,b)? a : b;
+    float edge = smoothstep(.43,.5,hexd(gv));
+    float scan = .5+.5*sin(vUv.y*20.-uT*8.);
+    float col = fres*.9 + edge*.55 + scan*.08;
+    gl_FragColor = vec4(uC*(.7+col*1.8), (fres*.55+edge*.5+.08)*uA);
+  }`;
+
+export class FX {
+  constructor(scene, camera) {
+    this.scene = scene;
+    this.camera = camera;
+    this.items = [];
+    this.time = 0;
+    this.parts = new Particles();
+    scene.add(this.parts.points);
+    this.ringGeo = new THREE.RingGeometry(0.86, 1, 64);
+    this.orbGeo = new THREE.SphereGeometry(1, 16, 12);
+    this.crescentGeo = new THREE.RingGeometry(0.82, 1, 48, 1, 0.25, 2.3);
+    this.torusGeo = new THREE.TorusGeometry(1, 0.035, 8, 64);
+    this.v1 = new THREE.Vector3();
+    this.v2 = new THREE.Vector3();
+
+    // guard dome
+    this.guardMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(0.35, 0.9, 1) } },
+      vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: HEX_FRAG,
+    });
+    this.guard = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), this.guardMat);
+    this.guard.rotation.x = -Math.PI / 2; // pole points away from the camera, rim opens toward it
+    this.guard.position.set(0, -0.1, -0.9);
+    this.guard.scale.set(1.6, 1.3, 1.3);
+    this.guard.visible = false;
+    camera.add(this.guard);
+    this.guardT = 99;
+    this.guardDur = 1.45;
+
+    // domain shell
+    this.domainMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false,
+      uniforms: { uProg: { value: 0 }, uA: { value: 0 }, uT: { value: 0 }, uDir: { value: new THREE.Vector3(0, 0, -1) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: /* glsl */ `
+        varying vec3 vP; uniform float uProg, uA, uT; uniform vec3 uDir;
+        void main(){
+          vec3 d = normalize(vP);
+          float a = acos(clamp(dot(d, uDir), -1., 1.));
+          float front = uProg * 3.6;
+          float inside = 1. - smoothstep(front - .06, front, a);
+          float edge = exp(-abs(a - front) * 16.) * step(uProg, .999);
+          float sw = .5 + .5 * sin(a * 38. - uT * 4. + atan(d.x, d.z) * 5.);
+          vec3 col = mix(vec3(.25,.05,.5), vec3(.8,.4,1.), pow(sw, 4.));
+          float al = inside * (.12 + .3 * pow(sw, 5.)) + edge * .85;
+          gl_FragColor = vec4(col * (1. + edge * 3.), al * uA);
+        }`,
+    });
+    this.domainShell = new THREE.Mesh(new THREE.SphereGeometry(95, 48, 32), this.domainMat);
+    this.domainShell.visible = false;
+    this.domainShell.renderOrder = 3;
+    this.domainShell.frustumCulled = false;
+    scene.add(this.domainShell);
+    this.domain = { on: false, t: 0, dir: new THREE.Vector3(0, 0, -1), collapse: 0 };
+  }
+
+  // ------------------------------------------------------------- helpers
+  add(dur, update, end) {
+    const it = { t: 0, dur, update, end };
+    this.items.push(it);
+    return it;
+  }
+
+  burst(pos, color, n = 40, speed = 5, life = 0.7, size = 0.18, grav = 3) {
+    const c = new THREE.Color(color);
+    for (let i = 0; i < n; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(rand(-1, 1));
+      const s = speed * (0.3 + Math.random() * 0.9);
+      this.parts.emit(pos.x, pos.y, pos.z, Math.sin(ph) * Math.cos(th) * s, Math.sin(ph) * Math.sin(th) * s, Math.cos(ph) * s,
+        life * rand(0.6, 1.1), size * rand(0.6, 1.4), c, grav);
+    }
+  }
+
+  flash(pos, color, scale = 4, dur = 0.35, k = 1) {
+    // kept smaller and dimmer than before: big white blooms used to swallow the boss on every hit
+    scale *= 0.55; k *= 0.6;
+    const s = glowSprite(color, scale, 1);
+    s.position.copy(pos);
+    this.scene.add(s);
+    this.add(dur, (p) => { s.scale.setScalar(scale * (0.5 + p * 1.6)); s.material.opacity = (1 - p) * (1 - p) * k; }, () => { s.removeFromParent(); s.material.dispose(); });
+  }
+
+  ring(pos, color, size = 6, dur = 0.6, { vertical = false, faceCamera = false, k = 1.6 } = {}) {
+    const m = new THREE.Mesh(this.ringGeo, additive(color, k, { opacity: 1 }));
+    m.position.copy(pos);
+    if (faceCamera) m.quaternion.copy(this.camera.quaternion);
+    else if (!vertical) m.rotation.x = -Math.PI / 2;
+    this.scene.add(m);
+    this.add(dur, (p) => { m.scale.setScalar(0.2 + size * (1 - (1 - p) ** 2.4)); m.material.opacity = (1 - p) ** 1.5; }, () => { m.removeFromParent(); m.material.dispose(); });
+  }
+
+  // ------------------------------------------------------------- spells
+  /** returns the contact delay (seconds) so the caller can sync damage feedback */
+  spell(key, from, to, charge = 0) {
+    const color = COLORS[key];
+    if (key === 'red') return this.red(from, to, color, charge);
+    if (key === 'blue') return this.blue(to, color);
+    if (key === 'slash') return this.slash(to, color);
+    if (key === 'guard') { this.guardUp(); return 0; }
+    return 0;
+  }
+
+  /**
+   * Charge-up in Ren's hand while a sign is held (every technique, in its own colour and motion).
+   * level 0..1, call every frame (0 hides it). quat: camera orientation so the seal rings face the player.
+   *   red    fire gathering in the palm, embers rising
+   *   blue   a dark core, blue motes spiralling inward (gravity)
+   *   guard  a cyan ward ring widening around the fist
+   *   slash  a thin pink edge forming along the fingers, sparks flicking off
+   *   domain a violet ritual seal between both hands, growing and turning
+   */
+  chargeOrb(pos, level, dt, key = 'red', quat = null) {
+    if (!this.charge) {
+      const core = new THREE.Mesh(this.orbGeo, additive(0xffffff, 3, { opacity: 1 }));
+      const halo = glowSprite(0xffffff, 1, 0.9);
+      const ring = new THREE.Mesh(this.ringGeo, additive(0xffffff, 2.2, { opacity: 1, side: THREE.DoubleSide }));
+      const ring2 = new THREE.Mesh(this.ringGeo, additive(0xffffff, 1.6, { opacity: 1, side: THREE.DoubleSide }));
+      this.charge = { core, halo, ring, ring2, spin: 0, key: '' };
+      this.scene.add(core, halo, ring, ring2);
+    }
+    const c = this.charge;
+    const { core, halo, ring, ring2 } = c;
+    const show = level > 0;
+    core.visible = halo.visible = show;
+    ring.visible = ring2.visible = show && (key === 'guard' || key === 'domain' || key === 'blue');
+    if (!show) { c.key = ''; return; }
+    const LOOK = {
+      red: { core: 0xffb050, glow: 0xff6a1a, part: 0xff7a2a, hot: 0xffe0a0 },
+      blue: { core: 0x0a0a20, glow: 0x3a7aff, part: 0x7ab0ff, hot: 0xd0e4ff },
+      guard: { core: 0xa0fff0, glow: 0x30c8d8, part: 0x6fe8ff, hot: 0xe0fffa },
+      slash: { core: 0xffd0f0, glow: 0xff70c0, part: 0xffb8ff, hot: 0xffffff },
+      domain: { core: 0xe0b0ff, glow: 0x9040ff, part: 0xb070ff, hot: 0xffe8ff },
+    }[key] || { core: 0xffffff, glow: 0xffffff, part: 0xffffff, hot: 0xffffff };
+    if (c.key !== key) {
+      c.key = key;
+      core.material.color.setHex(LOOK.core); halo.material.color.setHex(LOOK.glow);
+      ring.material.color.setHex(LOOK.glow); ring2.material.color.setHex(LOOK.part);
+      core.material.blending = key === 'blue' ? THREE.NormalBlending : THREE.AdditiveBlending;
+      core.material.needsUpdate = true;
+    }
+    const now = performance.now();
+    const flick = 1 + Math.sin(now * 0.03) * 0.08;
+    c.spin += dt * (1.5 + level * 6) * (key === 'blue' ? -1 : 1);
+    const big = key === 'domain' ? 2.6 : 1;
+    for (const o of [core, halo, ring, ring2]) o.position.copy(pos);
+    if (quat) { ring.quaternion.copy(quat); ring2.quaternion.copy(quat); }
+    ring.rotateZ(c.spin); ring2.rotateZ(-c.spin * 1.4);
+    core.scale.setScalar((key === 'slash' ? 0.015 : 0.03 + 0.06 * level) * flick * (key === 'domain' ? 1.4 : 1));
+    if (key === 'slash') core.scale.set(0.012, 0.05 + 0.12 * level, 0.012);
+    halo.scale.setScalar((0.35 + 0.9 * level) * flick * big * (key === 'slash' ? 0.6 : 1));
+    const rs = key === 'guard' ? 0.06 + 0.16 * level : key === 'domain' ? 0.05 + 0.24 * level : 0.05 + 0.08 * level;
+    ring.scale.setScalar(rs); ring2.scale.setScalar(rs * 0.72);
+    ring.material.opacity = 0.35 + 0.65 * level; ring2.material.opacity = 0.25 + 0.5 * level;
+    const col = level > 0.95 ? LOOK.hot : LOOK.part;
+    const n = Math.random() < 0.4 + level ? (key === 'domain' ? 3 : 1) : 0;
+    for (let i = 0; i < n; i++) {
+      if (key === 'red') this.parts.emit(pos.x + rand(-0.03, 0.03), pos.y, pos.z + rand(-0.03, 0.03), rand(-0.15, 0.15), rand(0.3, 0.9), rand(-0.15, 0.15), 0.35, 0.05 + 0.05 * level, col, 0);
+      else if (key === 'slash') this.parts.emit(pos.x + rand(-0.02, 0.02), pos.y + rand(-0.04, 0.1), pos.z, rand(-0.8, 0.8), rand(-0.2, 0.6), rand(-0.3, 0.3), 0.18, 0.03 + 0.03 * level, col, 0);
+      else {
+        // motes start on a circle and fly inward (blue, domain) or outward (guard)
+        const r = (key === 'domain' ? 0.35 : 0.16) * (1.2 - level * 0.4);
+        const ang = Math.random() * Math.PI * 2;
+        const off = new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r, 0);
+        if (quat) off.applyQuaternion(quat);
+        const sgn = key === 'guard' ? 0.6 : -2.2;
+        const start = key === 'guard' ? off.clone().multiplyScalar(0.4) : off;
+        this.parts.emit(pos.x + start.x, pos.y + start.y, pos.z + start.z, off.x * sgn, off.y * sgn, off.z * sgn, 0.35, 0.04 + 0.04 * level, col, 0);
+      }
+    }
+  }
+
+  /** Hot sparks thrown from an impact: they arc, fall under gravity and bounce on the ground. */
+  sparks(at, color, n = 18) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = rand(2, 6.5);
+      this.parts.emit(at.x, at.y, at.z, Math.cos(a) * s, rand(1.5, 6), Math.sin(a) * s * 0.6 + rand(0, 2), rand(0.7, 1.4), rand(0.04, 0.09), i % 4 ? color : 0xffffff, 14);
+    }
+  }
+
+  /**
+   * Graphic impact: knife-thin geometric shards fan out in the screen plane, plus a diamond frame that snaps
+   * open and a hard white core. Clean, readable, angular: the hit reads as a shape, not a cloud.
+   */
+  shards(at, color, n = 7, big = false) {
+    if (!this.shardGeo) {
+      const g = new THREE.BufferGeometry();
+      // long thin diamond pointing +X
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.5, 0.07, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0.5, -0.07, 0], 3));
+      g.userData.shared = true;
+      this.shardGeo = g;
+      this.diamondGeo = new THREE.RingGeometry(0.86, 1, 4, 1); this.diamondGeo.userData.shared = true;
+    }
+    const sc = this.fit(at, big ? 2.4 : 1.6, big ? 0.5 : 0.34);
+    const group = new THREE.Group();
+    group.position.copy(at);
+    group.quaternion.copy(this.camera.quaternion);
+    this.scene.add(group);
+    const mats = [];
+    const base = Math.random() * Math.PI * 2;
+    const items = [];
+    for (let i = 0; i < n; i++) {
+      const m = additive(i % 3 === 0 ? 0xffffff : color, i % 3 === 0 ? 2.2 : 2.6, { opacity: 1 });
+      mats.push(m);
+      const s = new THREE.Mesh(this.shardGeo, m);
+      const a = base + (i / n) * Math.PI * 2 + rand(-0.25, 0.25);
+      s.rotation.z = a;
+      group.add(s);
+      items.push({ s, a, len: rand(0.7, 1.25) * sc * (big ? 1.4 : 1), off: rand(0.05, 0.2) * sc });
+    }
+    const dm = additive(color, 2.4, { opacity: 1 }); mats.push(dm);
+    const d = new THREE.Mesh(this.diamondGeo, dm); d.rotation.z = Math.PI / 4 + (big ? 0 : rand(-0.2, 0.2)); group.add(d);
+    const cm = additive(0xffffff, 2.8, { opacity: 1 }); mats.push(cm);
+    const c = new THREE.Mesh(this.diamondGeo, cm); c.rotation.z = Math.PI / 4; group.add(c);
+    this.add(big ? 0.42 : 0.3, (p) => {
+      const e = 1 - (1 - p) ** 3;
+      for (const it of items) {
+        const r = it.off + e * it.len * 0.9;
+        it.s.position.set(Math.cos(it.a) * r, Math.sin(it.a) * r, 0);
+        it.s.scale.set(it.len * (1 - p) * 0.9 + 0.05, (1 - p) * sc * 1.6 + 0.05, 1);
+      }
+      d.scale.setScalar(sc * (0.25 + e * 0.75));
+      dm.opacity = (1 - p) ** 1.5;
+      c.scale.setScalar(sc * 0.22 * (1 - p) + 0.01);
+      cm.opacity = p < 0.15 ? 1 : (1 - p) ** 2;
+      for (const m of mats) if (m !== dm && m !== cm) m.opacity = (1 - p) ** 1.2;
+    }, () => { group.removeFromParent(); mats.forEach((m) => m.dispose()); });
+  }
+
+  /** The moment a sign fires: a quick flare in the hand, so taps and keys get the same wind-up beat. */
+  handFlare(pos, key) {
+    const color = { red: 0xff7a2a, blue: 0x5aa8ff, guard: 0x6fe8ff, slash: 0xffb8ff, domain: 0xb06aff }[key];
+    if (!color) return;
+    this.flash(pos, color, key === 'domain' ? 3 : 1.2, 0.25);
+    this.burst(pos, color, key === 'domain' ? 40 : 18, key === 'domain' ? 2.5 : 1.4, 0.35, 0.06, 0);
+  }
+
+  red(from, to, color, charge = 0) {
+    const big = 1 + charge * 1.1;
+    const orb = new THREE.Mesh(this.orbGeo, additive(color, 3.2, { opacity: 1 }));
+    const halo = glowSprite(color, 2.4, 0.9);
+    this.scene.add(orb, halo);
+    const start = from.clone();
+    const end = to.clone();
+    const flight = 0.26;
+    const delay = 0.12;
+    // the fireball shrinks as it nears the target so it never swallows the enemy on arrival
+    const fEnd = this.fit(end, 1.8 * big, 0.45);
+    this.add(delay + flight + 0.05, (p, dt, it) => {
+      const k = clamp((it.t - delay) / flight);
+      const e = k * k * (2 - k);
+      const sc = lerp(1, fEnd, e);
+      orb.visible = halo.visible = it.t >= delay && k < 1;
+      orb.position.lerpVectors(start, end, e);
+      halo.position.copy(orb.position);
+      orb.scale.setScalar((0.12 + 0.2 * e) * big * sc);
+      halo.scale.setScalar((1.3 + e * 1.6) * big * sc);
+      halo.material.opacity = 0.9 - e * 0.35;
+      // fire trail: embers rise as the ball flies
+      if (orb.visible) for (let i = 0; i < 3 + charge * 4; i++) this.parts.emit(orb.position.x + rand(-0.05, 0.05) * big, orb.position.y + rand(-0.05, 0.05) * big, orb.position.z, rand(-0.5, 0.5), rand(0.2, 1.2), rand(-0.5, 0.5), 0.45, 0.13 * big, i % 2 ? color : 0xffc060, 0);
+      if (!it.hit && k >= 1) {
+        it.hit = true;
+        const f = this.fit(end, 4.5 * big, 0.75);
+        this.burst(end, 0xff7a3a, 70 + charge * 60, 8 * big * f, 0.8, 0.22);
+        this.burst(end, 0xffe0a0, 24, 4 * f, 0.5, 0.15, 0);
+        this.flash(end, 0xff5a2a, 6 * f, 0.45);
+        this.ring(end, 0xff6a3a, 4.5 * big * f, 0.5, { faceCamera: true });
+      }
+    }, () => { orb.removeFromParent(); halo.removeFromParent(); orb.material.dispose(); halo.material.dispose(); });
+    return delay + flight;
+  }
+
+  /** World size that keeps an effect at `to` within `frac` of the screen's half-height (close enemies get smaller FX). */
+  fit(to, worldRadius, frac = 0.6) {
+    const d = to.distanceTo(this.camera.position);
+    const hh = d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    return Math.min(1, (hh * frac) / worldRadius);
+  }
+
+  blue(to, color) {
+    // Singularity: a dark gravity well that drags light inward. It must never hide the enemy:
+    // a black core, thin violet rings, and everything scaled to the camera distance.
+    const f = this.fit(to, 3.1, 0.62);
+    const grp = new THREE.Group();
+    grp.position.copy(to);
+    grp.quaternion.copy(this.camera.quaternion);
+    grp.scale.setScalar(f);
+    this.scene.add(grp);
+    const rings = [0, 1, 2].map((i) => {
+      const r = new THREE.Mesh(this.torusGeo, additive(i === 1 ? 0xc6a8ff : color, 1.5, { opacity: 0.7 }));
+      r.rotation.set(i * 1.05, i * 0.7, 0);
+      grp.add(r);
+      return r;
+    });
+    // a soft dark lens (not a solid disc): darkest at the centre, fading to nothing at the rim
+    const hole = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture([[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,.6)'], [1, 'rgba(255,255,255,0)']], 'lens'), color: 0x000000, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.NormalBlending }));
+    grp.add(hole);
+    const halo = glowSprite(0x7a5cff, 1, 0.35);
+    grp.add(halo);
+    this.add(1.0, (p, dt, it) => {
+      const pull = smooth(0, 0.55, p);
+      const out = 1 - smooth(0.72, 1, p);
+      rings.forEach((r, i) => {
+        r.scale.setScalar(lerp(3.1 - i * 0.35, 0.3, pull));
+        r.rotation.z += dt * (6 + i * 3);
+        r.rotation.x += dt * 2;
+        r.material.opacity = 0.7 * out;
+      });
+      const hs = 0.15 + Math.sin(Math.min(1, p * 1.6) * Math.PI) * 0.85;
+      hole.scale.setScalar(hs * 1.1);
+      hole.material.opacity = 0.55 * out;
+      halo.scale.setScalar(0.6 + hs * 1.6);
+      halo.material.opacity = 0.35 * out;
+      for (let i = 0; i < 3; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = ((1 - pull) * 3.2 + 0.4) * f;
+        this.parts.emit(to.x + Math.cos(a) * r, to.y + Math.sin(a) * r, to.z, -Math.cos(a) * 4 * f, -Math.sin(a) * 4 * f, 0, 0.3, 0.11, i ? color : 0xe8dcff, 0);
+      }
+      if (!it.hit && p > 0.6) {
+        it.hit = true;
+        this.burst(to, 0x9fb8ff, 55, 7 * f, 0.8, 0.14, 1);
+        this.flash(to, 0x6a7cff, 4 * f, 0.4);
+        this.ring(to, 0x9a86ff, 4.2 * f, 0.55, { faceCamera: true, k: 1.2 });
+      }
+    }, () => { grp.removeFromParent(); rings.forEach((r) => r.material.dispose()); hole.material.dispose(); halo.material.dispose(); });
+    return 0.34;
+  }
+
+  slash(to, color) {
+    const m = new THREE.Mesh(this.crescentGeo, additive(color, 3.4, { opacity: 1 }));
+    m.position.copy(to);
+    m.quaternion.copy(this.camera.quaternion);
+    m.rotateZ(-0.5);
+    this.scene.add(m);
+    const m2 = m.clone();
+    m2.material = additive(0xffffff, 2.2, { opacity: 1 });
+    m2.scale.setScalar(0.9);
+    this.scene.add(m2);
+    const f = this.fit(to, 5.1, 0.85);
+    this.add(0.42, (p, dt, it) => {
+      const e = 1 - (1 - clamp(p * 2.4)) ** 3;
+      m.scale.setScalar((1.6 + e * 3.4) * f);
+      m2.scale.setScalar((1.4 + e * 3.7) * f);
+      m.material.opacity = m2.material.opacity = (1 - p) ** 2;
+      if (!it.hit && p > 0.1) {
+        it.hit = true;
+        for (let i = 0; i < 40; i++) {
+          const a = rand(0.2, 2.4) - 0.5;
+          const s = rand(5, 12);
+          this.parts.emit(to.x, to.y, to.z, Math.cos(a) * s, Math.sin(a) * s * 0.7, rand(-1, 1), rand(0.25, 0.5), 0.1, i % 3 ? color : 0xffffff, 0);
+        }
+        this.flash(to, 0xffc8ff, 5 * f, 0.3);
+      }
+    }, () => { m.removeFromParent(); m2.removeFromParent(); m.material.dispose(); m2.material.dispose(); });
+    return 0.1;
+  }
+
+  guardUp() {
+    this.guardT = 0;
+    this.guard.visible = true;
+  }
+
+  guardHit(perfect) {
+    const p = this.v1.set(0, 0.05, -1.4).applyMatrix4(this.camera.matrixWorld);
+    this.flash(p.clone(), perfect ? 0xfff2a0 : 0x7fe6ff, perfect ? 6 : 4, perfect ? 0.6 : 0.35);
+    this.burst(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 60 : 24, perfect ? 6 : 3.5, 0.6, 0.14, 0);
+    this.ring(p, perfect ? 0xffe27a : 0x7fe6ff, perfect ? 4 : 2.4, 0.5, { faceCamera: true });
+    this.guardMat.uniforms.uA.value = perfect ? 3 : 1.8;
+  }
+
+  // ------------------------------------------------------------- big moments
+  domainOpen(dir, duration = 7.4) {
+    this.domain = { on: true, t: 0, dir: dir.clone().normalize(), dur: duration, collapse: 0 };
+    this.domainShell.visible = true;
+    this.domainMat.uniforms.uDir.value.copy(this.domain.dir);
+  }
+  domainClose() { if (this.domain.on) this.domain.collapse = 1e-3; }
+
+  crossedSeal(pos) {
+    const grp = new THREE.Group();
+    grp.position.copy(pos);
+    grp.quaternion.copy(this.camera.quaternion);
+    this.scene.add(grp);
+    const beams = [0.62, -0.62].map((r) => {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.22), additive(0xffffff, 3, { opacity: 0 }));
+      b.rotation.z = r;
+      grp.add(b);
+      return b;
+    });
+    this.add(1.65, (p) => {
+      const k = smooth(0, 0.18, p);
+      beams.forEach((b) => { b.scale.set(k, 1 + Math.sin(p * 40) * 0.2, 1); b.material.opacity = k * (1 - smooth(0.85, 1, p)); });
+    }, () => { grp.removeFromParent(); beams.forEach((b) => b.material.dispose()); });
+  }
+
+  shatter(pos) {
+    this.burst(pos, 0xffffff, 260, 22, 1.5, 0.28, 2);
+    this.burst(pos, 0xc27aff, 220, 16, 1.6, 0.3, 1);
+    this.flash(pos, 0xffffff, 26, 0.9, 1);
+    this.ring(pos, 0xd7a8ff, 26, 1.1, { faceCamera: true });
+    this.ring(pos, 0xffffff, 40, 1.4, { faceCamera: true });
+  }
+
+  landing(pos) {
+    this.ring(pos, 0xff8d59, 16, 0.9);
+    this.ring(pos, 0xffd0a0, 9, 0.6);
+    this.burst(pos.clone().setY(pos.y + 0.2), 0xff9a60, 120, 10, 1.1, 0.25, 6);
+    this.flash(pos.clone().setY(pos.y + 0.6), 0xff8d59, 12, 0.6);
+  }
+
+  bellWave(pos) {
+    this.ring(pos, 0xffd9a0, 40, 2.2, { faceCamera: true });
+    this.ring(pos, 0xffffff, 26, 1.6, { faceCamera: true });
+    this.flash(pos, 0xffd9a0, 14, 1.2);
+  }
+
+  // ------------------------------------------------------------- per frame
+  update(dt) {
+    this.time += dt;
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i];
+      it.t += dt;
+      const p = clamp(it.t / it.dur);
+      it.update(p, dt, it);
+      if (it.t >= it.dur) { it.end?.(); this.items.splice(i, 1); }
+    }
+    this.parts.update(dt);
+
+    // guard dome
+    if (this.guard.visible) {
+      this.guardT += dt;
+      const k = this.guardT / this.guardDur;
+      const target = k < 0.08 ? k / 0.08 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1;
+      const u = this.guardMat.uniforms;
+      u.uA.value += (target * 0.95 - u.uA.value) * Math.min(1, dt * 20);
+      u.uT.value = this.time;
+      if (k >= 1) this.guard.visible = false;
+    }
+
+    // domain shell
+    const d = this.domain;
+    if (d.on) {
+      d.t += dt;
+      const u = this.domainMat.uniforms;
+      u.uT.value = this.time;
+      if (d.collapse) {
+        d.collapse += dt * 1.8;
+        u.uA.value = Math.max(0, 1 - d.collapse);
+        if (d.collapse >= 1) { d.on = false; this.domainShell.visible = false; }
+      } else {
+        u.uProg.value = smooth(0, 1, d.t / 0.9);
+        u.uA.value = Math.min(1, d.t * 3);
+      }
+      this.domainShell.position.copy(this.camera.position);
+    }
+  }
+}
