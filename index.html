@@ -187,11 +187,16 @@
           <div class="logo-sub">ECLIPSE AT THE SHRINE</div>
         </div>
       </div>
-      <p class="lede">Ring the summit bell before dawn. Fight with your <b>bare hands</b>: real hand signs, read by your webcam.</p>
+      <p class="lede">The sun has gone black. Climb the mountain and ring the bell, fighting with <b>real hand signs</b>.</p>
       <div class="start-actions">
-        <button class="primary" type="button" id="start-camera"><em>Play with camera</em> <span>↗</span></button>
-        <button class="secondary" type="button" id="start-keyboard"><em>Play with keys / touch</em></button>
+        <button class="primary" type="button" id="start-camera"><em>Begin the story</em> <span>↗</span></button>
+        <button class="secondary" type="button" id="start-keyboard"><em>Play with touch / keys</em></button>
       </div>
+      <div class="intro-links">
+        <button class="link demo" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ 3-minute boss rush</button>
+        <button class="link" type="button" id="intro-settings">Settings</button>
+      </div>
+      <details class="more"><summary>More</summary>
       <fieldset class="difficulty" id="difficulty">
         <legend>Path</legend><div class="opts">
         <label><input type="radio" name="diff" value="peace"><span><i class="dots" data-n="1" aria-hidden="true"></i><b>Peace</b><small>Relaxed · bosses follow a script</small></span></label>
@@ -199,12 +204,11 @@
         <label><input type="radio" name="diff" value="lapse"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Lapse</b><small>Bosses play to win</small></span></label>
       </div></fieldset>
       <div class="intro-links">
-        <button class="link demo" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ 3-minute boss rush</button>
         <button class="link" type="button" id="open-dojo">Practice signs</button>
         <button class="link" type="button" id="open-help-intro">How to play</button>
-        <button class="link" type="button" id="intro-settings">Settings</button>
         <details class="chapters"><summary>Chapters</summary><div id="chapter-list"></div></details>
       </div>
+      </details>
     </div>
     <div class="hero-rail">
       <div class="sign-zone">
@@ -244,6 +248,7 @@
         <button class="primary" type="button" id="pause-resume">Resume</button>
         <button class="secondary" type="button" id="pause-settings">Settings</button>
         <button class="secondary" type="button" id="pause-help">How to play</button>
+        <div class="pause-toggles"><button class="secondary" type="button" id="pause-sound">Sound</button><button class="secondary" type="button" id="pause-camera">Camera</button></div>
         <button class="secondary" type="button" id="pause-restart">Restart chapter run</button>
         <button class="secondary" type="button" id="pause-title-btn">Quit to title</button>
       </div>

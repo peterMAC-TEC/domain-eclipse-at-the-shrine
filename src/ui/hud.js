@@ -320,6 +320,7 @@ export class HUD {
   setCastCue(key) {
     const t = TECHNIQUES[key];
     const domain = key === 'domain';
+    if (!domain) return; // ordinary techniques speak through the hands and the hit; only the ultimate gets a banner
     this.castCue = { tag: domain ? 'ULTIMATE TECHNIQUE' : 'CURSED TECHNIQUE', title: domain ? 'Forbidden Boundary' : t.name, hint: domain ? 'SHRINE OF THE BROKEN SKY' : '', until: performance.now() + (domain ? 900 : 560), cls: domain ? 'domain' : '' };
   }
 
@@ -695,6 +696,9 @@ export class HUD {
       ];
     }
     const cur = steps.findIndex(([done]) => !done);
+    // only the step you are on is shown; the panel speaks up when it changes, then fades back out of the way
+    const now = performance.now();
+    if (this.routeStep !== `${foe.key}:${cur}`) { this.routeStep = `${foe.key}:${cur}`; this.routeFresh = now; }
     const html = steps.map(([done, txt], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}">${txt}</li>`).join('');
     this.html('route-steps', html);
     this.text('route-boss', ENEMIES[foe.key]?.name?.split(',')[0] || '');
@@ -707,6 +711,8 @@ export class HUD {
     }
     this.show('route-combo', !!combo);
     this.html('route-combo', combo);
+    const quiet = !combo && now - (this.routeFresh || 0) > 6000;
+    if (this.cache.routeQuiet !== quiet) { this.cache.routeQuiet = quiet; $('route').classList.toggle('quiet', quiet); }
   }
 
   updateCoach(g) {

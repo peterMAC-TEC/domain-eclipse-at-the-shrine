@@ -160,7 +160,7 @@ function route(type, payload) {
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
-    case 'combo': audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); hud.say(`${payload.name} — ${payload.text}`, 2.4); break;
+    case 'combo': audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); if (!hud.seen.has(`combo:${payload.id}`)) { hud.markSeen(`combo:${payload.id}`); hud.say(`${payload.name} — ${payload.text}`, 2.4); } break;
     case 'line': hud.say(`${payload.who} · ${payload.text}`, 5); break;
     case 'substitute': audio.substitute?.(); hud.toast('Substitution — pull him out with Singularity', ''); break;
     case 'cloneDispel': audio.cloneDispel?.(); hud.toast('Clones dispelled', 'good'); break;
@@ -516,6 +516,11 @@ $('to-title').addEventListener('click', toTitle);
 $('pause-resume').addEventListener('click', () => setPaused(false));
 $('pause-settings').addEventListener('click', openSettings);
 $('pause-help').addEventListener('click', openHelp);
+// sound and camera live in the pause menu during a run (the top bar keeps only Pause)
+const syncPauseToggles = () => { $('pause-sound').textContent = $('btn-sound').getAttribute('aria-pressed') === 'true' ? 'Sound: on' : 'Sound: off'; $('pause-camera').textContent = tracker?.running ? 'Camera: on' : 'Camera: off'; };
+$('pause-sound').addEventListener('click', () => { $('btn-sound').click(); syncPauseToggles(); });
+$('pause-camera').addEventListener('click', () => { $('btn-camera').click(); setTimeout(syncPauseToggles, 300); });
+new MutationObserver(() => { if (!$('pause').hidden) syncPauseToggles(); }).observe($('pause'), { attributes: true, attributeFilter: ['hidden'] });
 $('pause-restart').addEventListener('click', () => begin({ ...lastStart }));
 $('pause-title-btn').addEventListener('click', toTitle);
 

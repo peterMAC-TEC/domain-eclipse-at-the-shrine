@@ -916,3 +916,29 @@ body.drill .toasts { top: 50%; bottom: auto; left: 50%; right: auto; transform: 
 @keyframes ilRule { to { width: min(220px, 50vw); } }
 @keyframes ilFade { to { opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .interlude.in *, .interlude.in { animation-duration: .01s !important; animation-delay: 0s !important; } .interlude small, .interlude h2, .interlude p { opacity: 1; } .il-rule { width: 200px; } }
+/* ---------------------------------------------------------------- uncluttered play screen
+   During a run the screen holds only what you act on: boss bar, vitality / energy, the technique buttons,
+   one Pause button. Everything else lives in the pause menu or speaks up briefly when it matters. */
+body.running #btn-sound, body.running #btn-camera, body.running #btn-settings, body.running .help-toggle { display: none; }
+body.running .run-hud #level-line, body.running .run-hud #boon-line, body.running .run-hud .journey { display: none; }
+body.running.route-on .run-hud { opacity: .55; }
+.route .route-head, .route li:not(.now) { display: none; }
+.route li.now { padding-left: 0; }
+.route li.now::before { display: none; }
+.route { transition: opacity .6s ease, translate .6s ease; }
+.route.quiet { opacity: 0; pointer-events: none; }
+.route .route-ai { display: none; }
+@media (min-width: 900px) { .route .route-ai { display: grid; } }
+.pause-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* title: logo, one line of story, two ways in; everything else folds under "More" */
+.intro details.more { margin-top: 10px; }
+.intro details.more > summary { cursor: pointer; list-style: none; display: inline-block; font: 600 .72rem var(--hud, sans-serif); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); padding: 6px 0; }
+.intro details.more > summary::-webkit-details-marker { display: none; }
+.intro details.more > summary::after { content: ' +'; color: var(--gold); }
+.intro details.more[open] > summary::after { content: ' −'; }
+.intro details.more .difficulty { margin-top: 6px; }
+@media (max-width: 860px) {
+  .intro .kicker, .intro .hero-frame, .intro .hero-rail { display: none; }
+  .intro .logo h1 { font-size: clamp(2.4rem, 13vw, 3.6rem); }
+  .intro .lede { font-size: 1rem; }
+}
