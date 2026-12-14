@@ -6,6 +6,7 @@ import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
 import { Narrator } from './narrator.js';
 import { FEEDBACK_URL, openFeedback, noteRun, noteChapter, noteDeath, noteWin, noteCamera } from './feedback.js';
+import { setTracking, trackSession, trackRun, trackCamera, trackChapter, trackFinished, fightStart, fightEnd } from './progress.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
@@ -19,7 +20,7 @@ const DEFAULTS = {
   ambience: 0.8, uivol: 0.7, audioReduced: false,
   master: 0.8, music: 0.7, sfx: 0.9, ui: 1, look: 1, hold: 1, quality: 'medium',
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, flash: false, contrast: false,
-  captions: false, voice: true, narrator: true, assist: false, difficulty: 'mid', sensitivity: 0.45,
+  captions: false, voice: true, narrator: true, shareStats: true, assist: false, difficulty: 'mid', sensitivity: 0.45,
 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('domain2-settings') || '{}') }; } catch { /* ignore */ }
@@ -85,6 +86,7 @@ const keys = new Set();
 
 // ------------------------------------------------------------------ apply settings
 function applySettings() {
+  setTracking(settings.shareStats);
   audio.setVolumes({ master: settings.master, music: settings.music, sfx: settings.sfx, ambience: settings.ambience, ui: settings.uivol });
   audio.setReducedIntensity(settings.audioReduced);
   document.documentElement.style.setProperty('--ui', settings.ui);
@@ -102,7 +104,7 @@ function applySettings() {
 function syncSettingsForm() {
   const set = (id, k) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k]; };
   [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ambience', 'ambience'], ['set-uivol', 'uivol'], ['set-audio-reduced', 'audioReduced'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
-    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-share', 'shareStats'], ['set-assist', 'assist']].forEach(([id, k]) => {
     set(id, k);
     $(id).addEventListener('input', () => {
       const el = $(id);
@@ -114,6 +116,7 @@ function syncSettingsForm() {
 }
 syncSettingsForm();
 applySettings();
+trackSession(settings.difficulty);
 
 // ------------------------------------------------------------------ event routing
 const INTENSITY = { story: 0, gate: 0, boon: 0, tutorial: 1, waves: 1, boss: 2 };
@@ -148,17 +151,17 @@ function route(type, payload) {
     case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
-    case 'bossDown': audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
+    case 'bossDown': fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
     case 'bossGone': hud.hideDefeat(); break;
     case 'finisher': audio.play('finisher'); break;
     case 'shatter': audio.play('shatter'); break;
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
     case 'retry': audio.play('retry'); hud.toast(`Life lost — ${payload} left`, 'bad'); break;
-    case 'defeat': noteDeath(); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
+    case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': noteWin(); audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
+    case 'won': noteWin(); trackFinished(); audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
@@ -195,6 +198,7 @@ function onChapter(id) {
   $('drill-skip').hidden = ch.kind !== 'tutorial';
   document.body.classList.toggle('drill', ch.kind === 'tutorial');
   const idx = CHAPTERS.indexOf(ch);
+  if (!game.demo) { trackChapter(id, idx); if (ch.kind === 'boss') fightStart(tactician); }
   const prev = CHAPTERS[idx - 1];
   const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
   document.body.classList.toggle('cinematic', cinematic);
@@ -295,6 +299,7 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   keepAwake(true);
   $('btn-pause').hidden = false;
   noteRun();
+  if (!demo) trackRun(from, camera);
   if (camera) startTracking();
 }
 
@@ -452,6 +457,7 @@ const SIGN_LABEL = {
 };
 async function startTracking() {
   noteCamera();
+  trackCamera();
   keepAwake(true);
   if (tracker?.running) return;
   trackingWanted = true;
@@ -568,7 +574,7 @@ $('settings-close').addEventListener('click', closeSettings);
 $('settings-reset').addEventListener('click', () => { settings = { ...DEFAULTS, difficulty: settings.difficulty, v: 2 }; saveSettings(); hud.resetSeen(); applySettings(); [...document.querySelectorAll('#settings input, #settings select')].forEach(() => {}); syncValues(); hud.toast('Settings and tips reset'); });
 function syncValues() {
   [['set-master', 'master'], ['set-music', 'music'], ['set-sfx', 'sfx'], ['set-ui', 'ui'], ['set-look', 'look'], ['set-hold', 'hold'], ['set-quality', 'quality'],
-    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-assist', 'assist']].forEach(([id, k]) => {
+    ['set-reduced', 'reduced'], ['set-flash', 'flash'], ['set-contrast', 'contrast'], ['set-captions', 'captions'], ['set-voice', 'voice'], ['set-narrator', 'narrator'], ['set-share', 'shareStats'], ['set-assist', 'assist']].forEach(([id, k]) => {
     const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k];
   });
 }

@@ -23,6 +23,7 @@ const MOVE_INFO = {
 export const FOCI = ['pressure', 'bait-shield', 'break-guard', 'punish-charge', 'patience'];
 const TECHS = ['red', 'blue', 'slash', 'guard'];
 const OUTCOMES = ['hit', 'blocked', 'perfect', 'evaded'];
+import { profile, historyLine } from './progress.js';
 export const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5';
 // OpenRouter tries these in order when the first is unavailable or blocked by the account's guardrails
 export const FALLBACK_MODELS = ['google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash-lite'];
@@ -52,6 +53,7 @@ export function parseRequest(body) {
     recent: (Array.isArray(body.recent) ? body.recent : []).filter((k) => TECHS.includes(k)).slice(-8),
     perfects: int(body.perfects, 0, 999), dodges: int(body.dodges, 0, 999), chargedShots: int(body.chargedShots, 0, 999),
     outcomes,
+    player: typeof body.player === 'string' ? body.player.slice(0, 36) : '',
   };
 }
 
@@ -68,7 +70,7 @@ function schemaFor(moves) {
   };
 }
 
-export function buildMessages(req) {
+export function buildMessages(req, history = '') {
   const b = BOSSES[req.boss];
   const moves = b.moves.map((m) => `- ${m}: ${MOVE_INFO[m]}`).join('\n');
   const system = `You are the battle tactician for ${b.name}, a boss in a fair hand-sign combat game. Voice: ${b.voice}.
@@ -80,7 +82,7 @@ Every move is always telegraphed to the player; you only choose which ones and i
   const user = `Event: ${req.event}. Boss phase ${req.phase}. Boss health ${req.bossHealth}%. Player health ${req.playerHealth}, lives left ${req.livesLeft}.
 Technique uses: ${JSON.stringify(req.uses)}. Last techniques: ${req.recent.join(', ') || 'none'}.
 Perfect blocks ${req.perfects}, dodges ${req.dodges}, charged Fireballs ${req.chargedShots}.
-How each of your moves has ended so far: ${JSON.stringify(req.outcomes)}.
+How each of your moves has ended so far: ${JSON.stringify(req.outcomes)}.${history ? `\n${history}` : ''}
 Your moves:
 ${moves}`;
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
@@ -110,6 +112,8 @@ export async function plan(body, env, fetchImpl = fetch) {
   let req;
   try { req = parseRequest(body); } catch (e) { return { status: 400, body: { ok: false, error: e.message } }; }
   const model = env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  // a returning player's history from Supabase (≤0.7 s, skipped when tracking is off)
+  const history = historyLine(await profile(req.player, env, fetchImpl), req.boss);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4000);
   const t0 = Date.now();
@@ -118,7 +122,7 @@ export async function plan(body, env, fetchImpl = fetch) {
       method: 'POST', signal: ctrl.signal,
       headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'DOMAIN: Eclipse at the Shrine' },
       body: JSON.stringify({
-        model, models: [model, ...FALLBACK_MODELS.filter((m) => m !== model)].slice(0, 3), messages: buildMessages(req), max_tokens: 220, temperature: 0.8,
+        model, models: [model, ...FALLBACK_MODELS.filter((m) => m !== model)].slice(0, 3), messages: buildMessages(req, history), max_tokens: 220, temperature: 0.8,
         reasoning: { effort: 'none' },
         response_format: { type: 'json_schema', json_schema: { name: 'boss_plan', strict: true, schema: schemaFor(BOSSES[req.boss].moves) } },
       }),
@@ -130,7 +134,7 @@ export async function plan(body, env, fetchImpl = fetch) {
     }
     const data = await r.json();
     const plan = parsePlan(data?.choices?.[0]?.message?.content, req.boss);
-    return { status: 200, body: { ok: true, plan, model: data?.model || model, ms: Date.now() - t0, tokens: data?.usage?.total_tokens ?? null } };
+    return { status: 200, body: { ok: true, plan, remembered: !!history, model: data?.model || model, ms: Date.now() - t0, tokens: data?.usage?.total_tokens ?? null } };
   } catch (e) {
     return { status: 504, body: { ok: false, error: e.name === 'AbortError' ? 'model timed out' : 'bad model answer' } };
   } finally { clearTimeout(timer); }

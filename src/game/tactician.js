@@ -2,6 +2,8 @@
 // boss brain. Never blocks the game: if the call is slow, fails, or no key is set, the local brain plays alone.
 // It sends only gameplay numbers (technique counts, how attacks ended). No camera data, nothing personal.
 
+import { trackedPlayer } from '../progress.js';
+
 const ENDPOINT = '/api/boss-plan';
 
 export class Tactician {
@@ -39,6 +41,7 @@ export class Tactician {
       boss, event, phase: game.phase, difficulty: game.difficulty,
       playerHealth: Math.round(game.health), bossHealth: Math.round((game.foe.hp / game.foe.max) * 100), livesLeft: game.lives,
       uses: this.uses, recent: game.recent.slice(-8), perfects: this.perfects, dodges: this.dodges, chargedShots: this.chargedShots, outcomes,
+      player: trackedPlayer(), // lets the server recall this player's earlier fights (empty when sharing is off)
     };
     const prev = this.status;
     this.set('thinking');
