@@ -231,6 +231,7 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   game.assist = settings.assist;
   game.start({ from, sealed, demo });
   document.body.classList.add('running');
+  keepAwake(true);
   $('btn-pause').hidden = false;
   if (camera) startTracking();
 }
@@ -240,7 +241,20 @@ const CHAPTER_MUSIC = { train: 'shrine', wake: 'shrine', boon0: 'shrine', epilog
   warden: 'boss', final: 'boss', reveal: 'summit', summitWalk: 'summit', meditate: 'summit' };
 function chapterMusic(ch) { return CHAPTER_MUSIC[ch.id] || (ch.kind === 'waves' ? 'combat' : 'explore'); }
 
+// Screen Wake Lock: you play with hand signs, not touch, so without this the phone dims and locks mid-fight.
+// Held while a run or the camera is live; the browser drops it when the tab is hidden, so it is re-taken on return.
+let wakeLock = null, wantAwake = false;
+async function keepAwake(on) {
+  wantAwake = on;
+  if (!on) { const l = wakeLock; wakeLock = null; try { await l?.release(); } catch (_) { /* already released */ } return; }
+  if (wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (_) { /* refused (battery saver): play on */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantAwake) keepAwake(true); });
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (wantAwake && !wakeLock) keepAwake(true); }, { passive: true }); // retry if a phone refused it once
+
 function toTitle() {
+  keepAwake(!!tracker);
   audio.setMusicState('shrine');
   document.body.classList.remove('running', 'drill');
   paused = false;
@@ -374,6 +388,7 @@ const SIGN_LABEL = {
   domain: 'Forbidden Seal · Circle ◯', finisher: 'Crossed Seal',
 };
 async function startTracking() {
+  keepAwake(true);
   if (tracker?.running) return;
   trackingWanted = true;
   $('tracking').hidden = false;
@@ -404,6 +419,7 @@ async function startTracking() {
 function trackingFailed(msg) {
   trackingWanted = false;
   tracker = null;
+  if (!document.body.classList.contains('running')) keepAwake(false);
   $('tracking').hidden = true;
   $('btn-camera').textContent = 'Camera off';
   $('btn-camera').setAttribute('aria-pressed', 'false');
@@ -414,6 +430,7 @@ function stopTracking() {
   trackingWanted = false;
   tracker?.stop();
   tracker = null;
+  if (!document.body.classList.contains('running')) keepAwake(false);
   $('tracking').hidden = true;
   $('btn-camera').textContent = 'Camera off';
   $('btn-camera').setAttribute('aria-pressed', 'false');
