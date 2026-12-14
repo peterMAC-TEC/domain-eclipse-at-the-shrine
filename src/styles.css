@@ -966,3 +966,16 @@ body.storytime .toasts, body.storytime .dodge-btn, body.storytime .title-card, b
 .interlude.lines::after { box-shadow: 0 -22vh 18vh -6vh rgba(0, 0, 0, .75); }
 .end .feedback-btn { display: block; margin: 14px auto 0; color: var(--gold); font-size: .9rem; }
 .end .feedback-btn[hidden], .pause .feedback-btn[hidden] { display: none; }
+
+/* narrow screens: the boss name gets its own line instead of being cut off ("KAGERO, THE SHADO…") */
+@media (max-width: 860px) {
+  .boss-label { flex-wrap: wrap; row-gap: 2px; }
+  #boss-ui #enemy-name { flex: 1 0 100%; white-space: normal; overflow: visible; text-overflow: clip; font-size: .9em; line-height: 1.2; }
+}
+/* a warning card always wins over dialogue: fade the line out fast so they never overlap */
+.dialogue.faded { opacity: 0; transition-duration: .08s; }
+/* camera / system notice: above cinematics and the HUD, never auto-hidden by story mode */
+.notice { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; width: min(560px, calc(100vw - 20px)); padding: 10px 12px 10px 16px; background: rgba(12, 9, 14, .94); border: 1px solid var(--line); border-left: 3px solid var(--vermilion); font-size: .86em; line-height: 1.45; color: #efe6e0; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+.notice[hidden] { display: none; }
+.notice p { margin: 0; flex: 1; }
+.notice button { flex: none; min-width: 44px; min-height: 36px; background: transparent; color: var(--gold, #d5ae62); border: 1px solid currentColor; font: inherit; font-weight: 700; letter-spacing: .1em; cursor: pointer; }

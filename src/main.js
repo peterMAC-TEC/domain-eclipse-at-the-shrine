@@ -464,6 +464,8 @@ async function startTracking() {
   $('tracking').hidden = false;
   $('tracking-state').textContent = 'STARTING';
   $('btn-camera').textContent = 'Camera starting…';
+  // an unanswered permission prompt must never leave the player staring at STARTING
+  const slow = setTimeout(() => { if ($('tracking-state').textContent === 'STARTING') { $('tracking-state').textContent = 'WAITING FOR PERMISSION'; showNotice('Waiting for camera permission — check your browser\'s prompt. You can play with taps and keys meanwhile.'); } }, 9000);
   try {
     const { HandTracker } = await loadTracker();
     tracker = new HandTracker({
@@ -478,14 +480,34 @@ async function startTracking() {
     tracker.holdScale = settings.hold;
     await tracker.start();
     $('tracking-state').textContent = 'LIVE';
+    $('notice').hidden = true;
     $('btn-camera').textContent = 'Camera on';
     $('btn-camera').setAttribute('aria-pressed', 'true');
     hud.toast('Hand tracking on', 'good');
   } catch (err) {
     console.error(err);
-    trackingFailed(err?.name === 'NotAllowedError' ? 'Camera permission was denied. Keys and taps still work.' : 'Could not start the camera. Keys and taps still work.');
-  }
+    trackingFailed(cameraMessage(err));
+  } finally { clearTimeout(slow); }
 }
+/** A plain-language reason for a camera failure (the player always has keys and taps to fall back on). */
+function cameraMessage(err) {
+  const n = err?.name || '';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Camera access was blocked. Allow the camera in your browser\'s address bar and press C to retry — or just play with taps and keys.';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') return 'No camera was found on this device. Play with taps and keys — every chapter works without one.';
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'The camera is busy in another app or tab. Close it and press C to retry, or keep playing with taps and keys.';
+  if (n === 'SecurityError') return 'The camera needs a secure (https) page. Play with taps and keys here.';
+  if (!navigator.mediaDevices?.getUserMedia) return 'This browser cannot use the camera. Play with taps and keys.';
+  return 'Hand tracking could not load on this device. Play with taps and keys — every chapter works without the camera.';
+}
+/** A notice that stays until dismissed, above cinematics, so a camera problem is never missed. */
+function showNotice(msg) {
+  const el = $('notice');
+  $('notice-text').textContent = msg;
+  el.hidden = false;
+  clearTimeout(showNotice.t);
+  showNotice.t = setTimeout(() => { el.hidden = true; }, 14000);
+}
+$('notice-ok').addEventListener('click', () => { $('notice').hidden = true; });
 function trackingFailed(msg) {
   trackingWanted = false;
   tracker = null;
@@ -495,6 +517,7 @@ function trackingFailed(msg) {
   $('btn-camera').setAttribute('aria-pressed', 'false');
   stage.setHint?.('');
   hud.toast(msg, 'bad');
+  showNotice(msg);
 }
 function stopTracking() {
   trackingWanted = false;

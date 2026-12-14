@@ -147,6 +147,7 @@ export class Stage {
     this.baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
     this.post.setSize(w, h, pr);
+    this.renderer.getDrawingBufferSize(this.fx.guardMat.uniforms.uRes.value); // shield fades by screen position
   }
 
   // ------------------------------------------------------------------ helpers the game loop needs

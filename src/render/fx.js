@@ -81,7 +81,7 @@ class Particles {
 
 const HEX_FRAG = /* glsl */ `
   varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-  uniform float uA; uniform float uT; uniform vec3 uC;
+  uniform float uA; uniform float uT; uniform vec3 uC; uniform vec2 uRes;
   float hexd(vec2 p){ p=abs(p); return max(dot(p,normalize(vec2(1.,1.73))), p.x); }
   void main(){
     float fres = pow(1.-abs(dot(normalize(vN), normalize(vV))), 2.2);
@@ -93,9 +93,16 @@ const HEX_FRAG = /* glsl */ `
     float scan = .5+.5*sin(vUv.y*20.-uT*8.);
     float col = fres*.9 + edge*.55 + scan*.08;
     // see-through middle: the barrier frames the enemy instead of painting over it (it used to white out the boss)
-    float off = length(normalize(-vV).xy);
-    float clear = mix(.1, 1., smoothstep(.16, .5, off));
-    gl_FragColor = vec4(uC*(.55+col*1.2), (fres*.55+edge*.5+.05)*uA*clear);
+    // in screen space, so it behaves the same on a wide monitor and a portrait phone
+    vec2 sp = gl_FragCoord.xy / uRes;             // 0..1
+    vec2 c = (sp - vec2(.5, .54)) * vec2(uRes.x / uRes.y, 1.);
+    float off = length(c);
+    float clear = mix(.08, 1., smoothstep(.14, .34, off));
+    // ...and it never reaches the screen edges or the top band, where the HUD and the boss bar live
+    float side = min(sp.x, 1. - sp.x);
+    float rim = smoothstep(.02, .16, side) * smoothstep(.0, .14, sp.y);
+    float top = 1. - smoothstep(.56, .72, sp.y);
+    gl_FragColor = vec4(uC*(.55+col*1.2), (fres*.5+edge*.32+.04)*uA*clear*rim*top);
   }`;
 
 export class FX {
@@ -116,15 +123,16 @@ export class FX {
     // guard dome
     this.guardMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(0.35, 0.9, 1) } },
+      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(0.35, 0.9, 1) }, uRes: { value: new THREE.Vector2(1280, 720) } },
       vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
         void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
       fragmentShader: HEX_FRAG,
     });
     this.guard = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), this.guardMat);
     this.guard.rotation.x = -Math.PI / 2; // pole points away from the camera, rim opens toward it
-    this.guard.position.set(0, -0.1, -0.9);
-    this.guard.scale.set(1.6, 1.3, 1.3);
+    // far enough that the rim never crosses the near plane (it used to clip through the camera)
+    this.guard.position.set(0, -0.18, -1.3);
+    this.guard.scale.set(1.05, 0.85, 0.85);
     this.guard.visible = false;
     camera.add(this.guard);
     this.guardT = 99;
