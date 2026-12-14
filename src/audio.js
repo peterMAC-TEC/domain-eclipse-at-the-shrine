@@ -1043,6 +1043,12 @@ export class GameAudio {
         this.hiss({ dur: 1.2, f: 600, f2: 90, gain: 0.3, attack: 0.1 });
         this.caption('The enemy changes form');
         break;
+      case 'charm':
+        // the shards click home: a bright bell over a soft low knock
+        this.bell(1046, 0.5, 1.4, t);
+        this.bell(1568, 0.25, 1.0, t + 0.06);
+        this.thump(180, 90, 0.25, 0.35, t, 0.1);
+        break;
       case 'bossDown':
         this.duck(0.2, 2.5, 1.5);
         this.thump(100, 26, 1.6, 0.8, t, 0.4);

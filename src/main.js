@@ -44,6 +44,7 @@ tactician = new Tactician((t) => hud.setTactician(t));
 let stage;
 try {
   stage = new Stage($('arena'), { quality: settings.quality, reduced: settings.reduced });
+  stage.onCharm = earnCharm; stage.charmTarget = charmTarget;
 } catch (err) {
   console.error(err);
   $('entry-note').textContent = 'Graphics are unavailable on this device (WebGL failed). The rules still run, but the scene cannot be drawn.';
@@ -132,7 +133,7 @@ function route(type, payload) {
   else if (type === 'tacticianPlan') { if (payload.taunt) hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 5); hud.setTactician(tactician, payload); }
   switch (type) {
     case 'start': hud.hideEnd(); hud.hideBoon(); break;
-    case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); onChapter(payload); break;
+    case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); pendingDefeat = false; onChapter(payload); syncBelt(payload); break;
     case 'cast': audio.handSeal?.(); audio.play('cast', payload); hud.setCastCue(payload); hud.castBurst(payload); break;
     case 'damage': setTimeout(() => { audio.play('impact'); if (payload.amount && ['fight', 'down', 'execution'].includes(game.status)) { hud.damageNumber(payload.amount, payload.key, payload.crit); hud.hitStreak('add'); } }, (stage.lastDelay || 0.1) * 1000); break;
     case 'telegraph':
@@ -153,7 +154,7 @@ function route(type, payload) {
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
     case 'bossDown': hud.dialogueUntil = 0; // a taunt from the fight must not hang over the death
-      if (payload !== 'final') killCine(game.executedBoss); fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
+      if (payload !== 'final') killCine(game.executedBoss); fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') { if (game.executedBoss) hud.showDefeat(game.chapter, game); else pendingDefeat = true; } break;
     case 'bossGone': hud.hideDefeat(); break;
     case 'finisher': audio.play('finisher'); break;
     case 'shatter': audio.play('shatter'); break;
@@ -732,6 +733,36 @@ requestAnimationFrame(frame);
 }
 
 initMotion(); // buttons, text and screen motion (src/ui/motion.js)
+
+// ---- the belt: each beaten guardian becomes a seal charm hanging at Ren's waist (shards fly into the slot, see render/seal.js)
+const BOSS_ORDER = ['rival', 'beast', 'warden', 'abbot'];
+function beltSlot(key) { return document.querySelector(`#belt .charm[data-k="${key}"]`); }
+function syncBelt(chapterId) {
+  // a guardian is on the belt if its fight comes before the current chapter
+  const idx = CHAPTERS.findIndex((c) => c.id === chapterId);
+  for (const key of BOSS_ORDER) {
+    const at = CHAPTERS.findIndex((c) => c.kind === 'boss' && c.enemy === key);
+    beltSlot(key)?.classList.toggle('on', at >= 0 && idx > at);
+  }
+  document.body.classList.toggle('has-belt', !!document.querySelector('#belt .charm.on'));
+}
+let pendingDefeat = false; // the end card waits until the charm has landed, so it never covers the sealing
+function earnCharm(key) {
+  if (pendingDefeat) { pendingDefeat = false; hud.showDefeat(game.chapter, game, 250); }
+  const el = beltSlot(key);
+  if (!el) return;
+  el.classList.remove('earned'); void el.offsetWidth;
+  el.classList.add('on', 'earned');
+  document.body.classList.add('has-belt');
+  audio.play('charm');
+  setTimeout(() => el.classList.remove('earned'), 1600);
+}
+function charmTarget() {
+  const el = beltSlot(stage.charmKey) || document.getElementById('belt');
+  const r = el?.getBoundingClientRect();
+  if (!r || !r.width) return null;
+  return { x: ((r.left + r.width / 2) / innerWidth) * 2 - 1, y: -((r.top + r.height / 2) / innerHeight) * 2 + 1 };
+}
 
 // ---- anime-style punctuation: speed lines and a one-frame ink inversion on big moments (both skip under Reduce motion)
 function impactFrame(strength = 1) {

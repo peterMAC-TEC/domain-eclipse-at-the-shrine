@@ -565,7 +565,7 @@ export class HUD {
   }
 
   /** Defeat banner shown over the boss-death cinematic. */
-  showDefeat(ch, g) {
+  showDefeat(ch, g, wait = null) {
     const en = ch?.enemy ? ENEMIES[ch.enemy] : null;
     this.ref('defeat').style.setProperty('--boss-hue', en?.hue || '#ff5a3a');
     const d = ch?.defeat;
@@ -584,7 +584,7 @@ export class HUD {
         this.ref('grade-parts').innerHTML = grade.parts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
       }
       this.ref('defeat').hidden = false;
-    }, executed ? 400 : 900);
+    }, wait ?? (executed ? 400 : 900));
   }
 
   execStart(p) {

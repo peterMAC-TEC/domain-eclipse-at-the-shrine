@@ -655,7 +655,7 @@ export class Game {
     this.lastGrade = this.grade();
     this.status = 'down';
     this.downAt = this.t;
-    this.downLen = executed ? (this.demo ? 5.5 : 8.8) : this.demo ? 3.6 : 5.2;
+    this.downLen = executed ? (this.demo ? 6.3 : 9.6) : this.demo ? 4.8 : 6.4; // room for the sealing: portal, shatter, shards into the belt
     this.downLine = 0;
     this.emit('bossDown', id);
   }

@@ -3,6 +3,7 @@ import { World, terrainY, groundY } from './world.js';
 import { Abbot, Wraith, Beast, Warden, Wisp, Pilgrim, Rival } from './actors.js';
 import { Hands } from './hands.js';
 import { FX } from './fx.js';
+import { Seal } from './seal.js';
 import { ExecFX } from './execution.js';
 import { Post } from './post.js';
 import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from './util.js';
@@ -61,6 +62,9 @@ export class Stage {
     this.scene.add(this.camera);
     this.world = new World(this.scene);
     this.fx = new FX(this.scene, this.camera);
+    this.seal = new Seal(this.scene, { phone: matchMedia('(pointer: coarse)').matches || innerWidth < 760 });
+    this.onCharm = null; // (enemyKey) => void, set by main: the charm lands on the belt
+    this.charmTarget = null; // () => {x, y} in NDC: where the belt slot is on screen
     this.fx.parts.floor = groundY; // sparks and embers bounce on the real terrain
     this.hands = new Hands(this.camera);
     this.post = new Post(this.renderer, this.scene, this.camera);
@@ -363,7 +367,8 @@ export class Stage {
       case 'hollowed': this.fx.ring(aim, 0xc27aff, 10, 1.0, { faceCamera: true }); this.flashScreen(0xc27aff, 0.2); break;
       case 'bossDown': {
         if (payload === 'final') break;
-        if (game.executedBoss) { this.deathDone = true; break; } // the execution already played the death
+        this.charmed = false; this.portal = null; this.charmKey = this.foeKey;
+        if (game.executedBoss) { this.deathDone = true; this.charmSample = this.foe ? this.seal.sample(this.foe.group, FOE_TINT[this.foeKey] || 0xffffff) : null; break; } // the execution already played the death
         // the killing blow: white-out, ink-inversion frame, then the boss staggers and falls (see update())
         this.deathDone = false;
         this.deathDir = Math.random() < 0.5 ? -1 : 1;
@@ -392,6 +397,8 @@ export class Stage {
         this.kickShake(1);
         this.hitstop = 0.2;
         this.fx.domainClose();
+        this.charmed = false; this.charmKey = this.foeKey; // the final guardian is sealed by the Domain, not by bossDown
+        if (this.foe && this.foe.group.visible) this.sealAway(this.seal.sample(this.foe.group, FOE_TINT[this.foeKey] || 0xa040ff), this.foeKey);
         if (this.foe) this.foe.group.visible = false;
         break;
       }
@@ -473,6 +480,7 @@ export class Stage {
     this.fx.items.forEach((i) => i.end?.());
     this.fx.items.length = 0;
     this.later.length = 0;
+    this.seal.clear(); this.portal = null; this.charmed = true;
     this.yawOff = this.pitchOff = 0;
     const show = (key) => { this.actors[key].group.visible = true; this.setFoe(key, game); };
     if (id === 'wake') { this.actors.pilgrim.group.visible = true; this.actors.pilgrim.group.position.set(0, 0.35, -0.2); }
@@ -490,6 +498,27 @@ export class Stage {
   }
 
   /** A glowing crescent that faces the camera and fades fast: the visible 'swing' of an incoming strike. */
+  /** The shatter: white beat, shards fly out, then stream into the belt charm (see render/seal.js). */
+  sealAway(sample, key) {
+    if (this.charmed) return;
+    this.charmed = true;
+    const center = this.foePos.clone().setY(this.foePos.y + (AIM[key] || 2) * 0.7);
+    const tint = FOE_TINT[key] || 0xffffff;
+    this.fx.flash(center, 0xffffff, 22, 0.7);
+    this.fx.burst(center, tint, 120, 9, 1.0, 0.12, -1);
+    this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xffe9c8, 18, 0.9);
+    this.flashScreen(0xffffff, 0.55);
+    this.kickShake(0.8);
+    this.hitstop = Math.max(this.hitstop, 0.12);
+    this.portal?.close();
+    this.seal.shatter(sample || { pts: [], cols: [] }, center, this.camera, {
+      target: () => this.charmTarget?.(),
+      reduced: this.reduced,
+      onArrive: () => { this.flashScreen(new THREE.Color(tint).getHex(), 0.12); this.onCharm?.(key); },
+    });
+    this.onShatter?.(key);
+  }
+
   spawnArc(pos, color, size = 2) {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.1, 24, 1, 0, 2.2), additive(color, 2.2, { opacity: 0.9 }));
     m.position.copy(pos);
@@ -534,7 +563,7 @@ export class Stage {
       const d = lerp(9.5, 5.4, ease(k));
       const ay = this.foePos.y + (AIM[this.foeKey] || 2) * 0.8;
       pos.set(this.foePos.x + Math.sin(a) * d, ay + lerp(0.1, 1.1, k), this.foePos.z + Math.cos(a) * d);
-      look.set(this.foePos.x, ay - k * 0.6, this.foePos.z);
+      look.set(this.foePos.x, ay + k * 0.25, this.foePos.z); // he is lifted by the seal, not falling
       rate = 99;
       this.handsVisible = false;
     } else switch (id) {
@@ -753,40 +782,51 @@ export class Stage {
       if (k >= 1) { this.scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); this.arcs.splice(i, 1); }
     }
 
-    // ---- boss death: stagger, topple, dissolve into embers
+    // ---- boss death: stagger, the sealing circle opens, the body lifts and cracks, then shatters into the belt charm
     if (game.status === 'down' && !game.executedBoss && this.foe && this.foe.group.visible && !this.deathDone) {
       const g = this.foe.group;
       const td = game.t - game.downAt, L = game.downLen;
-      const fall = ease(clamp((td - 0.7) / 1.9));
-      const fade = ease(clamp((td - 2.7) / Math.max(0.5, L - 3.1)));
-      g.rotation.x = -fall * 1.15;
-      g.position.y = this.foePos.y - fall * 0.2 - fade * 0.5;
-      g.position.x = this.foePos.x + Math.sin(td * 55) * 0.06 * (1 - fall);
-      g.scale.setScalar(1 - fade * 0.88);
-      // one hard white-hot beat on the killing blow, then a low smoulder: the body stays readable as it falls
-      this.foe.hurt = Math.max(this.foe.hurt, td < 0.22 ? 0.85 : 0.18 + Math.sin(td * 9) * 0.06);
+      const breakAt = Math.max(1.8, L - 3.0);
+      const tint = FOE_TINT[this.foeKey] || 0xff5a3a;
+      const h = AIM[this.foeKey] || 2;
+      if (!this.portal && td > 0.45) {
+        this.portal = this.seal.openPortal(this.foePos.clone().setY(this.foePos.y), tint, Math.max(1.8, h * 0.85));
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.08), tint, 10, 0.6);
+      }
+      const lift = ease(clamp((td - 0.5) / Math.max(0.4, breakAt - 0.5)));
+      const strain = clamp((td - 0.5) / Math.max(0.4, breakAt - 0.5));
+      g.rotation.x = -0.12 * lift;
+      g.position.y = this.foePos.y + lift * 0.45;
+      g.position.x = this.foePos.x + Math.sin(td * 61) * (0.03 + strain * 0.09);
+      g.position.z = this.foePos.z + Math.cos(td * 47) * strain * 0.05;
+      // the killing blow flashes, then light builds up inside the body until it can't hold
+      this.foe.hurt = Math.max(this.foe.hurt, td < 0.22 ? 0.85 : 0.2 + strain * strain * 0.8 + Math.sin(td * (9 + strain * 30)) * 0.08);
       this.deathT = (this.deathT || 0) - dt;
       if (this.deathT <= 0) {
-        this.deathT = 0.045;
+        this.deathT = 0.05;
         const at = this.foePos.clone();
-        at.x += (Math.random() - 0.5) * 1.8; at.y += 0.4 + Math.random() * (AIM[this.foeKey] || 2) * 1.5; at.z += (Math.random() - 0.5) * 1.2;
-        const n = 3 + Math.floor((fall + fade) * 8);
-        // each guardian dies in its own element
-        const top = at.clone(); top.y = this.foePos.y + (AIM[this.foeKey] || 2) * (0.6 + Math.random() * 0.8);
-        if (this.foeKey === 'rival' && Math.random() < 0.45) { this.spawnArc(top, 0x7ad8ff, 1.2 + Math.random() * 1.4); if (Math.random() < 0.3) this.flashScreen(0x9fe0ff, 0.05); }
+        at.x += (Math.random() - 0.5) * 1.8; at.y += 0.4 + lift * 0.45 + Math.random() * h * 1.5; at.z += (Math.random() - 0.5) * 1.2;
+        // each guardian strains in its own element
+        if (this.foeKey === 'rival' && Math.random() < 0.45) { this.spawnArc(at, 0x7ad8ff, 1.2 + Math.random() * 1.4); if (Math.random() < 0.3) this.flashScreen(0x9fe0ff, 0.05); }
         else if (this.foeKey === 'beast') this.fx.burst(at, Math.random() < 0.5 ? 0xff7a2a : 0xffd06a, 6, 2.6, 1.1, 0.16, -6);
-        else if (this.foeKey === 'warden' && Math.random() < 0.5) this.fx.sparks(top, 0x5affb0, 8);
-        this.fx.burst(at, Math.random() < 0.5 ? 0xffe9c8 : (FOE_TINT[this.foeKey] || 0xff5a3a), n, 1.5 + fade * 4, 0.9, 0.09, -2.2);
+        else if (this.foeKey === 'warden' && Math.random() < 0.5) this.fx.sparks(at, 0x5affb0, 8);
+        // motes drawn inward to the core: the seal is pulling him apart
+        this.fx.burst(at, Math.random() < 0.5 ? 0xffe9c8 : tint, 2 + Math.floor(strain * 6), 1 + strain * 2.5, 0.6, 0.08, 1.5);
       }
-      if (td >= L - 0.4) {
+      if (td >= breakAt) {
         this.deathDone = true;
+        this.sealAway(this.seal.sample(g, tint), this.foeKey);
         g.visible = false;
-        const at = this.foePos.clone().setY(this.foePos.y + 1.4);
-        this.fx.burst(at, 0xffffff, 240, 11, 1.6, 0.22, -1);
-        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xffe9c8, 22, 1.2);
-        this.fx.flash(at, 0xffffff, 20, 0.9);
-        this.flashScreen(0xffe9c8, 0.5);
-        this.kickShake(0.6);
+      }
+    }
+    // executions: once the ritual is over, whatever is left of him gathers into the charm too
+    if (game.status === 'down' && game.executedBoss && !this.charmed && this.charmSample) {
+      const td = game.t - game.downAt, L = game.downLen;
+      if (!this.portal && td > L - 3) this.portal = this.seal.openPortal(this.foePos.clone(), FOE_TINT[this.foeKey] || 0xffffff, Math.max(1.8, (AIM[this.foeKey] || 2) * 0.85));
+      if (td >= L - 2) {
+        if (this.foe?.group.visible) this.charmSample = this.seal.sample(this.foe.group, FOE_TINT[this.foeKey] || 0xffffff);
+        this.sealAway(this.charmSample, this.foeKey);
+        if (this.foe) this.foe.group.visible = false;
       }
     }
 
@@ -857,6 +897,7 @@ export class Stage {
       foePower: (tg ? p : 0) + this.pulse * 0.5 + (this.foe ? this.foe.hurt * 0.35 : 0),
     });
     this.fx.update(dt);
+    this.seal.update(dt);
 
     const u = this.post.u;
     const cine = ['wake', 'reveal', 'meditate', 'epilogue'].includes(game.stage);
