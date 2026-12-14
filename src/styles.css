@@ -849,3 +849,10 @@ body.cine .route { opacity: 0; }
 .hero-rail .no-cam { font-size: .78em; max-width: none; color: var(--dim); }
 .intro-fx .hero-frame .hud-l, .intro-fx .hero-frame .hud-r { bottom: auto; top: 14px; } /* the rail owns the bottom edge now */
 .intro-fx .hero-frame .hud-r { right: 120px; }
+.route-ai { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .72em; letter-spacing: .06em; color: var(--dim); display: grid; grid-template-columns: auto 1fr; column-gap: 7px; align-items: center; }
+.route-ai i { width: 7px; height: 7px; border-radius: 50%; background: #7a6a66; }
+.route-ai[data-state=online] i { background: #5ad88a; box-shadow: 0 0 8px #5ad88a; }
+.route-ai[data-state=thinking] i { background: var(--gold); animation: warn .5s ease-in-out infinite alternate; }
+.route-ai em { grid-column: 2; font-style: normal; color: #ffb09a; letter-spacing: .02em; }
+.route-ai em:empty { display: none; }
+@media (max-width: 860px) { .route-ai { display: none; } }

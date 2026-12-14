@@ -967,6 +967,12 @@ export class Game {
     return { attack: seq[this.turns % seq.length], resist: 'none', source: src };
   }
 
+  /** A plan from the cloud tactician arrived: hand it to the brain and let the boss voice it. */
+  adoptPlan(plan) {
+    this.brain.setPlan(plan);
+    this.emit('tacticianPlan', plan);
+  }
+
   /** The designer's script picks a move, then the learning brain may overrule it (see brain.js). */
   tactic() {
     return this.brain.decide(this.scriptTactic(), this, () => this.rand());

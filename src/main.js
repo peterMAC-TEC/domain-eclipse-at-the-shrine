@@ -1,5 +1,6 @@
 import './styles.css';
 import { Game } from './game/engine.js';
+import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
 import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
@@ -32,7 +33,9 @@ const sculptsReady = loadSculptPack(`${(import.meta.env?.BASE_URL || '/').replac
 // ------------------------------------------------------------------ core objects
 const audio = new GameAudio();
 const game = new Game((type, payload) => route(type, payload));
+let tactician = null; // created after the HUD exists
 const hud = new HUD(game);
+tactician = new Tactician((t) => hud.setTactician(t));
 let stage;
 try {
   stage = new Stage($('arena'), { quality: settings.quality, reduced: settings.reduced });
@@ -111,8 +114,15 @@ applySettings();
 
 // ------------------------------------------------------------------ event routing
 const INTENSITY = { story: 0, gate: 0, boon: 0, tutorial: 1, waves: 1, boss: 2 };
+const BOSS_SHORT = { rival: 'KAGERO', beast: 'THE BEAST', warden: 'THE WARDEN', abbot: 'THE ABBOT' };
 function route(type, payload) {
   stage.on(type, payload, game);
+  tactician?.note(type, payload, game.charging);
+  // the cloud tactician plans at a few key moments only; the local brain plays every frame in between
+  if (type === 'chapter') { game.brain.setPlan(null); if (game.chapter.kind === 'boss') setTimeout(() => tactician?.request(game, 'intro'), 0); }
+  else if (type === 'phase') tactician?.request(game, 'phase');
+  else if (type === 'retry') setTimeout(() => tactician?.request(game, 'retry'), 0);
+  else if (type === 'tacticianPlan') { if (payload.taunt) hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 5); hud.setTactician(tactician, payload); }
   switch (type) {
     case 'start': hud.hideEnd(); hud.hideBoon(); break;
     case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); onChapter(payload); break;

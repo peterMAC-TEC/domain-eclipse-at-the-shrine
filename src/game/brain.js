@@ -30,6 +30,8 @@ export class BossBrain {
     this.tries = {};
     this.outcomes = [];   // last few results, for the HUD read-out
     this.history = [];    // its own last moves
+    this.log = {};        // attack -> { hit, blocked, perfect, evaded } counts, sent to the tactician
+    this.plan = null;     // the latest plan from the cloud tactician, if any
     this.lastReason = '';
   }
 
@@ -39,9 +41,14 @@ export class BossBrain {
     const v = this.value[attack] ?? 0.4;
     this.value[attack] = v + lr * (REWARD[outcome] - v);
     this.tries[attack] = (this.tries[attack] || 0) + 1;
+    const l = this.log[attack] || (this.log[attack] = { hit: 0, blocked: 0, perfect: 0, evaded: 0 });
+    l[outcome]++;
     this.outcomes.push(outcome);
     if (this.outcomes.length > 12) this.outcomes.shift();
   }
+
+  /** A plan from the cloud tactician (see server/tactician.js): move weights, a focus, the habit it read. */
+  setPlan(plan) { this.plan = plan ? { ...plan, weights: plan.weights || {} } : null; }
 
   /** How the player tends to answer: share of blocks and dodges among recent outcomes. */
   habits() {
@@ -71,6 +78,13 @@ export class BossBrain {
       let s = key === script.attack ? 0.35 : 0;
       const why = [];
       s += (this.value[key] ?? 0.4) * 1.2;
+      // the tactician's plan: strategy from the language model, executed here in real time
+      const pw = this.plan?.weights?.[key];
+      if (pw != null) { s += pw * 0.9 * d.iq; if (pw > 0.5 && this.plan.insight) why.push(this.plan.insight); }
+      const focus = this.plan?.focus;
+      if (focus === 'break-guard' && (a.unblockable || a.perfectOnly)) s += 0.35;
+      if (focus === 'patience') s += (a.lead - 1.6) * 0.3;
+      if (focus === 'pressure') s += (1.6 - a.lead) * 0.3;
       if ((this.value[key] ?? 0) > 0.6 && (this.tries[key] || 0) >= 2) why.push('it keeps landing this one');
       // can't block right now: blockable attacks are free hits
       const lands = Math.max(0.7, a.lead * d.lead - 0.12 * (g.phase - 1)); // same warning time the engine gives
@@ -86,7 +100,7 @@ export class BossBrain {
       // you dodge a lot: double strikes catch the second step
       if (h.dodge > 0.4 && a.followUp) { s += 0.45; why.push('you dodge too much'); }
       // a Fireball is charging: interrupt with the fastest thing it has
-      if (charging > 0.2) { s += (1.6 - a.lead) * 0.8; if (a.lead < 1.5) why.push('you are charging'); }
+      if (charging > 0.2) { s += (1.6 - a.lead) * 0.8 * (this.plan?.focus === 'punish-charge' ? 1.6 : 1); if (a.lead < 1.5) why.push('you are charging'); }
       // finish a weak player, break a long Seal streak
       if (g.health < 35) s += a.damage / 60;
       if (g.streak >= 4) { s += (2.4 - a.lead) * 0.5; if (a.lead < 1.6) why.push('your Seal is nearly full'); }
@@ -108,12 +122,14 @@ export class BossBrain {
   gap(base, g, rand = Math.random) {
     const d = g.diff;
     let k = d.pace;
-    if (d.chain && rand() < d.chain) k *= 0.62;
+    const chain = d.chain + (this.plan?.focus === 'pressure' ? 0.1 * d.iq : 0);
+    if (chain && rand() < chain) k *= 0.62;
     let gap = base * k;
     // Shield bait: you just blocked, so your Shield is recharging. Time the next (still fully telegraphed)
     // attack to land before it is back: dodge it, or eat it. Never closer than the normal minimum warning.
     const guardCd = Math.max(0, (g.cd.guard || 0) - g.t);
-    if (d.punish && guardCd > 1.2 && rand() < d.punish) {
+    const punish = Math.min(1, d.punish + (this.plan?.focus === 'bait-shield' ? 0.2 * d.iq : 0));
+    if (punish && guardCd > 1.2 && rand() < punish) {
       gap = Math.min(gap, 0.35); // pick the next move while the Shield is still recharging
       this.bait = true;
     } else this.bait = false;

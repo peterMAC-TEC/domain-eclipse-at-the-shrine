@@ -642,6 +642,17 @@ export class HUD {
    * The finishing route for the current boss, as live steps (done / now / later), plus the combo the player can
    * complete right now from their last technique. Always on in boss fights, so "how do I end this?" never needs a guess.
    */
+  /** Status of the cloud tactician (OpenRouter) and the habit its last plan targets. */
+  setTactician(t, plan) {
+    const box = document.getElementById('route-ai');
+    if (!box) return;
+    if (plan) this.tacticianRead = plan.insight || '';
+    box.dataset.state = t.status;
+    const label = { online: 'AI TACTICIAN · ONLINE', thinking: 'AI TACTICIAN · PLANNING…', offline: 'AI TACTICIAN · OFFLINE (local brain)', checking: 'AI TACTICIAN' }[t.status] || 'AI TACTICIAN';
+    document.getElementById('route-ai-state').textContent = t.status === 'online' && t.lastMs ? `${label} · ${(t.lastMs / 1000).toFixed(1)}s` : label;
+    document.getElementById('route-ai-read').textContent = this.tacticianRead ? `Read: ${this.tacticianRead}` : '';
+  }
+
   updateRoute(g) {
     const ch = g.chapter, foe = g.foe;
     const on = ch?.kind === 'boss' && foe && ['fight', 'execution'].includes(g.status) && !((g.introUntil || 0) > g.t);

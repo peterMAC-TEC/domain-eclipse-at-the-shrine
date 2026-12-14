@@ -59,13 +59,13 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
 <body>
 <header>
   <div class="wrap">
-    <h1>How DOMAIN works: one AI reads your hands, another learns how you fight</h1>
-    <p>You fight by making real hand signs at your webcam. A machine-learning model, running inside your browser, finds your hands. A second, learning AI drives every boss: it studies which of its attacks you fail to stop and plays them more. Neither needs an API key or a server.</p>
+    <h1>How DOMAIN works: three AIs read your hands, learn your habits and plan against you</h1>
+    <p>You fight by making real hand signs at your webcam. A machine-learning model, running inside your browser, finds your hands. A learning AI drives every boss in real time, and at each boss phase a language model on OpenRouter writes the boss a battle plan from how you have fought so far.</p>
     <div class="stats">
-      <div><span class="big">2</span><small>AI systems: a hand-tracking model and a learning boss brain</small></div>
+      <div><span class="big">3</span><small>AI systems: hand tracking, a learning boss brain, a cloud LLM tactician</small></div>
       <div><span class="big">21</span><small>3D points found on each hand, up to 2 hands</small></div>
       <div><span class="big">~30</span><small>hand readings a second (one every 32 ms)</small></div>
-      <div><span class="big">0</span><small>API keys, servers or cloud calls: it all runs on your device</small></div>
+      <div><span class="big">3–5</span><small>LLM calls per boss fight, never per frame; camera frames never leave your device</small></div>
     </div>
   </div>
 </header>
@@ -75,7 +75,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
   <div class="wrap">
     <h2>The pipeline, from webcam to screen</h2>
     <figure>
-      <div class="fx"><svg class="flow" viewBox="0 0 1100 470" role="img" aria-label="Webcam video goes into the MediaPipe hand model, the only machine-learning step. Its 21 hand points go to a rule-based sign reader, then a hold gate, which sends a technique to the game engine. Keys and taps reach the engine directly. The engine sends events to the 3D stage, the HUD and the audio.">
+      <div class="fx"><svg class="flow" viewBox="0 0 1100 470" role="img" aria-label="Webcam video goes into the MediaPipe hand model. A cloud tactician sends battle plans to the boss brain. Its 21 hand points go to a rule-based sign reader, then a hold gate, which sends a technique to the game engine. Keys and taps reach the engine directly. The engine sends events to the 3D stage, the HUD and the audio.">
         <defs>
           <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
         </defs>
@@ -138,10 +138,17 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
           <rect x="848" y="378" width="230" height="70" rx="6" fill="#231519" stroke="currentColor" stroke-opacity=".5"/>
           <text x="962" y="406" font-weight="700">Audio</text><text x="962" y="426" font-size="12" fill-opacity=".75">synthesised live (Web Audio)</text>
         </g>
+        <rect x="22" y="200" width="180" height="120" rx="8" fill="#3a1510" stroke="#ff5a3c" stroke-width="2"/>
+        <text x="112" y="222" font-size="11" font-weight="700" fill="#ff5a3c" text-anchor="middle">AI · CLOUD LLM</text>
+        <text x="112" y="244" font-size="14" font-weight="700" fill="currentColor" text-anchor="middle">Tactician</text>
+        <text x="112" y="263" font-size="12" fill="currentColor" fill-opacity=".8" text-anchor="middle">OpenRouter · Claude Haiku</text>
+        <text x="112" y="280" font-size="12" fill="currentColor" fill-opacity=".8" text-anchor="middle">via /api/boss-plan</text>
+        <text x="112" y="300" font-size="12" fill="currentColor" fill-opacity=".8" text-anchor="middle">key stays on server</text>
+        <g stroke="currentColor" stroke-width="1.6"><line x1="202" y1="262" x2="646" y2="262" stroke-dasharray="4 4" marker-end="url(#ar)"/></g>
         <text x="22" y="400" font-size="12" fill="currentColor" fill-opacity=".7">What you</text>
         <text x="22" y="416" font-size="12" fill="currentColor" fill-opacity=".7">see and hear</text>
       </svg></div>
-      <figcaption>The two red boxes are the AI. The hand model turns pixels into hand points. The boss brain watches how each of its attacks ends and adapts. Everything else is plain code, so the same hand pose always gives the same technique.</figcaption>
+      <figcaption>The red boxes are the AI. The tactician plans each boss phase and the brain carries the plan out every frame. The hand model turns pixels into hand points. The boss brain watches how each of its attacks ends and adapts. Everything else is plain code, so the same hand pose always gives the same technique.</figcaption>
     </figure>
     <div class="key"><span><i style="background:#ff5a3c"></i>AI model (machine learning)</span><span><i style="background:#e6b866"></i>Game logic</span><span><i style="background:#4a3036"></i>Plain code</span></div>
   </div>
@@ -172,6 +179,18 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
           <li><b>Where:</b> <code>src/game/brain.js</code>, on top of the hand-written boss patterns in <code>engine.js</code>.</li>
         </ul>
       </div>
+      <div class="card ai">
+        <span class="tag ml">Cloud LLM</span>
+        <h3>The tactician (OpenRouter)</h3>
+        <ul>
+          <li><b>What:</b> a language model (default <code>anthropic/claude-haiku-5.5</code> on OpenRouter, changeable with <code>OPENROUTER_MODEL</code>) that acts as the boss's strategist.</li>
+          <li><b>When:</b> only at a boss intro, each phase change and after you lose a life, about 3–5 calls a fight. A plan arrives in about a second while the fight keeps going.</li>
+          <li><b>What it gets:</b> a few numbers: how often you used each technique, and how each boss attack ended (hit, blocked, perfect, dodged). No camera data, nothing personal.</li>
+          <li><b>What it returns:</b> strict JSON: a weight for each of the boss's moves, a focus (pressure, bait your Shield, break your guard, punish charging, patience), the habit it is exploiting, and a taunt the boss says.</li>
+          <li><b>Why this split:</b> a language model is too slow for frame-by-frame combat but good at reading a whole fight. So it plans and the local brain executes.</li>
+          <li><b>Safety and cost:</b> the key lives only in the server function (<code>api/boss-plan.js</code>), answers are validated and clamped, calls time out after 4 s, 220 output tokens max. If it is down, the local brain plays alone.</li>
+        </ul>
+      </div>
       <div class="card">
         <span class="tag no">Not AI</span>
         <h3>Everything else</h3>
@@ -179,7 +198,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
           <li><b>Sign reader:</b> measures how far each finger is curled and spread from the 21 points, then names the sign. Pure geometry.</li>
           <li><b>Characters:</b> sculpted from maths (signed distance fields) and meshed in the browser. No generated images.</li>
           <li><b>Music and sound:</b> synthesised live with Web Audio. No samples, no generated audio.</li>
-          <li><b>No LLM, no API key</b> and no cloud service anywhere in the game.</li>
+          <li><b>The only cloud call</b> is the tactician; the game is fully playable without it.</li>
         </ul>
       </div>
     </div>
