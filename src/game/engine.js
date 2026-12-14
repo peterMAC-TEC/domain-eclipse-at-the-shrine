@@ -74,7 +74,7 @@ export class Game {
     Object.assign(this, {
       status: 'idle', t: 0, ci: -1, chapter: null, stage: null, stageAt: 0,
       stats: defaultStats(), boons: [],
-      health: 100, energy: 100, lives: 3, score: 0, checkpointScore: 0,
+      health: 100, energy: 100, lives: 3, score: 0, checkpointScore: 0, lastHitBy: null,
       streak: 0, streakUntil: 0, guardUntil: 0, guardAt: -9, domainUntil: 0, finisherOpens: 0, finisherAt: 0, shattered: false,
       cd: {}, counts: { red: 0, blue: 0, slash: 0, guard: 0, domain: 0 }, recent: [],
       run: { blocks: 0, perfects: 0, kills: 0, hits: 0, retries: 0, startedAt: 0, domainFinish: false },
@@ -655,6 +655,7 @@ export class Game {
   // ---------------------------------------------------------------- damage to the player
   strike(attackKey, { follow = false, damage = null, source = 'boss' } = {}) {
     const a = ATTACKS[attackKey] || ATTACKS.cleave;
+    this.lastHitBy = { attack: (ATTACKS[attackKey] || ATTACKS.cleave).name, by: source === 'boss' ? (this.foe?.name || '') : (this.foe?.name || 'a wraith'), hint: a.hint || '' };
     if (this.dodging) { this.evade(attackKey, this.t - this.dodgeAt <= PERFECT_DODGE); return; }
     if (a.unblockable) { this.takeHit(attackKey, a.damage + (this.phase - 1) * 3, source); return; }
     if (this.guarding && a.perfectOnly && this.t - this.guardAt > this.stats.perfectWindow + 0.12) {
@@ -689,6 +690,7 @@ export class Game {
   }
 
   takeHit(attackKey, base, source) {
+    if (!this.lastHitBy || this.lastHitBy.attack !== ATTACKS[attackKey]?.name) this.lastHitBy = { attack: ATTACKS[attackKey]?.name || 'a strike', by: this.foe?.name || '', hint: ATTACKS[attackKey]?.hint || '' };
     if (source === 'boss' && this.chapter.kind === 'boss') this.brain.observe(attackKey, 'hit');
     const dmg = Math.round(base * this.diff.taken * this.stats.armor);
     this.health = Math.max(0, this.health - dmg);
@@ -712,8 +714,9 @@ export class Game {
       this.run.retries++;
       this.score = this.checkpointScore;
       const i = this.ci;
+      const fell = { lives: this.lives, chapter: this.chapter?.title || '', by: this.lastHitBy };
       this.enter(i);
-      this.emit('retry', this.lives);
+      this.emit('retry', fell);
     } else {
       this.status = 'defeat';
       this.emit('defeat');

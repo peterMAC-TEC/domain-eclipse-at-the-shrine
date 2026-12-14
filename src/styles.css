@@ -979,3 +979,28 @@ body.storytime .toasts, body.storytime .dodge-btn, body.storytime .title-card, b
 .notice[hidden] { display: none; }
 .notice p { margin: 0; flex: 1; }
 .notice button { flex: none; min-width: 44px; min-height: 36px; background: transparent; color: var(--gold, #d5ae62); border: 1px solid currentColor; font: inherit; font-weight: 700; letter-spacing: .1em; cursor: pointer; }
+/* training on narrow screens: while an attack is coming, the lesson card shrinks to its title so the enemy stays visible */
+@media (max-width: 860px) {
+  body.drill.threat #coach-text { display: none; }
+  body.drill.threat .coach { padding-block: 6px; }
+}
+/* Boss Rush briefing */
+.rush-sheet .rush-lede { margin: 0 0 10px; color: #e6dcd6; line-height: 1.5; }
+.rush-sheet .rush-list { margin: 0 0 10px; padding-left: 1.2em; display: grid; gap: 6px; font-size: .9em; line-height: 1.4; }
+.rush-sheet .rush-list b { font-family: var(--serif); color: var(--gold, #d5ae62); }
+.rush-sheet .rush-rules { margin: 0 0 8px; font-size: .8em; color: var(--dim); line-height: 1.5; }
+.rush-sheet .rush-best { margin: 0 0 12px; font-weight: 700; letter-spacing: .08em; color: var(--gold, #d5ae62); }
+.rush-sheet .rush-best:empty { display: none; }
+/* "you fell" card after a lost life */
+.fallen { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100vw - 24px)); padding: 14px 20px 16px; text-align: center; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(20, 4, 6, .92) 12%, rgba(20, 4, 6, .92) 88%, transparent); border-block: 1px solid rgba(255, 70, 60, .5); }
+.fallen[hidden] { display: none; }
+.fallen.show { animation: fallen-in .35s ease-out; }
+.fallen small { display: block; letter-spacing: .4em; font-size: .64em; font-weight: 700; color: #ff5a4a; }
+.fallen strong { display: block; font-family: var(--serif); font-size: 1.5rem; margin: 4px 0 6px; }
+.fallen p { margin: 0 0 8px; font-size: .84em; line-height: 1.45; color: #eadcd6; }
+.fallen-lives { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: .9em; }
+.fallen-lives i { font-style: normal; color: #4a3036; } .fallen-lives i.on { color: #ff5a4a; }
+.fallen-lives span { margin-left: 6px; font-size: .8em; letter-spacing: .1em; color: var(--dim); }
+@keyframes fallen-in { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .fallen.show { animation: none; } }
+body.fell #title-card { opacity: 0 !important; transition: opacity .2s; }

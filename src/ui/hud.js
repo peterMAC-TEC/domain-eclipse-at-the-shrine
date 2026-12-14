@@ -349,16 +349,34 @@ export class HUD {
         ['LIVES KEPT', g.lives], ['DOMAIN FINISH', s.domainBonus ? 'YES' : 'no'],
       ].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('') + (s.newBest ? '<div><b>★</b><small>NEW BEST</small></div>' : '');
       $('restart').firstChild.textContent = 'Walk the road again ';
+      $('retry-chapter').hidden = true;
     } else {
       $('end-kicker').textContent = 'THE CURSE HOLDS';
       $('end-title').textContent = 'You fall.';
       $('end-text').textContent = 'The bell stays silent. Press R to climb again.';
       $('end-grid').innerHTML = `<div><b>${g.score.toLocaleString()}</b><small>SCORE</small></div><div><b>${g.chapter?.title ?? ''}</b><small>FELL AT</small></div>`;
-      $('restart').firstChild.textContent = 'Try again ';
+      $('restart').firstChild.textContent = 'Start over ';
+      $('retry-chapter').hidden = !g.chapter?.id || g.chapter.id === 'train';
+      if (!$('retry-chapter').hidden) $('end-text').textContent = 'The bell stays silent. Press C to retry this chapter, or R to climb from the start.';
+      if (g.lastHitBy?.attack) $('end-text').textContent = `${g.lastHitBy.attack} landed the last blow. ${g.lastHitBy.hint ? g.lastHitBy.hint + '. ' : ''}Press C to retry this chapter, or R to climb from the start.`;
     }
-    $('restart').focus({ preventScroll: true });
+    ($('retry-chapter').hidden ? $('restart') : $('retry-chapter')).focus({ preventScroll: true });
   }
   hideEnd() { $('end').hidden = true; }
+
+  /** A life was lost: say what landed the blow, how to answer it, where you restart and how many lives remain. */
+  fallen(f) {
+    const by = f?.by;
+    $('fallen-title').textContent = by?.attack ? `${by.attack}${by.by ? ` · ${by.by.split(',')[0]}` : ''}` : 'Your guard broke';
+    $('fallen-text').textContent = `${by?.hint ? `${by.hint}. ` : ''}Back to the start of ${f?.chapter || 'this chapter'} — your score returns to the checkpoint.`;
+    $('fallen-lives').innerHTML = [0, 1, 2].map((i) => `<i class="${i < (f?.lives ?? 0) ? 'on' : ''}">♥</i>`).join('') + `<span>${f?.lives ?? 0} ${f?.lives === 1 ? 'life' : 'lives'} left</span>`;
+    const el = $('fallen');
+    el.hidden = false;
+    document.body.classList.add('fell');
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this.fallenT);
+    this.fallenT = setTimeout(() => { el.hidden = true; document.body.classList.remove('fell'); }, 4200);
+  }
 
   // ---------------------------------------------------------------- per frame
   update(stage, now) {
@@ -481,6 +499,7 @@ export class HUD {
     this.updateJourney(g);
     const fade = !!g.telegraph || g.status === 'finisher';
     if (this.cache.dlgfade !== fade) { this.cache.dlgfade = fade; this.ref('dialogue').classList.toggle('faded', fade); }
+    if (this.cache.threat !== !!g.telegraph) { this.cache.threat = !!g.telegraph; document.body.classList.toggle('threat', !!g.telegraph); }
     this.setDanger(g.telegraph ? Math.max(0, Math.min(1, (g.t - g.telegraph.start) / Math.max(0.01, g.telegraph.end - g.telegraph.start))) : (ch.kind === 'waves' && g.wave?.warned ? 0.7 : 0));
     this.updateCoach(g);
     this.updateRoute(g);

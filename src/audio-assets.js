@@ -53,7 +53,8 @@ export class AudioAssets {
       for (const c of e.cues || []) if (!this.byCue.has(c)) this.byCue.set(c, e);
       if (e.status === 'missing' && !probe) this.missing.push(e);
     }
-    if (this.missing.length) {
+    // a development note only: players never see a list of files we have not supplied yet
+    if (this.missing.length && import.meta.env?.DEV) {
       const slice = this.missing.filter((e) => e.priority === 'slice');
       console.warn(`[audio] ${this.missing.length} of ${doc.assets.length} audio assets are not supplied yet; the procedural synth stands in (TEMPORARY). `
         + `Vertical-slice files still needed:\n${slice.map((e) => `  ${e.id}: ${e.files.join(', ')}`).join('\n')}\nFull list: ASSET_MANIFEST.md`);

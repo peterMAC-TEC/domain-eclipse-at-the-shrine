@@ -157,6 +157,7 @@
   <div id="objective" class="objective" hidden role="status"></div>
   <p id="dialogue" class="dialogue" hidden></p>
   <p id="caption" class="caption" hidden aria-live="polite"></p>
+  <div id="fallen" class="fallen" hidden aria-live="assertive"><small>YOU FELL</small><strong id="fallen-title"></strong><p id="fallen-text"></p><div id="fallen-lives" class="fallen-lives"></div></div>
   <div id="notice" class="notice" role="alert" hidden><p id="notice-text"></p><button id="notice-ok" type="button">OK</button></div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
@@ -237,10 +238,31 @@
     <p id="end-text"></p>
     <div class="end-grid" id="end-grid"></div>
     <div class="start-actions">
+      <button class="primary" type="button" id="retry-chapter" hidden>Retry this chapter <span>C</span></button>
       <button class="primary" type="button" id="restart">Return to the shrine <span>↗</span></button>
       <button class="secondary" type="button" id="to-title">Title</button>
     </div>
     <button class="link feedback-btn" type="button" id="end-feedback" hidden>Tell us what you thought (1 minute) ↗</button>
+  </section>
+
+  <!-- BOSS RUSH BRIEFING -->
+  <section class="screen modal pause" id="rush" hidden role="dialog" aria-modal="true" aria-labelledby="rush-title">
+    <div class="sheet narrow rush-sheet">
+      <h2 id="rush-title">Boss Rush</h2>
+      <p class="rush-lede">The four guardians, back to back. No story, no waves: about three minutes if you fight well.</p>
+      <ol class="rush-list">
+        <li><b>Kagero</b> · lightning — guard early or dodge; Sever cuts his afterimages</li>
+        <li><b>The Fourfold Beast</b> · fire — only a Perfect Block holds its Tailed Roar</li>
+        <li><b>The Lantern Warden</b> · spirit jade — break the lantern shield with Singularity or Sever first</li>
+        <li><b>The Hollow Abbot</b> · void — the longest fight; keep the Forbidden Seal for him</li>
+      </ol>
+      <p class="rush-rules">Three lives for the whole rush. Fill the Seal by landing 7 techniques quickly. Keys: 1 Fireball · 2 Singularity · 3 Shield · 4 Sever · Space Seal · A / D dodge.</p>
+      <p class="rush-best" id="rush-best"></p>
+      <div class="menu-col">
+        <button class="primary" type="button" id="rush-go">Begin the rush</button>
+        <button class="secondary" type="button" id="rush-back">Back</button>
+      </div>
+    </div>
   </section>
 
   <!-- PAUSE -->
@@ -308,8 +330,10 @@
         <li><b>Shield</b> (fist ✊): hold it to block. Cast it shortly before the strike lands for a <b>Perfect Block</b> — it refunds energy and counter-strikes.</li>
         <li><b>Seal:</b> land 7 techniques with less than five seconds between them. A full Seal unlocks the <b>Forbidden Seal</b>: make a circle ◯ by touching your thumb tip to your index tip, one hand (or <kbd>Space</kbd>).</li>
         <li><b>Shields:</b> amber shields shrug off Fireball. Use Singularity or Sever to break them, then strike the stagger.</li>
-        <li><b>Move:</b> press <kbd>W</kbd> (or show any hand sign) when the road opens. Hold it to run between fights. Drag or use arrow keys to look.</li>
-        <li><b>Other keys:</b> <kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>C</kbd> camera · <kbd>R</kbd> restart after a defeat.</li>
+        <li><b>Move:</b> press <kbd>W</kbd> (or show any hand sign) when the road opens. Hold it to run between fights. Drag, or <kbd>↑</kbd> / <kbd>↓</kbd>, to look.</li>
+        <li><b>Dodge:</b> <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> (or the ‹ › buttons on a touch screen) step out of the way — the only answer to lightning that marks the ground.</li>
+        <li><b>Finisher:</b> when a boss kneels, <kbd>F</kbd> (or the Crossed Seal) ends it. <kbd>X</kbd> skips the finishing cinematic.</li>
+        <li><b>Other keys:</b> <kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>C</kbd> camera (or retry the chapter after a defeat) · <kbd>R</kbd> start over after a defeat · <kbd>H</kbd> this help · <kbd>PgUp</kbd> / <kbd>PgDn</kbd> scroll it.</li>
       </ul>
       <div class="actions"><button class="primary" type="button" id="help-close">Got it</button></div>
     </div>

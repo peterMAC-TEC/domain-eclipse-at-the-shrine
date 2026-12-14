@@ -150,7 +150,7 @@ export async function loadAllCharacters(stage, { probe = false } = {}) {
     stage.attachCharacter?.(def.replaces, rig, { weapon });
     loaded.push(def);
   }
-  if (missing.length) {
+  if (missing.length && import.meta.env?.DEV) {
     console.warn(`[characters] ${missing.length} character models not supplied; TEMPORARY procedural models are in use:\n${missing.map((d) => `  ${d.id} ${d.name}: public/${manifest.base}${d.file}`).join('\n')}\nSee ASSET_MANIFEST.md`);
   }
   return { manifest, loaded, missing };

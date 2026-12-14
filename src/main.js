@@ -157,11 +157,12 @@ function route(type, payload) {
     case 'shatter': audio.play('shatter'); break;
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
-    case 'retry': audio.play('retry'); hud.toast(`Life lost — ${payload} left`, 'bad'); break;
+    case 'retry': audio.play('retry'); hud.fallen(payload); break;
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': noteWin(); trackFinished(); audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
+    case 'won': noteWin(); trackFinished();
+      if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
@@ -409,6 +410,18 @@ moveBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add('w
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => moveBtn.addEventListener(ev, () => keys.delete('w')));
 
 // ------------------------------------------------------------------ keyboard
+// open sheets (How to play, Settings, Practice) scroll with PageUp/PageDown, Home/End and the arrow keys
+addEventListener('keydown', (e) => {
+  if (e.target.matches?.('input, select, textarea')) return;
+  const sheet = ['help', 'settings', 'dojo'].map((id) => $(id)).find((el) => el && !el.hidden)?.querySelector('.sheet');
+  if (!sheet) return;
+  const page = sheet.clientHeight * 0.85;
+  const by = { PageDown: page, PageUp: -page, ArrowDown: 60, ArrowUp: -60, Home: -1e6, End: 1e6, ' ': e.shiftKey ? -page : page }[e.key];
+  if (by === undefined || (e.key === ' ' && e.target.matches?.('button'))) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  sheet.scrollBy({ top: by, behavior: settings.reduced ? 'auto' : 'smooth' });
+}, true);
 const KEYMAP = { '1': 'red', '2': 'blue', '3': 'guard', '4': 'slash', ' ': 'domain', f: 'finisher', a: 'dodgeL', d: 'dodgeR', ArrowLeft: 'dodgeL', ArrowRight: 'dodgeR', x: 'skip' };
 addEventListener('keydown', (e) => {
   if (e.target.matches?.('input, select, textarea')) return;
@@ -417,10 +430,12 @@ addEventListener('keydown', (e) => {
     if (!$('settings').hidden) { closeSettings(); return; }
     if (!$('help').hidden) { closeHelp(); return; }
     if (!$('dojo').hidden) { closeDojo(); return; }
+    if (!$('rush').hidden) { $('rush').hidden = true; return; }
     if (!$('intro').hidden) return;
     setPaused(!paused);
     return;
   }
+  if (k === 'c' && game.status === 'defeat' && game.chapter?.id) { begin({ ...lastStart, from: game.chapter.id, camera: false }); return; }
   if (k === 'm') { toggleSound(); return; }
   if (k === 'c') { toggleCamera(); return; }
   if (k === 'h') { $('help').hidden ? openHelp() : closeHelp(); return; }
@@ -570,8 +585,20 @@ $('btn-camera').addEventListener('click', () => { audio.unlock(); toggleCamera()
 $('btn-pause').addEventListener('click', () => setPaused(!paused));
 $('start-camera').addEventListener('click', () => begin({ camera: true }));
 $('start-keyboard').addEventListener('click', () => begin({}));
-$('start-demo').addEventListener('click', () => begin({ from: 'rival', demo: true }));
+// Boss Rush: a short briefing first (who you will face, the rules, your best time), then the four fights
+const rushBest = () => Number(localStorage.getItem('domain2-rush-best') || 0);
+$('start-demo').addEventListener('click', () => {
+  const b = rushBest();
+  $('rush-best').textContent = b ? `Your best rush: ${Math.floor(b / 60)}:${String(Math.round(b % 60)).padStart(2, '0')}` : '';
+  $('rush').hidden = false;
+  $('rush-go').focus({ preventScroll: true });
+});
+$('rush-back').addEventListener('click', () => { $('rush').hidden = true; });
+$('rush-go').addEventListener('click', () => { $('rush').hidden = true; rushStarted = performance.now(); begin({ from: 'rival', demo: true }); });
+let rushStarted = 0;
 $('restart').addEventListener('click', () => begin({ ...lastStart }));
+// after a defeat: pick up again at the chapter you fell in (a fresh set of lives), instead of from the very start
+$('retry-chapter').addEventListener('click', () => { const id = game.chapter?.id; if (id) begin({ ...lastStart, from: id }); });
 $('to-title').addEventListener('click', toTitle);
 $('pause-resume').addEventListener('click', () => setPaused(false));
 $('pause-settings').addEventListener('click', openSettings);
@@ -601,7 +628,7 @@ function syncValues() {
     const el = $(id); if (el.type === 'checkbox') el.checked = !!settings[k]; else el.value = settings[k];
   });
 }
-function openSettings() { $('asset-status').textContent = assetStatusText(); syncValues(); $('settings').hidden = false; $('set-master').focus({ preventScroll: true }); }
+function openSettings() { const as = $('asset-status'); as.hidden = !import.meta.env.DEV; as.textContent = import.meta.env.DEV ? assetStatusText() : ''; /* developer note only */ syncValues(); $('settings').hidden = false; $('set-master').focus({ preventScroll: true }); }
 function closeSettings() { $('settings').hidden = true; }
 function openHelp() { $('help').hidden = false; $('help-close').focus({ preventScroll: true }); }
 function closeHelp() { $('help').hidden = true; }
