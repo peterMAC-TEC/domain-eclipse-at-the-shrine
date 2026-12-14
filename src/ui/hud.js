@@ -3,9 +3,15 @@ import { TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, COM
 
 export const $ = (id) => document.getElementById(id);
 
+// Training camp: one card per move. sign = how to make it, does = what it is for.
+const DRILL_COACH = {
+  red: { sign: 'Open palm ✋', key: '1', does: 'Hold to charge, push toward the camera to launch. Your main damage.' },
+  blue: { sign: 'L-sign: index up, thumb out', key: '2', does: 'A gravity well. Cracks armour and shields that shrug off Fireball.' },
+  slash: { sign: 'V-sign ✌', key: '4', does: 'A fast blade. Cheap, quick, and it cuts through illusions.' },
+  guard: { sign: 'Fist ✊', key: '3', does: 'Wait for the red flare, then Shield as it lands. Late = Perfect Block.' },
+  domain: { sign: 'Circle ◯: thumb tip on index tip', key: 'Space', does: 'The Forbidden Seal. In battle it needs a full Seal and binds a boss.' },
+};
 const COACH = {
-  attack: { step: 'LESSON 1 / 2', title: 'Strike the Wisp', text: 'Press <kbd>1</kbd> <kbd>2</kbd> or <kbd>4</kbd> — or show an open palm ✋, an L, or a V ✌ with either hand. On touch, tap a technique below.' },
-  block: { step: 'LESSON 2 / 2', title: 'Guard against its strike', text: 'When it flares red, press <kbd>3</kbd> or make a fist. Cast late for a <b>Perfect Block</b> — it refunds energy and hits back.' },
   gate: { step: 'THE ROAD OPENS', title: 'Move on', text: 'Press <kbd>W</kbd>, tap <b>Run</b>, or show any hand sign. Hold <kbd>W</kbd> to run between fights.' },
   wraith: { step: 'WRAITHS', title: 'Banish them', text: 'Hit each wraith with any technique. They lunge on a timer — keep your <b>Shield</b> (fist ✊) ready.' },
   armored: { step: 'ARMOURED WRAITH', title: 'Break the plates', text: 'Amber armour shrugs off Fireball. Use <b>Singularity</b> or <b>Sever</b> first.' },
@@ -272,7 +278,11 @@ export class HUD {
   }
 
   say(text, seconds = 4.5) {
-    $('dialogue').textContent = text;
+    // "WHO · line": the speaker becomes a small label above the line, like a film subtitle
+    const m = /^([A-Z][A-Z .'’]{1,20}) · (.+)$/.exec(text);
+    const el = $('dialogue');
+    el.textContent = '';
+    if (m) { const who = document.createElement('b'); who.className = 'who'; who.textContent = m[1]; el.append(who, m[2]); } else el.textContent = text;
     $('dialogue').hidden = false;
     this.dialogueOn = true;
     this.dialogueUntil = performance.now() + seconds * 1000;
@@ -395,19 +405,20 @@ export class HUD {
       const tech = TECHNIQUES[key];
       const left = g.cooldownLeft(key);
       const total = tech.cooldown * g.stats.cdMul;
-      const locked = key === 'domain' ? ch.kind !== 'boss' : false;
-      const ready = !locked && !g.blockedReason(key) && g.status === 'fight';
+      const drill = ch.kind === 'tutorial';
+      const locked = drill ? key !== g.lesson : key === 'domain' ? ch.kind !== 'boss' : false;
+      const ready = drill ? key === g.lesson && g.status === 'fight' && (key === 'domain' || !g.blockedReason(key)) : !locked && !g.blockedReason(key) && g.status === 'fight';
       const sc = left > 0 ? Math.min(1, left / total) : 0;
       const k = key + 'c';
       if (this.cache[k] !== Math.round(sc * 100)) { this.cache[k] = Math.round(sc * 100); b.cd.style.transform = `scaleY(${sc})`; }
       const own = Math.max(0, (g.cd[key] || 0) - g.t); // the card's own cooldown; the short global cooldown only sweeps
       const onCd = own > 0.05;
-      const sub = onCd ? own.toFixed(1) + 's' : key === 'domain' ? (locked ? 'BOSSES' : g.sealFull ? 'READY' : `${Math.min(7, g.streak)}/7`) : `${tech.cost}`;
+      const sub = onCd ? own.toFixed(1) + 's' : key === 'domain' ? (drill ? (ready ? 'TRY IT' : '') : locked ? 'BOSSES' : g.sealFull ? 'READY' : `${Math.min(7, g.streak)}/7`) : `${tech.cost}`;
       if (this.cache[key + 's'] !== sub) { this.cache[key + 's'] = sub; b.sub.textContent = sub; }
       const m = onCd ? 'cd' : key === 'domain' ? 'seal' : 'cost';
       if (b.sub.dataset.m !== m) b.sub.dataset.m = m;
       const short = !locked && !onCd && g.energy < tech.cost;
-      const cls = `ability${ready ? ' ready' : ''}${locked ? ' locked' : ''}${short ? ' short' : ''}${key === 'domain' && ready ? ' pulse-ready' : ''}`;
+      const cls = `ability${ready ? ' ready' : ''}${locked ? ' locked' : ''}${short ? ' short' : ''}${(key === 'domain' || drill) && ready ? ' pulse-ready' : ''}`;
       if (b.el.dataset.cls !== cls) { b.el.dataset.cls = cls; b.el.className = cls; b.el.setAttribute('aria-disabled', String(locked || short || onCd)); }
       if (key === 'domain') b.pips.forEach((p, i) => p.classList.toggle('on', i < g.streak));
     }
@@ -694,7 +705,6 @@ export class HUD {
       const c = COMBOS.find((c) => c.seq[0] === last.key && g.t - last.t < c.window && (g.comboCd?.[c.id] || 0) <= g.t && (!c.needsBlock || g.lastBlockAt >= last.t));
       if (c) combo = `<b>COMBO NOW</b> ${sg(c.seq[1])} → <strong style="color:${c.color}">${c.name}</strong><span class="tl" style="--k:${(Math.round(Math.max(0, 1 - (g.t - last.t) / c.window) * 10) / 10).toFixed(1)}"></span>`;
     }
-    if (!combo && g.status === 'fight') combo = `<b>COMBOS</b> ${COMBOS.filter((c) => !c.needsBlock).map((c) => `${TECHNIQUES[c.seq[0]].key}→${TECHNIQUES[c.seq[1]].key} ${c.name}`).join(' · ')}`;
     this.show('route-combo', !!combo);
     this.html('route-combo', combo);
   }
@@ -702,21 +712,28 @@ export class HUD {
   updateCoach(g) {
     let key = null;
     const ch = g.chapter;
-    if (ch.kind === 'tutorial') key = g.lesson;
+    if (ch.kind === 'tutorial') key = g.lesson === 'done' ? null : `drill:${g.lesson}`;
     else if (g.status === 'gate') key = 'gate';
     else if (ch.kind === 'waves' && g.wave?.wr) key = g.wave.wr.kind === 'armored' ? 'armored' : 'wraith';
-    else if (ch.id === 'warden' || ch.id === 'rival' || ch.id === 'beast') key = ch.id;
     else if (ch.id === 'final') key = g.hollowed ? 'hollow' : g.streak >= 3 || g.stageTime > 18 ? 'seal' : null;
-    if (key && !['attack', 'block'].includes(key) && this.seen.has(key)) key = null;
-    if (key && !['attack', 'block'].includes(key) && this.coachKey !== key) {
+    const drill = key?.startsWith('drill:');
+    if (key && !drill && this.seen.has(key)) key = null;
+    if (key && !drill && this.coachKey !== key) {
       clearTimeout(this.coachT);
       this.coachT = setTimeout(() => { this.markSeen(key); this.coachHide = true; }, 9000);
       this.coachHide = false;
     }
     if (key !== this.coachKey) { this.coachKey = key; this.coachHide = false; }
-    const on = !!key && !this.coachHide && !g.telegraph;
+    const on = !!key && !this.coachHide && (drill || !g.telegraph);
     this.show('coach', on);
-    if (on) {
+    document.getElementById('coach')?.classList.toggle('drill', !!drill);
+    if (on && drill) {
+      const k = key.slice(6), d = DRILL_COACH[k], t = TECHNIQUES[k];
+      const i = ['red', 'blue', 'slash', 'guard', 'domain'].indexOf(k);
+      this.text('coach-step', `TRAINING · ${i + 1} / 5`);
+      this.html('coach-title', `<span class="drill-ico" style="--hue:${t.color}">${signSVG(k, 46)}</span>${t.name}`);
+      this.html('coach-text', `<b>${d.sign}</b> · or <kbd>${d.key}</kbd> / tap the card<br>${d.does}<span class="drill-dots">${[0, 1, 2, 3, 4].map((j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</span>`);
+    } else if (on) {
       const c = COACH[key];
       this.text('coach-step', c.step);
       this.text('coach-title', c.title);

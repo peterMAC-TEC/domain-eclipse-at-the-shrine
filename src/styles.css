@@ -809,7 +809,7 @@ body.cine .route { opacity: 0; }
   .route-head { margin-bottom: 3px; }
   .route-combo { margin-top: 4px; padding-top: 4px; }
   .charge-ring { width: 104px; height: 104px; }
-  body.route-on .cue { top: 196px; }
+  body.route-on .cue:not(.has-sign) { top: 196px; }
 }
 @media (prefers-reduced-motion: reduce) { .charge-ring.full, .route li.now::before { animation: none; } }
 
@@ -861,3 +861,35 @@ body.cine .route { opacity: 0; }
   .ability strong { font-size: .6em; letter-spacing: .01em; line-height: 1.1; overflow-wrap: anywhere; white-space: normal; }
 }
 @media (max-width: 380px) { .ability strong { font-size: .54em; letter-spacing: 0; } }
+/* ---------------------------------------------------------------- training camp */
+.coach.drill { left: 50%; transform: translateX(-50%); top: 92px; bottom: auto; width: min(380px, 92vw); text-align: center; border-left: 1px solid var(--line); border-top: 3px solid var(--vermilion); padding: 14px 18px 12px; animation: drillIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.coach.drill strong { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.5em; }
+.coach.drill .drill-ico { color: var(--hue); display: inline-grid; filter: drop-shadow(0 0 10px var(--hue)); }
+.coach.drill p { font-size: .86em; }
+.coach.drill p b { color: #fff; }
+.drill-dots { display: flex; justify-content: center; gap: 7px; margin-top: 9px; }
+.drill-dots i { width: 22px; height: 3px; background: rgba(255, 255, 255, .18); border-radius: 2px; transition: background .3s; }
+.drill-dots i.done { background: var(--gold); }
+.drill-dots i.now { background: var(--vermilion); box-shadow: 0 0 8px var(--vermilion); }
+@keyframes drillIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.97); } }
+.drill-skip { position: absolute; right: 18px; top: 74px; z-index: 6; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .18); color: #d9d2cc; font: 600 .72rem var(--hud, inherit); letter-spacing: .14em; text-transform: uppercase; padding: 7px 12px; cursor: pointer; }
+.drill-skip:hover { color: #fff; border-color: rgba(255, 255, 255, .4); }
+body.drill #route, body.drill #run-hud .journey { display: none !important; }
+/* ---------------------------------------------------------------- camera: no self-view once calibrated
+   The live preview is for calibration only (title, dojo, training camp). In the run it becomes a quiet status pill:
+   a dot that turns green on a recognised sign, plus the sign's name. Your face is never on screen mid-fight. */
+body.running:not(.drill) #tracking { width: auto; max-width: 260px; padding: 6px 12px 6px 26px; top: auto; bottom: calc(var(--bottom-h) + 14px); left: 18px; border-radius: 99px; background: rgba(10, 8, 10, .55); backdrop-filter: blur(6px); border-color: rgba(255, 255, 255, .1); font-size: .74em; }
+body.running:not(.drill) #tracking .panel-title, body.running:not(.drill) #tracking .preview, body.running:not(.drill) #tracking progress, body.running:not(.drill) #tracking details { display: none; }
+body.running:not(.drill) #tracking #detected { margin: 0; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: #cfc6c0; }
+body.running:not(.drill) #tracking::before { content: ''; position: absolute; left: 11px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #6d6460; }
+body.running:not(.drill) #tracking[data-state="low"]::before { background: #ffcf7a; }
+body.running:not(.drill) #tracking[data-state="ok"]::before { background: #5ad88a; box-shadow: 0 0 8px #5ad88a; }
+/* training camp on a phone: keep the calibration preview small and out of the card's way */
+@media (max-width: 860px) { body.drill #tracking { width: 120px; top: auto; bottom: calc(var(--bottom-h) + 12px); left: 10px; } body.drill #tracking details, body.drill #tracking .panel-title { display: none; } }
+/* the warning never stretches: it is as tall as its text (it was pinned top and bottom on narrow screens) */
+.cue { height: max-content; align-content: start; }
+/* subtitles: the speaker's name as a small caps label, the line itself lighter; slimmer on phones */
+@media (max-width: 860px) { .dialogue { font-size: .8em; padding: .45em .9em; max-width: 92vw; line-height: 1.35; } }
+.dialogue .who { display: block; font: 700 .62em var(--hud, sans-serif); letter-spacing: .3em; color: var(--gold); margin-bottom: 2px; }
+@media (max-width: 860px) { .coach.drill { top: 112px; } .drill-skip { top: 66px; right: 10px; padding: 5px 9px; font-size: .62rem; } }
+body.drill .toasts { top: 50%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); align-items: center; }

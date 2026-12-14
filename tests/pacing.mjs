@@ -8,7 +8,8 @@ for (const pace of [0.7, 1.2]) {
     else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.4) g.cast(g.exec.wait.sign); }
     else if (g.status === 'fight') {
       const tg = g.telegraph;
-      if (g.executionReady) g.cast('guard');
+      if (g.chapter.kind === 'tutorial') { if (g.lesson === 'guard') { if (tg && tg.end - g.t < 0.35) g.cast('guard'); } else if (g.t >= nextAct && g.lesson !== 'done') { g.cast(g.lesson); nextAct = g.t + pace; } }
+      else if (g.executionReady) g.cast('guard');
       else if (tg?.lanes) { if (tg.lanes.includes(g.lane)) g.cast(tg.lanes.includes(g.lane - 1) || g.lane === -1 ? 'dodgeR' : 'dodgeL'); }
       else if (tg && tg.key === 'mirage' && tg.end - g.t > 0.3) g.cast('slash');
       else if ((tg && tg.end - g.t < 0.35) || (g.followUp && g.followUp.at - g.t < 0.3) || (g.chapter.kind === 'waves' && g.wave.wr && g.wave.warned && g.wave.biteAt - g.t < 0.25)) g.cast('guard');

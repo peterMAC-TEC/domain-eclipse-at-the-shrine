@@ -16,7 +16,8 @@ function run(label, { pace = 0, guard = true, diff = 'mid' } = {}) {
       else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.2) g.cast(g.exec.wait.sign); }
       else if (g.status === 'fight') {
         const tg = g.telegraph;
-        if (g.executionReady) g.cast('guard');
+        if (g.chapter.kind === 'tutorial') { if (g.lesson === 'guard') { if (tg && tg.end - g.t < 0.3) g.cast('guard'); } else if (g.t >= next) { g.cast(g.lesson); next = g.t + 0.4; } }
+        else if (g.executionReady) g.cast('guard');
         else if ((guard || cur === 'train') && tg?.lanes) { if (tg.lanes.includes(g.lane)) g.cast(tg.lanes.includes(g.lane - 1) || g.lane === -1 ? 'dodgeR' : 'dodgeL'); }
         else if ((guard || cur === 'train') && ((tg && tg.end - g.t < 0.3) || (g.followUp && g.followUp.at - g.t < 0.25))) g.cast('guard');
         else if (g.t >= next) {

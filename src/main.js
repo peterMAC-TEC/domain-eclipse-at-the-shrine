@@ -75,7 +75,7 @@ function assetStatusText() {
 }
 
 let paused = false;
-let lastStart = { from: 'wake', sealed: false, demo: false };
+let lastStart = { from: 'train', sealed: false, demo: false };
 let tracker = null;
 let trackingWanted = false;
 const keys = new Set();
@@ -157,6 +157,8 @@ function route(type, payload) {
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
+    case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
+    case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
     case 'combo': audio.play('combo', payload); audio.eyeFlash?.(); hud.toast(`COMBO · ${payload.name}`, 'good'); hud.say(`${payload.name} — ${payload.text}`, 2.4); break;
     case 'line': hud.say(`${payload.who} · ${payload.text}`, 5); break;
     case 'substitute': audio.substitute?.(); hud.toast('Substitution — pull him out with Singularity', ''); break;
@@ -186,6 +188,8 @@ function route(type, payload) {
 
 function onChapter(id) {
   const ch = CHAPTERS.find((c) => c.id === id);
+  $('drill-skip').hidden = ch.kind !== 'tutorial';
+  document.body.classList.toggle('drill', ch.kind === 'tutorial');
   const idx = CHAPTERS.indexOf(ch);
   const prev = CHAPTERS[idx - 1];
   const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
@@ -212,7 +216,7 @@ function onChapter(id) {
 }
 
 // ------------------------------------------------------------------ run control
-async function begin({ from = 'wake', sealed = false, camera = false, demo = false } = {}) {
+async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
   dismissBoot(true);
   await audio.unlock();
   lastStart = { from, sealed, demo };
@@ -227,11 +231,13 @@ async function begin({ from = 'wake', sealed = false, camera = false, demo = fal
   game.difficulty = settings.difficulty;
   game.assist = settings.assist;
   game.start({ from, sealed, demo });
+  document.body.classList.add('running');
   $('btn-pause').hidden = false;
   if (camera) startTracking();
 }
 
 function toTitle() {
+  document.body.classList.remove('running', 'drill');
   paused = false;
   $('pause').hidden = true;
   $('btn-pause').hidden = true;
@@ -285,7 +291,7 @@ function act(action, source = 'key', opts = {}) {
     if (nowMs - (failAt[action] || 0) < 450) return false;
     failAt[action] = nowMs;
     const want = game.exec?.wait ? TECHNIQUES[game.exec.wait.sign].name : '';
-    const msg = { energy: 'Not enough Cursed Energy', cooldown: 'Still recharging', seal: 'The Seal is not full — land 7 techniques', locked: 'The Forbidden Seal only opens against a boss', domain: 'The Forbidden Boundary is already open', lesson: game.lesson === 'block' ? 'Now guard — Shield! (fist ✊)' : 'Strike it first', finisher: 'The Forbidden Boundary is not open yet', execSign: `Show ${want}`, skip: 'Finish the ritual first' }[game.lastFail];
+    const msg = { energy: 'Not enough Cursed Energy', cooldown: 'Still recharging', seal: 'The Seal is not full — land 7 techniques', locked: 'The Forbidden Seal only opens against a boss', domain: 'The Forbidden Boundary is already open', lesson: game.lesson === 'guard' ? 'Wait for the flare, then Shield (fist ✊)' : `Try ${TECHNIQUES[game.lesson]?.name || 'the next move'} now`, finisher: 'The Forbidden Boundary is not open yet', execSign: `Show ${want}`, skip: 'Finish the ritual first' }[game.lastFail];
     if (msg && action !== 'finisher') hud.toast(msg, 'bad');
     if (!['finisher', 'dodgeL', 'dodgeR', 'skip'].includes(action) && game.lastFail !== 'exec') { hud.flashAbility(action); audio.play('fail'); }
   }
@@ -374,7 +380,7 @@ async function startTracking() {
       video: $('video'), canvas: $('landmarks'),
       // Fireball only charges when it could launch; otherwise the press goes straight through so the refusal is explained
       redReady: () => game.status !== 'fight' || ['', 'gcd', 'intro'].includes(game.blockedReason('red')),
-      domainReady: () => (game.chapter?.kind === 'boss' && game.status === 'fight' && game.sealFull && !game.domainActive) || !$('dojo').hidden,
+      domainReady: () => (game.chapter?.kind === 'tutorial' && game.lesson === 'domain') || (game.chapter?.kind === 'boss' && game.status === 'fight' && game.sealFull && !game.domainActive) || !$('dojo').hidden,
       onFrame: onSign,
       onError: (err) => { console.error(err); trackingFailed('Tracking stopped. Keys and taps still work.'); },
     });
@@ -438,6 +444,7 @@ function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands,
 }
 
 // ------------------------------------------------------------------ buttons & panels
+$('drill-skip').addEventListener('click', () => { if (game.skipDrill()) $('drill-skip').hidden = true; });
 function toggleSound() {
   audio.setMuted(!audio.muted);
   $('btn-sound').textContent = audio.muted ? 'Sound off' : 'Sound on';
@@ -456,7 +463,7 @@ $('pause-settings').addEventListener('click', openSettings);
 $('pause-help').addEventListener('click', openHelp);
 $('pause-restart').addEventListener('click', () => begin({ ...lastStart }));
 $('pause-title-btn').addEventListener('click', toTitle);
-$('ai-toggle').addEventListener('click', () => { const open = $('ai').hidden; $('ai').hidden = !open; $('ai-toggle').setAttribute('aria-expanded', String(open)); });
+
 $('help-toggle').addEventListener('click', () => ($('help').hidden ? openHelp() : closeHelp()));
 $('open-help-intro').addEventListener('click', openHelp);
 $('help-close').addEventListener('click', closeHelp);

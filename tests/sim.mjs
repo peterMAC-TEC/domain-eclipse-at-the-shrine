@@ -18,7 +18,7 @@ for (const diff of ['peace', 'mid', 'lapse']) {
       if (g.executionReady) { g.cast('guard'); g.step(dt); continue; }
       // Stormfall: step out of the lit lanes
       if (tg?.lanes) { if (tg.lanes.includes(g.lane)) g.cast(tg.lanes.includes(g.lane - 1) || g.lane === -1 ? 'dodgeR' : 'dodgeL'); g.step(dt); continue; }
-      if (g.chapter.kind === 'tutorial' && g.lesson === 'block') { if (tg && tg.end - g.t < 0.5) g.cast('guard'); }
+      if (g.chapter.kind === 'tutorial') { if (g.lesson === 'guard') { if (tg && tg.end - g.t < 0.5) g.cast('guard'); } else if (g.lesson !== 'done') g.cast(g.lesson); }
       else if (tg && tg.key === 'mirage' && tg.end - g.t > 0.3) g.cast('slash');
       // Shield still recharging (the boss baited it): sidestep instead, as the warning card allows
       else if (tg && tg.end - g.t < 0.35 && Math.random() < skill) { if (g.cooldownLeft('guard') > tg.end - g.t || g.energy < 15) { if (!g.dodging) g.cast(g.lane >= 0 ? 'dodgeL' : 'dodgeR'); } else g.cast('guard'); }

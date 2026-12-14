@@ -6,6 +6,8 @@ import { executionFor } from '../data/executions.js';
 import { BossBrain } from './brain.js';
 
 export const ATTACK_KEYS = ['red', 'blue', 'slash'];
+/** Training camp: every move once, in this order (Shield answers a real strike, the circle sign ends it). */
+export const DRILL = ['red', 'blue', 'slash', 'guard', 'domain'];
 const GUARD_TIME = 1.45;
 const DOMAIN_TIME = 7.4;
 const FINISHER_OPEN = 0.9;
@@ -77,7 +79,7 @@ export class Game {
       cd: {}, counts: { red: 0, blue: 0, slash: 0, guard: 0, domain: 0 }, recent: [],
       run: { blocks: 0, perfects: 0, kills: 0, hits: 0, retries: 0, startedAt: 0, domainFinish: false },
       foe: null, telegraph: null, followUp: null, timeHit: Infinity, turns: 0, phase: 1,
-      resist: 'none', wardUntil: 0, wave: null, lesson: 'attack', offer: [], sprinting: false,
+      resist: 'none', wardUntil: 0, wave: null, lesson: DRILL[0], drillEndAt: 0, offer: [], sprinting: false,
       hasLanded: false, lastFail: '', hollowed: false, chain: [], demo: false,
       lane: 0, dodgeAt: -9, dodgeUntil: 0, dodgeCd: 0, lastBlockAt: -9,
       exec: null, lastExecution: null, executedBoss: false, fragments: [], enc: null, lastGrade: null,
@@ -86,7 +88,7 @@ export class Game {
   }
 
   /** Begin a run. `from` jumps to a chapter id (used by chapter select); `sealed` pre-fills the Seal. */
-  start({ from = 'wake', sealed = false, demo = false } = {}) {
+  start({ from = 'train', sealed = false, demo = false } = {}) {
     this.reset();
     this.brain.reset();
     this.demo = demo;
@@ -118,7 +120,7 @@ export class Game {
       ci: i, chapter: ch, stage: ch.id, stageAt: this.t,
       phase: 1, turns: 0, telegraph: null, followUp: null, guardUntil: 0, domainUntil: 0,
       streak: 0, streakUntil: 0, cd: {}, wardUntil: 0, resist: 'none', timeHit: Infinity,
-      wave: null, foe: null, shattered: false, hollowed: false, lesson: 'attack', lineIdx: 0,
+      wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
       enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0,
@@ -214,8 +216,15 @@ export class Game {
     if (!tech) return false;
     const ch = this.chapter;
     if (ch.kind === 'tutorial') {
-      if (this.lesson === 'attack' && !ATTACK_KEYS.includes(key)) { this.lastFail = 'lesson'; return false; }
-      if (this.lesson === 'block' && key !== 'guard') { this.lastFail = 'lesson'; return false; }
+      if (this.drillEndAt || key !== this.lesson) { this.lastFail = 'lesson'; return false; }
+      if (key === 'domain') {
+        // the drill's last step: the circle sign, shown in full but without a boss to bind
+        this.counts.domain = (this.counts.domain || 0) + 1;
+        this.emit('cast', 'domain');
+        this.emit('drillStep', 'domain');
+        this.advanceDrill();
+        return true;
+      }
     }
     if (ch.kind === 'waves' && (!this.wave.active || key === 'domain')) { this.lastFail = 'idle'; return false; }
     // execution: when the boss is broken and low, the trigger sign starts the finisher instead
@@ -267,7 +276,7 @@ export class Game {
     }
     this.emit('cast', key);
     const chapterBefore = this.chapter;
-    const cr = tech.damage || key === 'guard' ? this.trackCombo(key) : null;
+    const cr = (tech.damage || key === 'guard') && ch.kind !== 'tutorial' ? this.trackCombo(key) : null; // no combos in the training camp
     if (cr === 'read') return true; // Kagero saw it coming and stepped aside
     if (this.chapter !== chapterBefore || this.status !== 'fight') return true; // the combo already ended the fight
     const ck = this.castCharge;
@@ -375,12 +384,7 @@ export class Game {
     if (!counter && this.resist === key && this.wardUntil > this.t) amount *= 0.62;
 
     if (ch.kind === 'tutorial') {
-      if (this.lesson === 'attack') {
-        this.lesson = 'block';
-        this.telegraph = { key: 'cleave', start: this.t, end: this.t + 2.45, source: 'wisp', resist: 'none' };
-        this.emit('lesson', 'block');
-        this.emit('telegraph', 'cleave');
-      }
+      if (key === this.lesson) { this.emit('drillStep', key); this.advanceDrill(); }
       return;
     }
     if (ch.kind === 'waves') { this.damageWraith(key, amount); return; }
@@ -797,6 +801,7 @@ export class Game {
     }
     if (ch.kind === 'tutorial') {
       if (this.telegraph && this.t >= this.telegraph.end) this.resolveWispStrike();
+      if (this.drillEndAt && this.t >= this.drillEndAt) { this.drillEndAt = 0; this.emit('drillDone'); this.next(); }
       return;
     }
     // bosses
@@ -877,6 +882,29 @@ export class Game {
     if (this.status === 'fight' && foe.breakUntil <= this.t) this.poiseHit(foe.poiseMax * 0.65 + 1, 'domain');
   }
 
+  /** Next move of the training camp; after the last one, a short beat and the story begins. */
+  advanceDrill() {
+    const i = DRILL.indexOf(this.lesson) + 1;
+    this.energy = 100; // the drill teaches signs, not energy management
+    if (i >= DRILL.length) { this.drillEndAt = this.t + 1.4; this.lesson = 'done'; this.emit('lesson', 'done'); return; }
+    this.lesson = DRILL[i];
+    this.emit('lesson', this.lesson);
+    if (this.lesson === 'guard') {
+      // the wisp winds up a strike: Shield it as it lands
+      this.telegraph = { key: 'cleave', start: this.t, end: this.t + 2.6, source: 'wisp', resist: 'none' };
+      this.emit('telegraph', 'cleave');
+    }
+  }
+
+  /** Skip the training camp (players who already know the signs). */
+  skipDrill() {
+    if (this.chapter?.kind !== 'tutorial') return false;
+    this.telegraph = null;
+    this.drillEndAt = 0;
+    this.next();
+    return true;
+  }
+
   resolveWispStrike() {
     const tg = this.telegraph;
     this.telegraph = null;
@@ -885,7 +913,8 @@ export class Game {
       this.run.blocks++;
       this.score += 150;
       this.emit('block', { attack: tg.key, perfect, source: 'wisp' });
-      this.next();
+      this.emit('drillStep', 'guard');
+      this.advanceDrill();
     } else {
       this.telegraph = { key: 'cleave', start: this.t, end: this.t + 2.5, source: 'wisp', resist: 'none' };
       this.emit('trainingRetry');

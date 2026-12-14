@@ -938,6 +938,15 @@ export class GameAudio {
         this.tone({ type: 'square', f: 90 + Math.random() * 60, dur: 0.06, gain: 0.02, lp: 2500 });
         break;
       case 'buffered': this.woodClack(0.04, 1500, t); break;
+      case 'drillStep': { // training camp: a bright two-note temple chime per learned move
+        const k = ['red', 'blue', 'slash', 'guard', 'domain'].indexOf(arg);
+        const base = 523.25 * Math.pow(2, (k < 0 ? 0 : [0, 2, 4, 7, 9][k]) / 12);
+        this.tone({ type: 'triangle', f: base, dur: 0.5, gain: 0.12, attack: 0.004, send: 0.5, at: t + 0.12 });
+        this.tone({ type: 'sine', f: base * 1.5, dur: 0.8, gain: 0.08, attack: 0.004, send: 0.6, at: t + 0.22 });
+        this.sparkle(3, 0.035, t + 0.18, 0.2);
+        break;
+      }
+      case 'drillDone': this.bell(261.6, 0.7, 2.2, t + 0.1); this.choir([261.6, 329.6, 392], 2.4, 0.04, t + 0.1); break;
       case 'read':
         this.tone({ f: 1318, f2: 1975, dur: 0.25, gain: 0.08, send: 0.4 });
         this.caption('Kagero is reading you');
