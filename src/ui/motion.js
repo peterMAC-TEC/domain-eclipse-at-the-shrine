@@ -91,6 +91,7 @@ export function decode(el, { duration = 650 } = {}) {
 
 /** Numbers in the element count up from zero (keeps separators like "2,330"). */
 export function countUp(el, { duration = 900, delay = 0 } = {}) {
+  if (!el) return; // e.g. the seals row on the end screen has no number
   const raw = el.textContent.trim();
   if (reduced() || !/^[\d,]+$/.test(raw)) return;
   const target = Number(raw.replace(/,/g, ''));

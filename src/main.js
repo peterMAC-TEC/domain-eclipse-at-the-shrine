@@ -130,7 +130,7 @@ function route(type, payload) {
   if (type === 'chapter') { game.brain.setPlan(null); if (game.chapter.kind === 'boss') setTimeout(() => tactician?.request(game, 'intro'), 0); }
   else if (type === 'phase') tactician?.request(game, 'phase');
   else if (type === 'retry') setTimeout(() => tactician?.request(game, 'retry'), 0);
-  else if (type === 'tacticianPlan') { if (payload.taunt) hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 5); hud.setTactician(tactician, payload); }
+  else if (type === 'tacticianPlan') { if (payload.taunt && game.status === 'fight') hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 4, 0); hud.setTactician(tactician, payload); }
   switch (type) {
     case 'start': hud.hideEnd(); hud.hideBoon(); break;
     case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); pendingDefeat = false; onChapter(payload); syncBelt(payload); break;
@@ -150,10 +150,10 @@ function route(type, payload) {
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;
     case 'recover': break;
     case 'phase': if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); if ((ENEMIES[game.foe?.key]?.rounds ?? 3) > 1) { audio.play('phase'); hud.toast(`Round ${['', 'I', 'II', 'III'][payload]}`); } if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
-    case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
-    case 'streakLost': hud.toast('Seal faded', 'bad'); break;
+    case 'sealReady': audio.play('sealReady'); hud.toast('Seal ready · circle ◯', 'good'); break;
+    case 'streakLost': break; // the Seal meter emptying says it; a toast here was jargon
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
-    case 'bossDown': hud.dialogueUntil = 0; // a taunt from the fight must not hang over the death
+    case 'bossDown': hud.clearDialogue(); // a taunt from the fight must not hang over the death
       if (payload !== 'final') killCine(game.executedBoss); fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') { if (game.executedBoss) hud.showDefeat(game.chapter, game); else pendingDefeat = true; } break;
     case 'bossGone': hud.hideDefeat(); break;
     case 'finisher': audio.play('finisher'); break;
@@ -708,7 +708,7 @@ function tick(now) {
     fpsSlow = slow ? fpsSlow + 1 : 0;
     if (fpsSlow >= 2 && stage.quality !== 'low') {
       const q = stage.quality === 'high' ? 'medium' : 'low';
-      stage.setQuality(q); fpsSlow = 0; hud.toast(`Graphics eased to ${q} for smoothness (Settings to change)`);
+      stage.setQuality(q); fpsSlow = 0; /* silent: players should feel smoothness, not read about it */
     }
     fpsFrames = 0; fpsT = 0; fpsHitch = false;
   }
@@ -748,6 +748,7 @@ function syncBelt(chapterId) {
 }
 let pendingDefeat = false; // the end card waits until the charm has landed, so it never covers the sealing
 function earnCharm(key) {
+  if (!game.demo) { try { const had = new Set(JSON.parse(localStorage.getItem('domain-seals') || '[]')); had.add(key); localStorage.setItem('domain-seals', JSON.stringify([...had])); } catch { /* private mode */ } markRoad(); }
   if (pendingDefeat) { pendingDefeat = false; hud.showDefeat(game.chapter, game, 250); }
   const el = beltSlot(key);
   if (!el) return;
@@ -763,6 +764,14 @@ function charmTarget() {
   if (!r || !r.width) return null;
   return { x: ((r.left + r.width / 2) / innerWidth) * 2 - 1, y: -((r.top + r.height / 2) / innerHeight) * 2 + 1 };
 }
+
+/** The title's road: guardians you have sealed in the story glow; the bell lights once the story is finished. */
+function markRoad() {
+  let had = []; try { had = JSON.parse(localStorage.getItem('domain-seals') || '[]'); } catch { /* ignore */ }
+  document.querySelectorAll('.road li[data-k]').forEach((li) => li.classList.toggle('sealed', had.includes(li.dataset.k)));
+  document.querySelector('.road .bell')?.classList.toggle('sealed', had.includes('abbot'));
+}
+markRoad();
 
 // ---- anime-style punctuation: speed lines and a one-frame ink inversion on big moments (both skip under Reduce motion)
 function impactFrame(strength = 1) {

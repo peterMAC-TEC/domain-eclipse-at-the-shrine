@@ -12,14 +12,30 @@ function makeHand(side) {
   const sleeveMat = std(0x120c1a, { roughness: 0.7 });
   const trimMat = glow(0xd0182a, 1.5);
 
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.092, 0.03), skin);
-  palm.position.y = 0.046;
-  root.add(palm);
+  // palm: a rounded slab (heel of the hand thicker than the fingers' base), not a box
+  const palmGeo = new THREE.SphereGeometry(0.5, 16, 12);
+  palmGeo.scale(0.088, 0.1, 0.034);
+  const palm = new THREE.Mesh(palmGeo, skin);
+  palm.position.set(0, 0.046, 0);
+  const heel = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8).scale(0.06, 0.045, 0.034), skin);
+  heel.position.set(-side * 0.012, 0.012, 0.004);
+  const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.03, 4, 10).scale(1.25, 1, 0.75), skin);
+  wrist.position.y = -0.012;
+  root.add(palm, heel, wrist);
+  // forearm wraps: cloth bands between the wrist and the sleeve (a shinobi's bound arms)
+  const wrapMat = std(0xe6dcc8, { roughness: 0.9 });
+  for (let i = 0; i < 3; i++) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.031 + i * 0.004, 0.029 + i * 0.004, 0.022, 12), wrapMat);
+    band.position.y = -0.04 - i * 0.022;
+    band.rotation.z = (i % 2 ? 0.12 : -0.1) * side;
+    root.add(band);
+  }
   const knuckle = new THREE.Mesh(new THREE.CapsuleGeometry(0.0155, 0.07, 3, 8), skin);
   knuckle.rotation.z = Math.PI / 2;
   knuckle.position.set(0, 0.092, 0);
   root.add(knuckle);
 
+  const nailMat = std(0xf0c6b6, { roughness: 0.3 });
   const fingers = [];
   for (let i = 0; i < 4; i++) {
     const baseX = side * (-0.03 + i * 0.02);
@@ -33,6 +49,11 @@ function makeHand(side) {
       const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095 - j * 0.0008, len, 3, 8), skin);
       seg.position.y = len / 2;
       joint.add(seg);
+      if (j === 2) { // fingernail
+        const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6).scale(0.014, 0.012, 0.004), nailMat);
+        nail.position.set(0, len * 0.75, 0.0075);
+        joint.add(nail);
+      }
       parent.add(joint);
       joints.push(joint);
       const next = new THREE.Group();
@@ -66,6 +87,8 @@ function makeHand(side) {
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.1, 0.7, 14, 1, true), sleeveMat);
   sleeve.material.side = THREE.DoubleSide;
   sleeve.position.y = -0.3;
+  // cloth folds: a few vertices pushed in so the sleeve is not a perfect tube
+  { const pa = sleeve.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const a = Math.atan2(pa.getZ(i), pa.getX(i)); const f = 1 + Math.sin(a * 5 + pa.getY(i) * 9) * 0.06; pa.setX(i, pa.getX(i) * f); pa.setZ(i, pa.getZ(i) * f); } sleeve.geometry.computeVertexNormals(); }
   const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.007, 6, 24), trimMat);
   cuff.rotation.x = Math.PI / 2;
   cuff.position.y = -0.0;
@@ -139,6 +162,11 @@ export class Hands {
     }
   }
 
+  /** Ren is struck: both hands snap up toward the face and shake, then recover. */
+  flinch(amount = 1) { this.flinchT = Math.min(1, (this.flinchT || 0) + 0.6 * amount); }
+  /** Dodging: the hands swing against the body's lean. */
+  lean(dir) { this.leanV = (this.leanV || 0) + dir * 1.2; }
+
   play(key) { this.active = key; this.t = 0; this.kick = 1; if (this.rig?.play(key, { once: true, fade: 0.08 })) this.rigBusy = 1.1; }
 
   /** Supplied first-person arms GLB (CHR_001_FP) replaces the TEMPORARY procedural hands. */
@@ -153,8 +181,17 @@ export class Hands {
   setHint(sign) { this.hint = ({ fist: 'guard', palm: 'red', v: 'slash', l: 'blue' })[sign] ?? sign; }
   setVisible(v) { this.root.visible = v; }
 
-  update(dt, { bob = 0, speed = 0, reduced = false, turnX = 0, turnY = 0 } = {}) {
+  update(dt, { bob = 0, speed = 0, reduced = false, turnX = 0, turnY = 0, aspect = 1.6 } = {}) {
     this.time += dt;
+    // portrait phones: a narrow view and a tall HUD at the bottom. Bring the hands in from the edges and up above
+    // the technique cards, or Ren's casting happens entirely off screen.
+    const tall = clamp((0.95 - aspect) / 0.45);
+    const fx = 1 - 0.5 * tall, fy = 0.17 * tall, fz = 0.02 * tall;
+    this.flinchT = Math.max(0, (this.flinchT || 0) - dt * 2.2);
+    const fl = this.flinchT || 0;
+    // lean spring
+    this.leanX = this.leanX || 0; this.leanV = this.leanV || 0;
+    this.leanV += (-120 * this.leanX - 14 * this.leanV) * dt; this.leanX += this.leanV * dt;
     // weighted sway: the hands lag behind camera turns on a spring, then settle (less when reduce motion is on)
     this.sw = this.sw || { x: 0, y: 0, vx: 0, vy: 0 };
     const sw = this.sw, k = reduced ? 0.3 : 1;
@@ -195,27 +232,46 @@ export class Hands {
       }
       if (act === 'blue') oz = -0.05 * Math.sin(clamp(this.t / HOLD.blue) * Math.PI);
       if (act === 'domain' || act === 'finisher') oz = -0.03 * Math.sin(this.time * 30) * (1 - clamp(this.t / HOLD[act]));
+      // the off hand answers the casting hand: pulls back to balance a thrust, braces for a cut
+      if (act && h.side < 0 && (act === 'red' || act === 'blue' || act === 'slash')) {
+        const q = clamp(this.t / HOLD[act]), w = Math.sin(q * Math.PI);
+        oz += 0.05 * w; oy -= 0.02 * w; ox += (act === 'slash' ? 0.04 : -0.02) * w;
+      }
       const breathe = Math.sin(this.time * 1.6 + (h.side > 0 ? 0 : 1.3));
       const reach = key ? 0 : 1;
-      c.pos.x = damp(c.pos.x, pose.pos[0] + ox, rate, dt);
-      c.pos.y = damp(c.pos.y, pose.pos[1] + oy + breathe * 0.004 * reach - Math.abs(Math.sin(bob)) * 0.012 * speed, rate, dt);
-      c.pos.z = damp(c.pos.z, pose.pos[2] + oz, rate, dt);
+      // walking: a figure-eight, opposite hands out of phase
+      const walk = speed * (h.side > 0 ? 1 : -1);
+      const wx = Math.sin(bob) * 0.008 * walk, wy = -Math.abs(Math.sin(bob)) * 0.014 * speed;
+      // flinch: up toward the face, tremble
+      const fxl = fl * fl, shake = Math.sin(this.time * 70 + h.side) * 0.006 * fxl;
+      const px = (pose.pos[0] + ox) * fx - h.side * 0.07 * fxl + wx + this.leanX * 0.05;
+      const py = pose.pos[1] + oy + fy + breathe * 0.004 * reach + wy + 0.12 * fxl + shake;
+      const pz = pose.pos[2] + oz + fz + 0.08 * fxl;
+      c.pos.x = damp(c.pos.x, px, rate, dt);
+      c.pos.y = damp(c.pos.y, py, rate, dt);
+      c.pos.z = damp(c.pos.z, pz, rate, dt);
       c.rot.x = damp(c.rot.x, pose.rot[0], rate, dt);
       c.rot.y = damp(c.rot.y, pose.rot[1], rate, dt);
       c.rot.z = damp(c.rot.z, pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
-      for (let i = 0; i < 5; i++) c.curl[i] = damp(c.curl[i], pose.curl[i], rate * 1.2, dt);
+      // fingers close in a wave (index leads, pinky trails) and fidget a little at rest
+      for (let i = 0; i < 5; i++) {
+        const fidget = key ? 0 : Math.sin(this.time * (0.7 + i * 0.23) + i * 1.7 + h.side) * 0.06;
+        c.curl[i] = damp(c.curl[i], clamp(pose.curl[i] + fidget + fxl * 0.4), rate * (1.5 - i * 0.12), dt);
+      }
       c.spread = damp(c.spread, pose.spread, rate, dt);
 
       h.root.position.copy(c.pos);
+      h.root.scale.setScalar(1 - 0.12 * tall);
       h.root.position.x += this.sw.x; h.root.position.y += this.sw.y;
-      h.root.rotation.set(c.rot.x - this.sw.y * 2, c.rot.y + this.sw.x * 1.5, c.rot.z + this.sw.x * 2.5);
+      h.root.rotation.set(c.rot.x + 0.42 * tall - this.sw.y * 2 + fxl * 0.5, c.rot.y + this.sw.x * 1.5, c.rot.z + this.sw.x * 2.5 - h.side * fxl * 0.4 + this.leanX * 0.6);
       // When the wrist pitches forward (palm thrust, L-sign, seals) the forearm points back at the lens. A full-length
       // sleeve then ends a few cm from the camera and blots out the enemy as a giant black disc. Shorten it with pitch,
       // keeping the cuff end fixed at the wrist.
       if (h.sleeve) {
         const pitch = -h.root.rotation.x;
         const t = clamp((pitch - 1.08) / 0.32); const s = 1 - 0.7 * t * t * (3 - 2 * t);
-        h.sleeve.scale.y = s; h.sleeve.position.y = 0.05 - 0.35 * s;
+        const sl = s * (1 - 0.55 * tall) * (act && h.side > 0 ? 0.6 : 1); // the casting arm: show the hand, not a sleeve tunnel
+        h.sleeve.scale.y = sl; h.sleeve.position.y = 0.05 - 0.35 * sl;
       }
       // fingers
       for (let f = 0; f < 4; f++) {

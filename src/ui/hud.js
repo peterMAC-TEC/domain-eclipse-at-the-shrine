@@ -272,12 +272,37 @@ export class HUD {
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.textContent = text;
-    $('toasts').append(el);
-    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+    const box = $('toasts');
+    // never repeat the line already on screen, and never more than two at once: the newest pushes the oldest out
+    if ([...box.children].some((c) => c.textContent === text)) { el.remove(); return; }
+    box.append(el);
+    while (box.children.length > 2) box.firstChild.remove();
     setTimeout(() => el.remove(), 1950);
   }
 
-  say(text, seconds = 4.5) {
+  /**
+   * prio 0: enemy taunts (dropped if anything else is being read), 1: story and coaching (queued, never cut off
+   * before ~2.6 s), 2: urgent (shown at once).
+   */
+  say(text, seconds = 4.5, prio = 1) {
+    const now = performance.now();
+    if (this.dialogueOn && now < (this.dlgReadUntil || 0)) {
+      if (prio === 0 || prio < (this.dlgPrio ?? 0)) return;
+      if (prio === 1) {
+        (this.dlgQueue ||= []).push([text, seconds]);
+        if (this.dlgQueue.length > 2) this.dlgQueue.shift();
+        clearTimeout(this.dlgT);
+        this.dlgT = setTimeout(() => { const n = this.dlgQueue.shift(); if (n) { this.dlgReadUntil = 0; this.say(n[0], n[1], 1); } }, this.dlgReadUntil - now);
+        return;
+      }
+    }
+    this.dlgPrio = prio;
+    this.dlgReadUntil = now + Math.min(seconds, 2.6) * 1000;
+    this.sayNow(text, seconds);
+  }
+  clearDialogue() { this.dlgQueue = []; clearTimeout(this.dlgT); this.dialogueUntil = 0; this.dlgReadUntil = 0; }
+
+  sayNow(text, seconds) {
     // "WHO · line": the speaker becomes a small label above the line, like a film subtitle
     const m = /^([A-Z][A-Z .'’]{1,20}) · (.+)$/.exec(text);
     const el = $('dialogue');
@@ -356,11 +381,13 @@ export class HUD {
       $('end-kicker').textContent = s.endingName ? `DAWN · ENDING: ${s.endingName.toUpperCase()}` : 'DAWN';
       $('end-title').innerHTML = `<span class="rank">${s.rank.rank}</span>`;
       $('end-text').textContent = s.endingText ? `${s.endingText} ${s.rank.text}` : s.rank.text;
-      $('end-grid').innerHTML = [
-        ['SCORE', s.score.toLocaleString()], ['TIME', Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0')],
-        ['BLOCKS', s.blocks], ['PERFECT', s.perfects], ['BANISHED', s.kills], ['HITS TAKEN', s.hits],
-        ['LIVES KEPT', g.lives], ['DOMAIN FINISH', s.domainBonus ? 'YES' : 'no'],
-      ].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('') + (s.newBest ? '<div><b>★</b><small>NEW BEST</small></div>' : '') + (s.endingsFound ? `<div><b>${s.endingsFound} / 2</b><small>ENDINGS FOUND</small></div>` : '');
+      // three numbers that matter, the charms you carried home, and one quiet line for the rest
+      const time = Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0');
+      const charms = [...document.querySelectorAll('#belt .charm.on')].map((c) => `<i style="--hue:${c.style.getPropertyValue('--hue')}">${c.textContent}</i>`).join('');
+      $('end-grid').innerHTML = `<div class="hero-stat"><b>${s.score.toLocaleString()}</b><small>${s.newBest ? '★ NEW BEST' : 'SCORE'}</small></div>`
+        + `<div><b>${time}</b><small>TIME</small></div><div><b>${s.perfects}</b><small>PERFECT BLOCKS</small></div>`
+        + (charms ? `<div class="end-charms">${charms}<small>SEALS CARRIED HOME</small></div>` : '')
+        + `<p class="end-line">${s.hits} hits taken · ${g.lives} lives kept${s.domainBonus ? ' · Domain finish' : ''}${s.endingsFound ? ` · ${s.endingsFound}/2 endings` : ''}</p>`;
       $('restart').firstChild.textContent = 'Walk the road again ';
       $('retry-chapter').hidden = true;
     } else {
@@ -635,8 +662,8 @@ export class HUD {
     } else if (g.status === 'execution') cue = null;
     else if (g.executionReady) {
       const left = Math.max(0, Math.min(1, (g.foe.breakUntil - g.t) / 6.5));
-      cue = { tag: 'EXECUTION READY', title: 'Heaven\u2019s Last Thunder', hint: 'Shield ✊ catches his blade · or Sever ✌ (4) for a quick Seal Breaker', cls: 'exec', line: left,
-        sign: 'guard', signLabel: `${TECHNIQUES.guard.name} · 3`, signNote: 'elemental execution', button: 'Execute · 3', action: 'guard' };
+      cue = { tag: 'HE IS OPEN', title: 'Execute him', hint: 'Show Shield ✊ before the bar runs out', cls: 'exec', line: left,
+        sign: 'guard', signLabel: `${TECHNIQUES.guard.name} · 3`, signNote: '', button: 'Execute · 3', action: 'guard' };
     } else if (g.status === 'finisher') cue = { tag: 'FORBIDDEN SEAL', title: 'Shatter', hint: '', cls: 'domain' };
     else if (g.domainActive && !g.domainBound && g.chapter.id !== 'final') cue = { tag: 'THE FORBIDDEN BOUNDARY', title: 'Opening…', hint: 'Vulnerable — a hit now breaks it', cls: 'domain' };
     else if (g.domainActive) cue = { tag: 'ULTIMATE TECHNIQUE', title: 'Forbidden Boundary', hint: 'SHRINE OF THE BROKEN SKY', cls: 'domain' };
@@ -700,7 +727,7 @@ export class HUD {
 
   updateRoute(g) {
     const ch = g.chapter, foe = g.foe;
-    const on = ch?.kind === 'boss' && foe && ['fight', 'execution'].includes(g.status) && !((g.introUntil || 0) > g.t);
+    const on = ch?.kind === 'boss' && foe && g.status === 'fight' && !g.executionReady && !((g.introUntil || 0) > g.t); // the execution cue speaks for itself
     this.show('route', on);
     if (this.cache.routeOn !== on) { this.cache.routeOn = on; document.body.classList.toggle('route-on', on); }
     if (!on) return;
@@ -725,7 +752,7 @@ export class HUD {
       steps = [
         [broken, 'Break his poise (gold bar): stagger = ×1.5 damage'],
         [g.sealFull || g.domainActive, `Fill the Seal: land 7 techniques in a row <em>${seal}</em>`],
-        [false, `Cast the ${sg('domain')} to bind him, then pour damage in until he falls`],
+        [false, `Cast the ${sg('domain')} to bind him, then finish him`],
       ];
     }
     const cur = steps.findIndex(([done]) => !done);

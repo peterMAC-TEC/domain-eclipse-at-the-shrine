@@ -137,3 +137,4 @@ body.kill-cine .belt { opacity: 1; transform: scale(1.12); transform-origin: lef
   body.has-belt.in-run .cue.has-sign { bottom: calc(var(--bottom-h) + 38px); }
 }
 body.reduced .charm, body.reduced .charm.earned, body.reduced .charm.earned b { animation: none; }
+#route-ai, .route .route-ai { display: none !important; }

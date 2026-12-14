@@ -268,6 +268,7 @@ export class Stage {
         break;
       }
       case 'hit': {
+        this.hands.flinch(Math.min(1.3, 0.6 + payload.dmg * 0.03));
         if (this.foe) this.foe.kick = 1;
         this.hit = Math.min(0.8, 0.45 + payload.dmg * 0.015);
         this.kickShake(0.5 + payload.dmg * 0.02);
@@ -417,7 +418,7 @@ export class Stage {
         break;
       }
       case 'stormStrike': this.exec.stormStrike(payload.lanes); break;
-      case 'dodge': this.fovKick = Math.max(this.fovKick, 5); this.kickShake(0.08); break;
+      case 'dodge': this.hands.lean(typeof payload === 'number' ? payload : payload?.dir ?? (game.lane >= 0 ? 1 : -1)); this.fovKick = Math.max(this.fovKick, 5); this.kickShake(0.08); break;
       case 'evade': {
         if (payload.perfect) { this.flashScreen(0xe8f6ff, 0.22); this.hitstop = 0.08; this.fovKick = 8; }
         break;
@@ -755,7 +756,7 @@ export class Stage {
         const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
         const body = a.root || a.group;
         const ap = a._recoilApplied;
-        if (ap) { body.position.z -= ap.z; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
+        if (ap) { body.position.z -= ap.z; body.position.x -= ap.x || 0; body.position.y -= ap.py || 0; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
         a.update(dt * slow, state);
         // knockback from your hits: pushed back, rocked and twisted away from the side you struck, on a spring
         const rz = a.recoil * 1.1, rr = a.recoil * 0.22, ry = a.recoil * 0.3 * (a.hitSide || 1);
@@ -766,9 +767,22 @@ export class Stage {
           sy = 1 + Math.sin(a.time * 1.9) * 0.012 - gather * 0.05 + Math.max(0, a.kick) * 0.07 + Math.min(0, a.recoil) * 0.08;
           sx = 1 / Math.sqrt(Math.max(0.5, sy)); // keep the volume
         }
-        body.position.z += rz; body.rotation.x += rr; body.rotation.y += ry;
+        // footwork: between attacks a guardian circles and steps, planting its feet as it winds up; it keeps its eyes on Ren
+        let mx = 0, my = 0, yaw = 0;
+        if (game.status === 'fight' && !this.reduced && key !== 'abbot') {
+          const tp = state.tg ? state.tg.p : 0;
+          const free = 1 - Math.min(1, tp * 3);
+          a._stride = (a._stride || 0) + dt * (0.5 + 0.25 * free);
+          const range = key === 'rival' ? 0.55 : key === 'beast' ? 0.4 : 0.28;
+          mx = Math.sin(a._stride) * range * free;
+          my = Math.abs(Math.sin(a._stride * 4)) * 0.035 * free * Math.abs(Math.cos(a._stride));
+          const cam = this.camera.position;
+          const toCam = Math.atan2(cam.x - (this.foePos.x + mx), cam.z - this.foePos.z);
+          yaw = clamp(toCam, -0.6, 0.6) + Math.sin(a.time * 0.37) * 0.06 * free - Math.cos(a._stride) * 0.12 * free;
+        }
+        body.position.z += rz; body.position.x += mx; body.position.y += my; body.rotation.x += rr; body.rotation.y += ry + yaw;
         body.scale.x *= sx; body.scale.y *= sy; body.scale.z *= sx;
-        a._recoilApplied = { z: rz, r: rr, y: ry, sx, sy };
+        a._recoilApplied = { z: rz, x: mx, py: my, r: rr, y: ry + yaw, sx, sy };
       } else a.update(dt, {});
     }
     if (game.status === 'idle') { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
@@ -865,7 +879,7 @@ export class Stage {
     const tx = this._lastYaw == null || dt <= 0 ? 0 : clamp(Math.atan2(Math.sin(yawNow - this._lastYaw), Math.cos(yawNow - this._lastYaw)) / dt, -6, 6);
     const ty = this._lastPitch == null || dt <= 0 ? 0 : clamp((pitchNow - this._lastPitch) / dt, -6, 6);
     this._lastYaw = yawNow; this._lastPitch = pitchNow;
-    this.hands.update(dt, { bob: this.bobPhase, speed: bobAmp, reduced: this.reduced, turnX: -tx, turnY: ty });
+    this.hands.update(dt, { bob: this.bobPhase, speed: bobAmp, reduced: this.reduced, turnX: -tx, turnY: ty, aspect: this.camera.aspect });
 
     // ---- sky / world / post
     const titleDomain = game.status === 'idle' && (this.titleDomainUntil || 0) > this.time;

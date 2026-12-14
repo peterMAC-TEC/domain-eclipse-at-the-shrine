@@ -131,3 +131,39 @@
 body.reduced .intro .logo > div::before { animation: none; }
 body.reduced .intro .title-menu .wpn, body.reduced .intro .title-menu .blade em::after, body.reduced .intro .title-menu .blade::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .intro .title-menu .wpn, .intro .title-menu .blade em::after, .intro .title-menu .blade::before { animation: none !important; } }
+
+/* ---------------------------------------------------------------- the road to the bell (title) */
+.intro .road {
+  list-style: none; margin: 4px auto 14px; padding: 0; display: flex; align-items: flex-start; justify-content: center; gap: 0;
+  position: relative; width: min(360px, 92vw);
+}
+/* the path: a dotted line with a spark that walks it toward the bell */
+.intro .road::before { content: ''; position: absolute; left: 10%; right: 10%; top: 15px; height: 2px; background: repeating-linear-gradient(90deg, rgba(232, 195, 106, .45) 0 5px, transparent 5px 11px); }
+.intro .road::after { content: ''; position: absolute; top: 12px; left: 10%; width: 8px; height: 8px; border-radius: 50%; background: #ffd36a; box-shadow: 0 0 10px 3px rgba(255, 190, 90, .8); animation: road-walk 6s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes road-walk { 0% { left: 10%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: calc(90% - 8px); opacity: 0; } }
+.intro .road li { flex: 1; display: grid; justify-items: center; gap: 4px; position: relative; z-index: 1; }
+.intro .road b {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 15px/1 "Noto Serif JP", serif;
+  color: color-mix(in srgb, var(--hue) 55%, #fff); background: radial-gradient(circle at 35% 30%, #2a2030, #0b080e);
+  border: 1.5px solid color-mix(in srgb, var(--hue) 45%, transparent); box-shadow: 0 0 0 3px rgba(0, 0, 0, .35);
+  animation: road-breathe 3.6s ease-in-out infinite; animation-delay: calc(var(--n, 0) * -.7s);
+}
+.intro .road li:nth-child(2) { --n: 1; } .intro .road li:nth-child(3) { --n: 2; } .intro .road li:nth-child(4) { --n: 3; } .intro .road li:nth-child(5) { --n: 4; }
+.intro .road .bell b { border-radius: 9px 9px 14px 14px; }
+.intro .road small { font: 600 .58rem var(--hud, sans-serif); letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+@keyframes road-breathe { 0%, 100% { box-shadow: 0 0 0 3px rgba(0, 0, 0, .35), 0 0 6px color-mix(in srgb, var(--hue) 25%, transparent); } 50% { box-shadow: 0 0 0 3px rgba(0, 0, 0, .35), 0 0 16px color-mix(in srgb, var(--hue) 55%, transparent); } }
+/* a guardian you have already sealed in the story: the stone is lit */
+.intro .road li.sealed b { color: #fff; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hue) 35%, #fff) 0 12%, var(--hue) 45%, color-mix(in srgb, var(--hue) 40%, #000) 100%); border-color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.intro .road li.sealed small { color: #fff; }
+@media (max-width: 760px) { .intro .road { margin-bottom: 8px; } .intro .road b { width: 28px; height: 28px; font-size: 13px; } }
+body.reduced .intro .road::after, body.reduced .intro .road b { animation: none; }
+
+/* ---------------------------------------------------------------- end screen: fewer, bigger numbers */
+.end-grid .hero-stat { flex-basis: 100% !important; border-top-width: 3px; }
+.end-grid .hero-stat b { font-size: 2.4em; letter-spacing: .02em; }
+.end-grid > div:not(.hero-stat):not(.end-charms) { flex: 1 1 140px !important; }
+.end-grid .end-charms { flex-basis: 100% !important; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.end-grid .end-charms i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 15px "Noto Serif JP", serif; font-style: normal; color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hue) 35%, #fff) 0 12%, var(--hue) 45%, color-mix(in srgb, var(--hue) 40%, #000) 100%); box-shadow: 0 0 14px color-mix(in srgb, var(--hue) 60%, transparent); }
+.end-grid .end-charms small { flex-basis: 100%; text-align: center; }
+.end-grid .end-line { flex-basis: 100%; margin: 2px 0 0; text-align: center; color: var(--dim); font-size: .8rem; letter-spacing: .04em; }
