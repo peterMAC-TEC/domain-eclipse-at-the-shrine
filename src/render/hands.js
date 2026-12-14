@@ -105,9 +105,9 @@ const POSES = {
     R: { pos: [0.2, -0.24, -0.6], rot: [-1.4, 0, 0.12], curl: [0.85, 0, 0, 1, 1], spread: 0.55 },
     L: { pos: [-0.3, -0.32, -0.55], rot: [-1.0, 0.15, -0.3], curl: [0.4, 0.4, 0.45, 0.5, 0.55], spread: 0.3 },
   },
-  domain: { // Diamond Seal: index tips and thumb tips touching, a diamond opening between the hands
-    R: { pos: [0.05, -0.18, -0.56], rot: [-1.5, 0, 0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
-    L: { pos: [-0.05, -0.18, -0.56], rot: [-1.5, 0, -0.75], curl: [0, 0, 1, 1, 1], spread: 0.35 },
+  domain: { // Circle: right thumb and index tips touch in a ring held up to the eye, other fingers open
+    R: { pos: [0.08, -0.17, -0.55], rot: [-1.45, 0.2, 0.3], curl: [0.55, 0.62, 0.05, 0.1, 0.15], spread: 0.3 },
+    L: { pos: [-0.3, -0.32, -0.55], rot: [-1.0, 0.15, -0.3], curl: [0.4, 0.4, 0.45, 0.5, 0.55], spread: 0.3 },
   },
   finisher: {
     R: { pos: [0.03, -0.1, -0.52], rot: [-1.5, 0, 0.95], curl: [0.9, 0, 0, 1, 1], spread: 0 },

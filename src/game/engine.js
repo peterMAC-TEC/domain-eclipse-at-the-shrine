@@ -740,7 +740,7 @@ export class Game {
       case 'story': this.stepStory(dt); break;
       case 'fight':
         this.stepFight(dt);
-        // the Diamond Seal is the whole move: once the Forbidden Boundary has settled it shatters the Abbot by itself
+        // the circle sign is the whole move: once the Forbidden Boundary has settled it shatters the Abbot by itself
         if (this.status === 'fight' && this.finisherReady) this.cast('finisher');
         break;
       case 'finisher': this.stepFinisher(dt); break;

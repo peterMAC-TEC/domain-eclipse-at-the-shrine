@@ -13,7 +13,7 @@ function finger(name, up) {
 
 const palm = '<rect x="18" y="34" width="32" height="22" rx="9" class="p"/>';
 
-// Gesture system v1.0: ✊ Shield, ✋ Fireball, ✌ Sever, L Singularity, ◇ Forbidden Seal (two hands).
+// Gesture system v1.0: ✊ Shield, ✋ Fireball, ✌ Sever, L Singularity, ◯ Forbidden Seal (circle). All one-handed.
 const HANDS = {
   // closed fist
   guard: '<rect x="13" y="22" width="38" height="32" rx="12" class="p"/><path d="M23 24 V38 M32 24 V38 M41 24 V38" class="f c"/><path d="M17 47 H42" class="f t"/>',
@@ -23,8 +23,8 @@ const HANDS = {
   blue: `${palm}${finger('index', true)}${['middle', 'ring', 'pinky'].map((n) => finger(n, false)).join('')}<line x1="20" y1="50" x2="5" y2="50" class="f t"/>`,
   // V: index and middle spread apart
   slash: `${palm}<line x1="25" y1="38" x2="19" y2="11" class="f"/><line x1="32" y1="38" x2="38" y2="8" class="f"/>${finger('ring', false)}${finger('pinky', false)}<line x1="21" y1="49" x2="36" y2="45" class="f t"/>`,
-  // Diamond Seal: two hands, index tips meet at the top, thumb tips meet at the bottom
-  domain: '<g class="p2"><rect x="2" y="24" width="18" height="24" rx="7" class="p"/><path d="M16 26 L31 9" class="f"/><path d="M16 44 L31 55" class="f t"/></g><g class="p2"><rect x="44" y="24" width="18" height="24" rx="7" class="p"/><path d="M48 26 L33 9" class="f"/><path d="M48 44 L33 55" class="f t"/></g><path d="M32 13 L45 32 L32 51 L19 32 Z" class="f c" fill="none"/>',
+  // Circle: thumb tip and index tip touch in a ring, the other three fingers up (one hand)
+  domain: `${palm}${finger('middle', true)}${finger('ring', true)}${finger('pinky', true)}<circle cx="17" cy="27" r="9" class="f c" fill="none"/><line x1="20" y1="47" x2="11" y2="34" class="f t"/>`,
   // crossed fingers
   finisher: `${palm}<line x1="23" y1="38" x2="33" y2="9" class="f"/><line x1="40" y1="38" x2="28" y2="10" class="f"/>`,
 };

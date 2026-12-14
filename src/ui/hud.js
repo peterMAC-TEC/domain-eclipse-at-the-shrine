@@ -13,7 +13,7 @@ const COACH = {
   beast: { step: 'THE FOURFOLD BEAST', title: 'Hold the line', text: 'Raise the Shield a heartbeat before the Tailed Roar lands. A late block only halves it.' },
   warden: { step: 'THE LANTERN WARDEN', title: 'Crack the lantern', text: 'Its lantern shield resists Fireball. Sever and Singularity break it — then it kneels and takes extra damage.' },
   seal: { step: 'THE SEAL', title: 'Build the Seal', text: 'Land 7 techniques with under five seconds between hits. A full Seal unlocks the <b>Domain</b>.' },
-  hollow: { step: 'THE HOLLOW', title: 'Only the Forbidden Seal ends him', text: 'Fill the Seal, then make the Diamond Seal with both hands (<kbd>Space</kbd>). The seal does the rest.' },
+  hollow: { step: 'THE HOLLOW', title: 'Only the Forbidden Seal ends him', text: 'Fill the Seal, then make the circle sign ◯ (<kbd>Space</kbd>). The seal does the rest.' },
 };
 
 // the climb, as the player sees it: where you are on the road to the summit bell
@@ -439,7 +439,7 @@ export class HUD {
       else if (g.foe.read && g.t < g.foe.read.until) note = '\u25C9 HE IS READING YOU — change your ritual';
       else if (g.foe.breakUntil > g.t) note = 'POISE BROKEN — strike now!';
       else if (g.status === 'execution') note = '';
-      else if (g.hollowed && g.status === 'fight') note = g.sealFull ? 'SEAL FULL — make the Diamond Seal with both hands (Space)' : 'The Hollow cannot die by hand. Fill the Seal: land 7 techniques in a row.';
+      else if (g.hollowed && g.status === 'fight') note = g.sealFull ? 'SEAL FULL — make the circle sign ◯ (Space)' : 'The Hollow cannot die by hand. Fill the Seal: land 7 techniques in a row.';
       else if (hasShield) note = 'Shield up · Singularity and Sever break it';
       else if (g.foe.staggerUntil > g.t) note = 'STAGGERED — strike now!';
       else if (g.foe.key === 'abbot' && g.sealFull && !g.domainActive) note = 'Seal full — Domain ready';
@@ -674,7 +674,7 @@ export class HUD {
       steps = [
         [g.hollowed, `Wear him down until he turns Hollow <em>${Math.round(hpr * 100)}%</em>`],
         [g.sealFull || g.domainActive, `Fill the Seal: land 7 techniques in a row <em>${seal}</em>`],
-        [g.domainActive && g.hollowed, `Cast the ${sg('domain')} (both hands: Diamond Seal). It shatters him`],
+        [g.domainActive && g.hollowed, `Cast the ${sg('domain')} (circle: thumb tip on index tip). It shatters him`],
       ];
     } else {
       steps = [

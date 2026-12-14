@@ -142,7 +142,7 @@ function route(type, payload) {
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;
     case 'recover': break;
     case 'phase': audio.play('phase'); if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); hud.toast(`Phase ${['', 'I', 'II', 'III'][payload]}`); if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
-    case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (Diamond Seal)', 'good'); break;
+    case 'sealReady': audio.play('sealReady'); hud.toast('Seal full — Forbidden Seal ready (circle sign ◯)', 'good'); break;
     case 'streakLost': hud.toast('Seal faded', 'bad'); break;
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
     case 'bossDown': if (game.chapter.id === 'rival') audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') hud.showDefeat(game.chapter, game); break;
@@ -360,7 +360,7 @@ addEventListener('pointercancel', () => { drag = null; });
 // ------------------------------------------------------------------ hand tracking
 const SIGN_LABEL = {
   red: 'Fireball · open palm ✋', blue: 'Singularity · L', guard: 'Shield · fist ✊', slash: 'Sever · V ✌',
-  domain: 'Forbidden Seal · Diamond ◇', finisher: 'Crossed Seal',
+  domain: 'Forbidden Seal · Circle ◯', finisher: 'Crossed Seal',
 };
 async function startTracking() {
   if (tracker?.running) return;
@@ -419,8 +419,7 @@ function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands,
   $('detected').textContent = !hands ? 'Show your hands'
     : charging ? `Fireball charging ${Math.round(charging * 100)}% · ${chargeHand} hand — push toward the camera or close your hand to launch`
     : rearm ? `${TECHNIQUES[rearm]?.name || rearm} used — lower your hand, then sign again`
-    : note === 'seal-locked' ? 'Diamond Seal — the Seal is not full yet'
-    : diamond === 'forming' ? 'Forming the Diamond Seal…'
+    : note === 'seal-locked' ? 'Circle sign — the Seal is not full yet'
     : sign ? `${SIGN_LABEL[sign] || sign}${per && sign !== 'domain' ? ` (${per})` : ''}`
     : raw ? 'Unclear — hold the pose' : 'Hand seen · no sign';
   camCharge = charging || 0;

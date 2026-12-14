@@ -63,7 +63,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
     <p>You fight by making real hand signs at your webcam. A machine-learning model, running inside your browser, finds your hands. A learning AI drives every boss in real time, and at each boss phase a language model on OpenRouter writes the boss a battle plan from how you have fought so far.</p>
     <div class="stats">
       <div><span class="big">3</span><small>AI systems: hand tracking, a learning boss brain, a cloud LLM tactician</small></div>
-      <div><span class="big">21</span><small>3D points found on each hand, up to 2 hands</small></div>
+      <div><span class="big">21</span><small>3D points found on your hand; every sign is one-handed</small></div>
       <div><span class="big">~30</span><small>hand readings a second (one every 32 ms)</small></div>
       <div><span class="big">3–5</span><small>LLM calls per boss fight, never per frame; camera frames never leave your device</small></div>
     </div>
@@ -163,7 +163,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
         <h3>Hand tracking: MediaPipe Hand Landmarker</h3>
         <ul>
           <li><b>What:</b> Google's MediaPipe Tasks Vision. One file, <code>hand_landmarker.task</code> (7.8 MB), holds two neural networks: a palm detector that finds hands in the frame, and a landmark model that places 21 3D points on each one.</li>
-          <li><b>Where:</b> <code>src/input/hands.js</code>. Runs through WebAssembly, on the GPU when it can and the CPU otherwise. Video mode, up to 2 hands, a reading every 32 ms.</li>
+          <li><b>Where:</b> <code>src/input/hands.js</code>. Runs through WebAssembly, on the GPU when it can and the CPU otherwise. Video mode, one hand, a reading every 32 ms (45 ms and a smaller camera frame on phones).</li>
           <li><b>Why here:</b> turning raw camera pixels into finger positions is the one job that cannot be written as rules: lighting, skin tone, angle and background all vary. A trained model handles that.</li>
           <li><b>Why on-device:</b> no network delay (a sign has to land in a fraction of a second), and privacy: frames never leave the computer.</li>
         </ul>
@@ -229,7 +229,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
         <tr><td><b>Open palm</b>, held</td><td>Fireball</td><td>1</td><td>Charges while you hold it. Push toward the camera or close your hand to launch; it auto-fires at full charge after 1.8 s.</td></tr>
         <tr><td><b>V sign</b></td><td>Sever</td><td>4</td><td>Fast cut. Good for finishing combos.</td></tr>
         <tr><td><b>L sign</b></td><td>Singularity</td><td>2</td><td>Gravity well. Breaks shields and poise.</td></tr>
-        <tr><td><b>Diamond Seal</b>, both hands</td><td>Forbidden Seal</td><td>Space</td><td>The finisher. Needs the Seal meter full (7 techniques in a row without getting hit).</td></tr>
+        <tr><td><b>Circle</b> ◯, thumb tip on index tip (one hand)</td><td>Forbidden Seal</td><td>Space</td><td>The finisher. Needs the Seal meter full (7 techniques in a row without getting hit).</td></tr>
       </tbody>
     </table>
     <p class="note" style="margin-top:12px">After a technique fires, lower your hand briefly before signing it again. The game shows "lower your hand, then sign again" so a held pose never fires twice by accident.</p>
@@ -256,7 +256,7 @@ footer{padding:26px 0 40px;color:var(--dim);font-size:14px}
     <p>The same steps show in game, in a "How to finish" panel on the right during every boss fight, with the current step lit.</p>
     <div class="bosses">
       <div class="card"><h3>Kagero, the Shadow Heir</h3><ol><li>Wear his health below 30%.</li><li>Break his poise: empty the gold bar with combos and perfect blocks.</li><li>Show <b>Shield</b> (fist) or <b>Sever</b> (V) to start the execution, then follow the on-screen beat prompt.</li></ol></div>
-      <div class="card"><h3>The Fourfold Beast and the Lantern Warden</h3><ol><li>Break his poise: a stagger takes 1.5× damage.</li><li>Fill the Seal: 7 techniques in a row.</li><li>Cast the <b>Forbidden Seal</b> (Diamond Seal, or Space). It binds him for a few seconds; pour damage in while he is bound.</li></ol></div>
+      <div class="card"><h3>The Fourfold Beast and the Lantern Warden</h3><ol><li>Break his poise: a stagger takes 1.5× damage.</li><li>Fill the Seal: 7 techniques in a row.</li><li>Cast the <b>Forbidden Seal</b> (circle ◯, or Space). It binds him for a few seconds; pour damage in while he is bound.</li></ol></div>
       <div class="card"><h3>The Abbot (final)</h3><ol><li>Wear him down until he turns <b>Hollow</b> at 8% health. Techniques cannot take him lower.</li><li>Fill the Seal: 7 techniques in a row.</li><li>Cast the <b>Forbidden Seal</b>. If he is already Hollow it shatters him; if not, he is bound and your techniques keep landing until he turns Hollow, then the finisher fires.</li></ol></div>
     </div>
   </div>

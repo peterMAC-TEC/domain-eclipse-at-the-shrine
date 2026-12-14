@@ -24,6 +24,8 @@ const POSES = {
   v: { up: [1, 1, 0, 0], thumb: THUMB_IN, spread: 0.25 },
   l: { up: [1, 0, 0, 0], thumb: THUMB_OUT },
   none: { up: [1, 0, 0, 1], thumb: THUMB_IN }, // rock-on: not a DOMAIN sign
+  circle: { up: [0, 1, 1, 1], thumb: [[-0.3, 0.2, 0], [-0.55, 0.5, 0], [-0.75, 0.85, 0], [-0.78, 1.22, 0]], index: [[-0.36, 1.0, 0], [-0.42, 1.4, 0], [-0.6, 1.55, 0], [-0.75, 1.3, 0]] },
+  pinchFist: { up: [0, 0, 0, 0], thumb: [[-0.3, 0.2, 0], [-0.4, 0.45, -0.05], [-0.38, 0.75, -0.1], [-0.36, 0.98, -0.15]] }, // thumb on a curled index: still a fist
 };
 /** opts: mirror (left hand), rot (radians CCW), at [x,y] offset, k scale */
 function hand(pose, { mirror = false, rot = 0, at = [0, 0], k = 1 } = {}) {
@@ -32,7 +34,7 @@ function hand(pose, { mirror = false, rot = 0, at = [0, 0], k = 1 } = {}) {
   [5, 9, 13, 17].forEach((b, i) => {
     let base = BASES[b];
     if (p.spread && i < 2) base = [base[0] + (i === 0 ? -p.spread / 2 : p.spread / 2), base[1]];
-    const f = finger(base, p.up[i]);
+    const f = i === 0 && p.index ? p.index.map((q) => [...q]) : finger(base, p.up[i]);
     if (p.spread && i < 2 && p.up[i]) f.forEach((q, j) => { q[0] += (i === 0 ? -1 : 1) * j * 0.08; });
     pts.push(...f);
   });
@@ -53,6 +55,9 @@ for (const pose of ['fist', 'palm', 'v', 'l']) {
   ok(classify(hand(pose, { rot: 0.4, k: 0.7 })) === pose, `tilted + smaller ${pose}`);
 }
 ok(classify(hand('none')) === '', 'an unrelated pose is not a sign');
+for (const o of [{}, { mirror: true }, { rot: 0.4, k: 0.7 }, { rot: -0.5 }]) ok(classify(hand('circle', o)) === 'circle', `circle ${JSON.stringify(o)}`);
+ok(toTechnique('circle') === 'domain', 'circle -> Forbidden Seal');
+ok(classify(hand('pinchFist')) === 'fist', 'thumb resting on a curled index is a fist, not a circle: ' + classify(hand('pinchFist')));
 ok(toTechnique(classify(hand('palm'))) === 'red' && toTechnique(classify(hand('l'))) === 'blue', 'palm -> Fireball, L -> Singularity');
 
 // ---------------------------------------------------------------- 2. diamond seal geometry
@@ -141,6 +146,14 @@ const L = (pose, extra = {}) => ({ lm: toImage(hand(pose, { mirror: true, ...ext
   const locked = tracker({ domainReady: () => false });
   ev = run(locked, 0, 1200, () => pair(0.03));
   ok(ev.length === 0 && locked._last.note === 'seal-locked', 'diamond while the Seal is empty: nothing fires, player is told why');
+}
+{ // one-hand circle: Forbidden Seal only when the Seal is full, otherwise explain
+  const tr = tracker({ domainReady: () => true });
+  let ev = run(tr, 0, 900, () => [R('circle')]);
+  ok(ev.length === 1 && ev[0].fired === 'domain', `one-hand circle -> Forbidden Seal (${ev.map((e) => e.fired)})`);
+  const locked = tracker({ domainReady: () => false });
+  ev = run(locked, 0, 900, () => [L('circle')]);
+  ok(ev.length === 0 && locked._last.note === 'seal-locked', 'circle while the Seal is empty: nothing fires, player is told why');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

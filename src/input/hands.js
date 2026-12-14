@@ -14,7 +14,7 @@ function straightness(l, i) {
 /**
  * Classify one hand's 21 landmarks (gesture spec v1.0, "4 + 1"). Works on either hand: every test is a distance
  * or angle ratio, so a mirrored image or a left hand classifies the same as a right hand.
- * Returns 'fist' | 'palm' | 'v' | 'l' | ''.
+ * Returns 'circle' | 'fist' | 'palm' | 'v' | 'l' | ''.
  */
 export function classify(l, sensitivity = 0.5) {
   const scale = Math.max(dist(l[0], l[9]), dist(l[5], l[17]));
@@ -31,6 +31,9 @@ export function classify(l, sensitivity = 0.5) {
   const [index, middle, ring, pinky] = fingers;
   const thumbOut = straightness(l, 1) > 0.75 && dist(l[4], l[9]) / scale > 0.72 && (dist(l[4], l[9]) - dist(l[3], l[9])) / scale > 0.055;
   const pinch = dist(l[4], l[8]) / scale < 0.22;
+  // Circle (Forbidden Seal): thumb tip touches index tip with a clear ring between them ("OK" / "O" hand).
+  // The ring is what separates it from a fist, where the thumb lies flat across the folded fingers.
+  if (isCircle(l, scale)) return 'circle';
   // V: index + middle up and apart, ring + pinky folded (thumb may rest on them or stick out)
   if (index.extended && middle.extended && ring.curled && pinky.curled) return dist(l[8], l[12]) / scale > 0.16 ? 'v' : '';
   // L: index up, thumb out at an angle, the other three folded
@@ -40,9 +43,19 @@ export function classify(l, sensitivity = 0.5) {
   return relaxed === 4 || (relaxed === 3 && thumbOut && fingers.every((f) => !f.curled)) ? 'palm' : '';
 }
 
+/** thumb tip on index tip, index bent into an arc, a real hole between the index and thumb joints */
+export function isCircle(l, scale = Math.max(dist(l[0], l[9]), dist(l[5], l[17]))) {
+  if (scale < 1e-5) return false;
+  const touch = dist(l[4], l[8]) / scale;
+  const hole = Math.min(dist(l[6], l[3]), dist(l[7], l[2])) / scale; // ring opening, across the circle
+  const tipOut = dist(l[8], l[0]) > dist(l[5], l[0]) * 1.18;          // index tip is out at the ring, not tucked in the palm (fist)
+  const bent = straightness(l, 5) < 0.93;                             // index curves round (not a straight point)
+  return touch < 0.3 && hole > 0.26 && tipOut && bent;
+}
+
 // Final gesture system v1.0: fist = Shield, open palm = Fireball, V = Sever, L = Singularity (either hand);
-// both hands in a Diamond Seal = Forbidden Seal. Internal technique ids are kept stable for save data and tests.
-const SIGN_OF = { fist: 'guard', palm: 'red', v: 'slash', l: 'blue' };
+// a one-hand circle (thumb and index tips touching) = Forbidden Seal. Every move is one-handed (phone friendly). Internal technique ids are kept stable for save data and tests.
+const SIGN_OF = { fist: 'guard', palm: 'red', v: 'slash', l: 'blue', circle: 'domain' };
 export const toTechnique = (s) => SIGN_OF[s] ?? '';
 
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
@@ -102,6 +115,9 @@ const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14,
 /** A fired technique stays disarmed until no hand has shown it for this long (the neutral reset). */
 const REARM_MS = 160;
 const MIN_HANDEDNESS = 0.55;
+/** phones: smaller camera frames and a slower inference rate keep the game smooth and the phone cool */
+export const PHONE = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820));
+const INFER_MS = PHONE ? 45 : 32;
 /** Fireball: hold the palm to charge, thrust it toward the camera (or drop it) to launch. */
 // a thrust only counts after a short real charge, and needs a clear push: landmark jitter alone used to launch it at ~0%
 const CHARGE_FULL = 1.1, CHARGE_MAX_HOLD = 1.8, THRUST_GROWTH = 1.22, THRUST_MS = 280, THRUST_MIN_HOLD = 0.32;
@@ -125,14 +141,17 @@ export class HandTracker {
     const fileset = await FilesetResolver.forVisionTasks(`${BASE}/tracking`);
     const options = {
       baseOptions: { modelAssetPath: `${BASE}/tracking/hand_landmarker.task`, delegate: 'GPU' },
-      runningMode: 'VIDEO', numHands: 2,
+      runningMode: 'VIDEO', numHands: 1, // every sign is one-handed: half the tracking work, steadier on phones
       minHandDetectionConfidence: 0.58, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55,
     };
     try { this.model = await HandLandmarker.createFromOptions(fileset, options); }
     catch { options.baseOptions.delegate = 'CPU'; this.model = await HandLandmarker.createFromOptions(fileset, options); }
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
+        audio: false,
+        video: PHONE
+          ? { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } }
+          : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
       });
       this.video.srcObject = this.stream;
       await this.video.play();
@@ -166,7 +185,7 @@ export class HandTracker {
   tick = (now = performance.now()) => {
     if (!this.running) return;
     try {
-      if (now - this.lastTick > 32 && this.video.readyState >= 2 && this.video.currentTime !== this.lastFrame) {
+      if (now - this.lastTick > INFER_MS && this.video.readyState >= 2 && this.video.currentTime !== this.lastFrame) {
         this.lastTick = now;
         this.lastFrame = this.video.currentTime;
         const res = this.model.detectForVideo(this.video, now);
@@ -206,7 +225,9 @@ export class HandTracker {
     for (const k of [...t.disarmed]) if (now - (t.lastSeen[k] || 0) > REARM_MS) t.disarmed.delete(k);
 
     let sign = '', fired, firedHand = '', heldMs = 0, charge = 0, note = '';
-    // two-hand Diamond Seal takes priority, and suppresses single-hand signs while the hands converge
+    // one-hand circle = Forbidden Seal, only while the Seal is full; otherwise say why instead of firing
+    for (const h of perHand) if (h.tech === 'domain' && !t.domainReady?.()) { h.tech = ''; note = 'seal-locked'; }
+    // legacy two-hand Diamond Seal (only if two hands are tracked; numHands is 1 now, so this stays off)
     const d = img.length === 2 ? diamond(img[0], img[1]) : '';
     let seal = '';
     if (d === 'seal') { seal = t.domainReady?.() ? 'domain' : ''; note = seal ? '' : 'seal-locked'; }

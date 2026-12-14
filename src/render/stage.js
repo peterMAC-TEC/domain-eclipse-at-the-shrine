@@ -124,8 +124,10 @@ export class Stage {
     const h = this.parent.clientHeight || innerHeight;
     // render at the display's real density (capped) so edges stay sharp on laptop / retina screens
     // sharp on dense screens, but within a pixel budget: big windows at 1.5-2x were spending most of the frame on fill
-    const budget = this.quality === 'low' ? 1.1e6 : this.quality === 'medium' ? 2.1e6 : 3.6e6;
-    const cap = this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2;
+    // phones share the GPU with the hand-tracking model and heat up fast: a tighter budget keeps 60 fps there
+    const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
+    const budget = (this.quality === 'low' ? 1.1e6 : this.quality === 'medium' ? 2.1e6 : 3.6e6) * (phone ? 0.45 : 1);
+    const cap = (this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2) * (phone ? 0.85 : 1);
     const pr = Math.max(0.75, Math.min(devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1, w * h))));
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
@@ -605,13 +607,10 @@ export class Stage {
     this.chargeKey = key;
   }
 
-  /** Where the charge-up sits: Ren's right palm, or between both hands for the Diamond Seal. */
+  /** Where the charge-up sits: Ren's right palm, or inside the ring of the circle sign for the Forbidden Seal. */
   chargePoint(key) {
     const up = new THREE.Vector3(0, 0.06, 0).applyQuaternion(this.camera.quaternion);
-    if (key === 'domain') {
-      const fwd = new THREE.Vector3(0, 0.02, -0.5).applyQuaternion(this.camera.quaternion);
-      return this.camera.position.clone().add(fwd);
-    }
+    if (key === 'domain') return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up.multiplyScalar(1.6));
     return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up);
   }
 

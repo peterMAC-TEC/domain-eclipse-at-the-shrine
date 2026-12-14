@@ -20,7 +20,7 @@ export const TECHNIQUES = {
   },
   domain: {
     name: 'Forbidden Seal', key: 'Space', cost: 0, cooldown: 30, damage: 0, poise: 0, glyph: '⟐', color: '#b060ff',
-    sign: 'Diamond Seal — both hands, index tips and thumb tips touching', short: '◇ Diamond Seal (two hands)', blurb: 'Needs a full Seal. Opens the Forbidden Boundary: after a vulnerable startup the boss is restrained and its poise shattered.',
+    sign: 'Circle — touch your thumb tip to your index tip, one hand', short: '◯ Circle (one hand)', blurb: 'Needs a full Seal. Opens the Forbidden Boundary: after a vulnerable startup the boss is restrained and its poise shattered.',
   },
 };
 
