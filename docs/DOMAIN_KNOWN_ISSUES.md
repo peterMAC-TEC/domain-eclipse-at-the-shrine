@@ -28,6 +28,7 @@ Status: **Fixed** (fixed and checked in the browser) · **Already fixed** (could
 
 ## Other notes
 
+- The `window.__domain` debug hook ships in the production build (it did before this pass too). It only lets someone cheat in their own browser console; there is no shared leaderboard. Gate it behind `import.meta.env.DEV` if live smoke tests stop needing it.
 - The bundled MediaPipe file (`src/vendor/mediapipe-tracking.js`) carries no licence header. MediaPipe is Apache 2.0, so its licence/NOTICE text should be added to the repo.
 
 - The "mash penitent" spam bot (a deliberately bad button-masher) sometimes loses the full run. It loses on the
