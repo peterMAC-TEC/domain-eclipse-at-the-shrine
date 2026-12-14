@@ -1,6 +1,6 @@
 // Pure game rules. No DOM, no rendering: it consumes input actions + time, and emits events.
 import {
-  TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, RANKS, COMBOS, defaultStats,
+  TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, RANKS, COMBOS, CHOICE, ENDINGS, defaultStats,
 } from '../data/content.js';
 import { executionFor } from '../data/executions.js';
 import { BossBrain } from './brain.js';
@@ -74,7 +74,7 @@ export class Game {
     Object.assign(this, {
       status: 'idle', t: 0, ci: -1, chapter: null, stage: null, stageAt: 0,
       stats: defaultStats(), boons: [],
-      health: 100, energy: 100, lives: 3, score: 0, checkpointScore: 0, lastHitBy: null,
+      health: 100, energy: 100, lives: 3, score: 0, checkpointScore: 0, lastHitBy: null, ending: null,
       streak: 0, streakUntil: 0, guardUntil: 0, guardAt: -9, domainUntil: 0, finisherOpens: 0, finisherAt: 0, shattered: false,
       cd: {}, counts: { red: 0, blue: 0, slash: 0, guard: 0, domain: 0 }, recent: [],
       run: { blocks: 0, perfects: 0, kills: 0, hits: 0, retries: 0, startedAt: 0, domainFinish: false },
@@ -114,7 +114,9 @@ export class Game {
   }
 
   enter(i, { sealed = false } = {}) {
-    const ch = CHAPTERS[i];
+    let ch = CHAPTERS[i];
+    // the epilogue is told the way the player chose at the bell
+    if (ch?.id === 'epilogue' && ENDINGS[this.ending]) { const e = ENDINGS[this.ending]; ch = { ...ch, title: e.title, dur: e.dur, line: e.line, lines: e.lines }; }
     if (!ch) return this.win();
     Object.assign(this, {
       ci: i, chapter: ch, stage: ch.id, stageAt: this.t,
@@ -178,6 +180,19 @@ export class Game {
     return true;
   }
 
+  /** The final choice: 0 = ring the bell alone, 1 = offer your hand. Leads into that ending's epilogue. */
+  chooseEnding(index) {
+    if (this.status !== 'choice' || this.t - this.choiceAt < 0.6) return false; // a held sign from the fight is not a choice
+    const opt = CHOICE.options[index];
+    if (!opt) return false;
+    this.ending = opt.id;
+    this.emit('ending', opt.id);
+    this.status = 'story';
+    this.next(); // epilogue
+    this.emit('bell');
+    return true;
+  }
+
   next() {
     let i = this.ci + 1;
     // judge demo: jump straight between the bosses
@@ -196,6 +211,7 @@ export class Game {
     this.castCharge = key === 'red' ? Math.max(0, Math.min(1, opts.charge || 0)) : 0;
     if (key === 'dodgeL' || key === 'dodgeR') return this.dodge(key === 'dodgeL' ? -1 : 1);
     if (key === 'skip') return this.skipExecution();
+    if (this.status === 'choice') { const i = CHOICE.options.findIndex((o) => o.pick === key); if (i < 0) { this.lastFail = 'choice'; return false; } return this.chooseEnding(i); }
     if (this.status === 'execution') return this.execInput(key);
     if (key === 'move') {
       if (this.status !== 'gate') return false;
@@ -737,6 +753,7 @@ export class Game {
       blocks: this.run.blocks, perfects: this.run.perfects, kills: this.run.kills, hits: this.run.hits,
       rank: (RANKS.find((r) => final >= r.min) || RANKS.at(-1)),
       best: Math.max(best, final), newBest: final > best,
+      ending: this.ending, endingName: ENDINGS[this.ending]?.name || '', endingText: ENDINGS[this.ending]?.end || '',
     };
     this.emit('won', this.summary);
   }
@@ -778,9 +795,11 @@ export class Game {
     if (k >= FINISHER_END) {
       this.score += 1000;
       this.emit('bossDown', 'final');
-      this.status = 'story';
-      this.next(); // epilogue
-      this.emit('bell');
+      // the boss rush skips the story, so it takes the default ending; the campaign asks
+      if (this.demo) { this.ending = 'bell'; this.status = 'story'; this.next(); this.emit('bell'); return; }
+      this.status = 'choice';
+      this.choiceAt = this.t;
+      this.emit('choice', CHOICE);
     }
   }
 

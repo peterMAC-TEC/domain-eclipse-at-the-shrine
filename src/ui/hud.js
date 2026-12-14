@@ -336,18 +336,31 @@ export class HUD {
   }
   hideBoon() { $('boon').hidden = true; }
 
+  /** The final choice at the bell: two cards, each chosen by its sign, its key or a tap. */
+  showChoice(choice, pick) {
+    $('choice-kicker').textContent = choice.kicker;
+    $('choice-title').textContent = choice.title;
+    const m = /^([A-Z]+) · (.+)$/.exec(choice.text);
+    $('choice-text').innerHTML = m ? `<b class="who">${m[1]}</b> “${m[2]}”` : choice.text;
+    $('choice-cards').innerHTML = choice.options.map((o, i) => `<button type="button" class="boon-card choice-card" data-i="${i}" aria-label="${o.name}: ${o.text} (key ${o.key}, or ${o.sign.toLowerCase()} sign)"><kbd>${o.key}</kbd><span class="choice-sign" style="--hue:${TECHNIQUES[o.pick].color}">${signSVG(o.pick, 40)}<small>${o.sign}</small></span><strong>${o.name}</strong><span>${o.text}</span></button>`).join('');
+    $('choice-cards').querySelectorAll('button').forEach((el) => el.addEventListener('click', () => pick(+el.dataset.i)));
+    $('choice').hidden = false;
+    $('choice-cards').querySelector('button')?.focus({ preventScroll: true });
+  }
+  hideChoice() { $('choice').hidden = true; }
+
   showEnd(kind, g, data) {
     $('end').hidden = false;
     if (kind === 'won') {
       const s = data;
-      $('end-kicker').textContent = 'DAWN';
+      $('end-kicker').textContent = s.endingName ? `DAWN · ENDING: ${s.endingName.toUpperCase()}` : 'DAWN';
       $('end-title').innerHTML = `<span class="rank">${s.rank.rank}</span>`;
-      $('end-text').textContent = s.rank.text;
+      $('end-text').textContent = s.endingText ? `${s.endingText} ${s.rank.text}` : s.rank.text;
       $('end-grid').innerHTML = [
         ['SCORE', s.score.toLocaleString()], ['TIME', Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0')],
         ['BLOCKS', s.blocks], ['PERFECT', s.perfects], ['BANISHED', s.kills], ['HITS TAKEN', s.hits],
         ['LIVES KEPT', g.lives], ['DOMAIN FINISH', s.domainBonus ? 'YES' : 'no'],
-      ].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('') + (s.newBest ? '<div><b>★</b><small>NEW BEST</small></div>' : '');
+      ].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('') + (s.newBest ? '<div><b>★</b><small>NEW BEST</small></div>' : '') + (s.endingsFound ? `<div><b>${s.endingsFound} / 2</b><small>ENDINGS FOUND</small></div>` : '');
       $('restart').firstChild.textContent = 'Walk the road again ';
       $('retry-chapter').hidden = true;
     } else {

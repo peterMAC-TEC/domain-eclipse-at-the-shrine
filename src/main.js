@@ -160,8 +160,10 @@ function route(type, payload) {
     case 'retry': audio.play('retry'); hud.fallen(payload); break;
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
+    case 'choice': audio.setIntensity(0); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
+    case 'ending': hud.hideChoice(); audio.play('boon'); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': noteWin(); trackFinished();
+    case 'won': noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
@@ -195,10 +197,11 @@ function route(type, payload) {
 
 function onChapter(id) {
   noteChapter(id);
-  const ch = CHAPTERS.find((c) => c.id === id);
+  const base = CHAPTERS.find((c) => c.id === id);
+  const ch = game.chapter?.id === id ? game.chapter : base; // the epilogue carries the chosen ending's text
   $('drill-skip').hidden = ch.kind !== 'tutorial';
   document.body.classList.toggle('drill', ch.kind === 'tutorial');
-  const idx = CHAPTERS.indexOf(ch);
+  const idx = CHAPTERS.indexOf(base);
   if (!game.demo) { trackChapter(id, idx); if (ch.kind === 'boss') fightStart(tactician); }
   const prev = CHAPTERS[idx - 1];
   const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
@@ -410,6 +413,9 @@ moveBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add('w
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => moveBtn.addEventListener(ev, () => keys.delete('w')));
 
 // ------------------------------------------------------------------ keyboard
+// endings the player has reached on this device (shown as "1 / 2 endings found")
+function endingsSeen() { try { return JSON.parse(localStorage.getItem('domain2-endings') || '[]'); } catch { return []; } }
+function noteEnding(id) { const seen = endingsSeen(); if (!seen.includes(id)) { seen.push(id); try { localStorage.setItem('domain2-endings', JSON.stringify(seen)); } catch { /* ignore */ } } }
 // open sheets (How to play, Settings, Practice) scroll with PageUp/PageDown, Home/End and the arrow keys
 addEventListener('keydown', (e) => {
   if (e.target.matches?.('input, select, textarea')) return;
@@ -442,6 +448,7 @@ addEventListener('keydown', (e) => {
   if (k === 'r' && (game.status === 'defeat' || game.status === 'won')) { begin({ ...lastStart, camera: false }); return; }
   if (!$('intro').hidden || paused || !$('settings').hidden) return;
   if (game.status === 'boon' && ['1', '2', '3'].includes(k)) { game.chooseBoon(+k - 1); return; }
+  if (game.status === 'choice') { if (k === '1') game.chooseEnding(0); else if (k === '3') game.chooseEnding(1); return; }
   if (e.repeat) return; // a held key is one input, like a held sign
   if (k === 'w') { keys.add('w'); if (game.status === 'gate') act('move'); return; }
   if (k === ' ') e.preventDefault();

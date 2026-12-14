@@ -179,6 +179,7 @@ export const CHAPTERS = [
       { at: 4.5, who: 'SORAI', text: 'In the dark, no one weeps.' },
       { at: 9, who: 'REN', text: 'Then I bring the dawn. Even if I must fight you!' },
     ] },
+  // the epilogue is told one of two ways, chosen by the player at the bell (ENDINGS below)
   { id: 'epilogue', kind: 'story', level: 3, title: 'The Fourth Bell', dur: 6.2,
     line: 'Ren rings the bell. The eclipse breaks, and dawn returns to Hinomori.',
     lines: [{ at: 3.4, who: 'KAGERO', text: 'Not bad, Ren. Next time, I win.' }] },
@@ -215,6 +216,34 @@ export const DIFFICULTY = {
 };
 // saves from before the rename
 export const DIFFICULTY_ALIAS = { wanderer: 'peace', pilgrim: 'mid', penitent: 'lapse' };
+
+/**
+ * The final choice, made at the bell once the Abbot is broken. Both endings bring the dawn; they differ in what
+ * Ren does with his teacher. `pick` is the sign / key that chooses it (palm = 1, fist = 3).
+ */
+export const CHOICE = {
+  kicker: 'THE FOURTH BELL',
+  title: 'Sorai kneels in the broken boundary.',
+  text: 'SORAI · Ring it, and grief returns to every house below. I cannot carry it again.',
+  options: [
+    { id: 'bell', pick: 'red', key: '1', sign: 'Palm', name: 'Ring the bell', text: 'Strike the bell alone. The eclipse ends — and Sorai goes with the dark he made.' },
+    { id: 'mercy', pick: 'guard', key: '3', sign: 'Fist', name: 'Offer your hand', text: 'Ring it together. Sorai must face the morning and the grief he tried to bury.' },
+  ],
+};
+export const ENDINGS = {
+  bell: {
+    name: 'The Fourth Bell', title: 'The Fourth Bell', dur: 7.4,
+    line: 'Ren rings the bell alone. The eclipse breaks, and Sorai fades with the dark. Dawn returns to Hinomori.',
+    lines: [{ at: 3.2, who: 'REN', text: 'Goodbye, Master. I will remember for both of us.' }, { at: 5.4, who: 'KAGERO', text: 'Not bad, Ren. Next time, I win.' }],
+    end: 'The bell rang once, clear across the valley. The shrine is quiet now, and so is its keeper.',
+  },
+  mercy: {
+    name: 'Two Hands on the Rope', title: 'Two Hands on the Rope', dur: 8.2,
+    line: 'Teacher and student ring the bell together. The eclipse breaks — and Sorai stays to face the morning.',
+    lines: [{ at: 3.0, who: 'SORAI', text: 'I wanted no one to grieve. I forgot that grief is how we remember.' }, { at: 6.0, who: 'KAGERO', text: 'You spared him? ...Fine. Next time, I win.' }],
+    end: 'Two hands on one rope. Sorai walks down the mountain at dawn, to every house he darkened.',
+  },
+};
 
 export const RANKS = [
   { min: 6400, rank: 'S', text: 'The eclipse remembers your name.' },

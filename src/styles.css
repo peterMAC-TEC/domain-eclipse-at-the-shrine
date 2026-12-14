@@ -1004,3 +1004,17 @@ body.storytime .toasts, body.storytime .dodge-btn, body.storytime .title-card, b
 @keyframes fallen-in { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { .fallen.show { animation: none; } }
 body.fell #title-card { opacity: 0 !important; transition: opacity .2s; }
+/* final choice: reuses the boon screen, with the sign on each card */
+.choice #choice-text { max-width: 560px; margin: 0 auto 18px; font-family: var(--serif); font-size: 1.05em; line-height: 1.5; }
+.choice #choice-text .who { display: block; font: 700 .62em var(--hud, sans-serif); letter-spacing: .3em; color: var(--gold, #d5ae62); margin-bottom: 4px; }
+.choice-card .choice-sign { display: flex; align-items: center; gap: 8px; color: var(--hue); margin-bottom: 6px; }
+.choice-card .choice-sign small { font-size: .7em; letter-spacing: .2em; text-transform: uppercase; }
+.choice .choice-hint { margin-top: 14px; font-size: .78em; color: var(--dim); }
+.screen.choice h2 { font-size: clamp(1.6rem, 4.4vw, 2.8rem); }
+.choice-card { min-height: 0; }
+.choice-card strong::before { content: none !important; display: none !important; }
+@media (max-width: 860px) {
+  .screen.choice { justify-content: flex-start; overflow-y: auto; padding-top: 18px; }
+  .choice-card { padding: 26px 16px 20px; }
+  .choice .boon-cards { gap: 16px; margin-top: 6px; }
+}

@@ -11,7 +11,7 @@ for (const diff of ['peace', 'mid', 'lapse']) {
   for (let i = 0; i < 30 * 900 && !['won', 'defeat'].includes(g.status); i++) {
     // bot
     if (g.status === 'gate') g.cast('move');
-    else if (g.status === 'boon') g.chooseBoon(0);
+    else if (g.status === 'boon') g.chooseBoon(0); else if (g.status === 'choice') g.chooseEnding(0);
     else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.4) g.cast(g.exec.wait.sign); }
     else if (g.status === 'fight') {
       const tg = g.telegraph;

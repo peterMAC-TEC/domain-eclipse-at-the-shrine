@@ -12,7 +12,7 @@ function run(label, { pace = 0, guard = true, diff = 'mid' } = {}) {
   g.difficulty = diff; g.start(); let next = 0;
   try {
     for (let i = 0; i < 60 * 900 && !['won', 'defeat'].includes(g.status); i++) {
-      if (g.status === 'gate') g.cast('move'); else if (g.status === 'boon') g.chooseBoon(0);
+      if (g.status === 'gate') g.cast('move'); else if (g.status === 'boon') g.chooseBoon(0); else if (g.status === 'choice') g.chooseEnding(0);
       else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.2) g.cast(g.exec.wait.sign); }
       else if (g.status === 'fight') {
         const tg = g.telegraph;

@@ -581,7 +581,7 @@ export class Stage {
         break;
       }
       case 'epilogue': {
-        // the Abbot fades from the altar, then the view lifts slowly from the empty altar to the sun coming back
+        // the Abbot fades from the altar (or, if spared, kneels there), then the view lifts slowly to the sun coming back
         const up = ease((st - 1.2) / 4.6);
         pos.set(0, camY(-176) - up * 0.4, -176 + up * 1.5);
         look.set(0, 18 + 3 + up * 2.5, -188);
@@ -703,6 +703,11 @@ export class Stage {
       execAnim: game.status === 'execution' || (game.status === 'down' && game.executedBoss) ? this.exec.anim : null,
     };
     if (game.stage === 'meditate') this.abbotAwake = smooth(0, 1, (game.stageTime - 3.65) / 4.5);
+    else if (game.stage === 'epilogue' && game.ending === 'mercy') {
+      // "Offer your hand": the Abbot stays at the altar, the void gone out of him, to face the dawn
+      this.abbotAwake = Math.max(0.12, 1 - game.stageTime / 1.6);
+      this.actors.abbot.group.visible = true;
+    }
     else if (game.stage === 'epilogue') {
       this.abbotAwake = Math.max(0, 1 - game.stageTime / 1.2);
       const a = this.actors.abbot;

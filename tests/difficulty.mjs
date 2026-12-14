@@ -10,7 +10,7 @@ function fight(diff, boss, { skill, brain = true, runs = 6 }) {
     const g = new Game(() => {}); g.bossIntro = 0; g.difficulty = diff; g.rng = rnd;
     const saved = DIFFICULTY[diff].iq; if (!brain) DIFFICULTY[diff].iq = 0;
     g.start({ from: boss }); const dt = 1 / 30; const ch0 = g.chapter.id; let hp0 = g.health, taken = 0, plan = null;
-    for (let i = 0; i < 30 * 240 && g.status !== 'defeat' && g.chapter.id === ch0 && !['won', 'retry'].includes(g.status); i++) {
+    for (let i = 0; i < 30 * 240 && g.status !== 'defeat' && g.chapter.id === ch0 && !['won', 'retry', 'choice'].includes(g.status); i++) {
       if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.4) g.cast(g.exec.wait.sign); }
       else if (g.status === 'fight') {
         const tg = g.telegraph;
@@ -36,7 +36,7 @@ function fight(diff, boss, { skill, brain = true, runs = 6 }) {
       g.step(dt);
     }
     DIFFICULTY[diff].iq = saved;
-    if (g.status !== 'defeat' && g.status !== 'retry' && g.chapter.id !== ch0 || g.status === 'won') wins++;
+    if (g.status !== 'defeat' && g.status !== 'retry' && g.chapter.id !== ch0 || ['won', 'choice'].includes(g.status)) wins++;
     hits += taken; time += g.t;
   }
   return { win: `${wins}/${runs}`, dmgTaken: Math.round(hits / runs), secs: Math.round(time / runs) };

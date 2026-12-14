@@ -1,7 +1,7 @@
 // Dev-only (never built): plays a whole run in real time in the dev server, the way a player would see it, and logs
 // every chapter, interlude, line of dialogue, stall and error. In the console:
 //   const { run } = await import('/tests/story-bot.js'); run(); ...later: window.__run
-export function run({ from = 'train', sealed = false, pace = 0.75, skipInterludes = false } = {}) {
+export function run({ from = 'train', sealed = false, pace = 0.75, skipInterludes = false, ending = 'bell' } = {}) {
   const { game: g } = window.__domain;
   const R = (window.__run = { done: false, chapters: [], interludes: [], lines: [], errors: [], stalls: [], overlaps: [], started: performance.now() });
   addEventListener('error', (e) => R.errors.push(String(e.message)));
@@ -38,6 +38,7 @@ export function run({ from = 'train', sealed = false, pace = 0.75, skipInterlude
     g.hp = Math.max(g.hp, 30); // the bot is checking the story flow, not its own survival
     if (g.status === 'gate') g.cast('move');
     else if (g.status === 'boon') g.chooseBoon(0);
+    else if (g.status === 'choice') g.chooseEnding(ending === 'mercy' ? 1 : 0);
     else if (g.status === 'execution') { if (g.exec?.wait && g.t - g.exec.wait.opens > 0.35) g.cast(g.exec.wait.sign); }
     else if (g.status === 'finisher') { if (g.finisherReady) g.cast('finisher'); }
     else if (g.status === 'fight') {
