@@ -856,3 +856,8 @@ body.cine .route { opacity: 0; }
 .route-ai em { grid-column: 2; font-style: normal; color: #ffb09a; letter-spacing: .02em; }
 .route-ai em:empty { display: none; }
 @media (max-width: 860px) { .route-ai { display: none; } }
+/* phones: the five ability cards are ~70px wide; keep the full names readable instead of clipped */
+@media (max-width: 520px) {
+  .ability strong { font-size: .6em; letter-spacing: .01em; line-height: 1.1; overflow-wrap: anywhere; white-space: normal; }
+}
+@media (max-width: 380px) { .ability strong { font-size: .54em; letter-spacing: 0; } }
