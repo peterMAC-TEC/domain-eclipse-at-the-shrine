@@ -282,4 +282,124 @@ export const SCULPTS = {
       s.capsule([0.08, -1.6, 0.08], [0.14, -1.78, 0.14], 0.022, 0.014, { color: BONE, k: 0.02 }); // thumb
     },
   },
+
+  // ================================================================ WRAITHS
+  // Cloak and sleeves are painted in greys: the material colour tints them per wraith kind (hollow / swift / armored).
+  'wraith.cloak': {
+    res: 60,
+    build(s) {
+      const G = 0xd8d8d8, G_D = 0x8a8a8a, G_L = 0xffffff;
+      // hooded shroud: narrow shoulders flowing down to a wide, torn hem that hangs in the air
+      s.capsule([0, 1.85, -0.02], [0, 0.55, 0], 0.3, 0.62, { color: G, k: 0.15 });
+      s.box([0, 0.0, 0], [1.5, 0.48, 1.5], 0, { op: 'sub', k: 0.04 });
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * PI * 2 + 0.2, r = 0.6 - (i % 2) * 0.05;
+        s.cone([Math.sin(a) * r, 0.62, Math.cos(a) * r], 0.13, -0.45 - (i % 3) * 0.18, { color: G_D, k: 0.08 }); // tatters hang below the hem
+      }
+      // hood: a cowl rising behind the mask, open at the front
+      s.ellipsoid([0, 2.08, -0.04], [0.36, 0.4, 0.36], { color: G, k: 0.12 });
+      s.capsule([0, 2.35, -0.05], [0, 2.18, -0.42], 0.14, 0.05, { color: G, k: 0.12 }); // drooping hood point
+      s.ellipsoid([0, 2.05, 0.24], [0.25, 0.32, 0.26], { op: 'sub', k: 0.05 });
+      // deep folds and a darker inside line down the front
+      for (let i = 0; i < 6; i++) {
+        const a = -1.1 + (i / 5) * 2.2;
+        s.capsule([Math.sin(a) * 0.3, 1.6, Math.cos(a) * 0.25], [Math.sin(a) * 0.62, 0.55, Math.cos(a) * 0.62], 0.02, 0.07, { op: 'sub', k: 0.08 });
+      }
+      s.capsule([0, 1.8, 0.29], [0, 0.55, 0.64], 0.03, 0.06, { op: 'paint', color: G_D });
+      s.ellipsoid([0, 1.75, 0.1], [0.38, 0.1, 0.38], { op: 'paint', color: G_L }); // a pale band across the shoulders
+    },
+  },
+  'wraith.mask': {
+    res: 40,
+    build(s) {
+      const BONE = 0xdcd2e2, BONE_D = 0x9a8ea8, BLACK = 0x0a0610;
+      // a long, cracked bone mask with deep eye slits and a carved grin
+      s.ellipsoid([0, 0, 0], [0.24, 0.32, 0.16], { color: BONE });
+      s.capsule([0, 0.18, 0.12], [0, -0.1, 0.15], 0.04, 0.03, { color: BONE, k: 0.05 }); // ridge
+      for (const x of [-1, 1]) s.box([x * 0.1, 0.06, 0.14], [0.07, 0.02, 0.06], 0.01, { op: 'sub', k: 0.01, rot: [0, 0, -x * 0.28] });
+      s.capsule([-0.1, -0.13, 0.12], [0.1, -0.13, 0.12], 0.022, 0.022, { op: 'paint', color: BLACK, rot: [0, 0, 0] }); // a wide dark grin
+      s.capsule([-0.1, -0.13, 0.12], [-0.13, -0.08, 0.12], 0.018, 0.012, { op: 'paint', color: BLACK });
+      s.capsule([0.1, -0.13, 0.12], [0.13, -0.08, 0.12], 0.018, 0.012, { op: 'paint', color: BLACK });
+      s.capsule([0.06, 0.32, 0.1], [0.12, 0.05, 0.15], 0.008, 0.008, { op: 'paint', color: BONE_D }); // crack
+      s.capsule([0.12, 0.05, 0.15], [0.07, -0.08, 0.15], 0.007, 0.007, { op: 'paint', color: BONE_D });
+    },
+  },
+  'wraith.arm': {
+    res: 48,
+    build(s) {
+      const G = 0xd8d8d8, G_D = 0x8a8a8a;
+      // a thin sleeve that flares into a ragged cuff; the claw hand is a separate bone mesh
+      s.capsule([0, 0, 0], [0, -1.35, 0.05], 0.07, 0.2, { color: G, k: 0.06 });
+      s.ellipsoid([0, -1.42, 0.05], [0.16, 0.1, 0.16], { op: 'sub', k: 0.04 });
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; s.cone([Math.sin(a) * 0.17, -1.3, 0.05 + Math.cos(a) * 0.17], 0.06, -0.3 - (i % 2) * 0.12, { color: G_D, k: 0.04 }); }
+    },
+  },
+  'wraith.claw': {
+    res: 40,
+    build(s) {
+      const BONE = 0xdcd2e2;
+      // three long hooked talons on a narrow bony palm (pivot at the wrist)
+      s.ellipsoid([0, -0.06, 0.02], [0.08, 0.09, 0.05], { color: BONE });
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * 0.055;
+        s.capsule([x, -0.1, 0.03], [x * 1.4, -0.32, 0.08], 0.024, 0.016, { color: BONE, k: 0.02 });
+        s.cone([x * 1.4, -0.32, 0.08], 0.017, 0.16, { color: BONE, k: 0.01, rot: [PI - 0.5, 0, 0] });
+      }
+    },
+  },
+
+  // ================================================================ THE SHRINE WISP
+  // Drawn with an unlit material whose colour shifts from cool to red as it winds up; vertex colours shade it.
+  'wisp.body': {
+    res: 44,
+    build(s) {
+      const HOT = 0xffffff, MID = 0xc8c8c8, LOW = 0x7a7a7a;
+      // teardrop flame: round body, flicking tips leaning back
+      s.sphere([0, 0, 0], 0.42, { color: HOT });
+      s.capsule([0, 0.1, -0.05], [0, 0.62, -0.32], 0.3, 0.04, { color: MID, k: 0.18 });
+      s.capsule([0.16, 0.1, -0.05], [0.34, 0.45, -0.3], 0.14, 0.02, { color: MID, k: 0.14 });
+      s.capsule([-0.16, 0.1, -0.05], [-0.3, 0.5, -0.28], 0.14, 0.02, { color: MID, k: 0.14 });
+      s.ellipsoid([0, -0.22, 0], [0.38, 0.2, 0.38], { op: 'paint', color: LOW }); // dimmer underside reads as volume
+      s.ellipsoid([0, 0.05, 0.3], [0.3, 0.3, 0.15], { op: 'paint', color: HOT });
+      // two paper shrine-ward streamers hanging from its sides
+      for (const x of [-1, 1]) s.box([x * 0.4, -0.3, 0], [0.045, 0.2, 0.008], 0.008, { color: MID, k: 0.03, rot: [0, 0, x * 0.25] });
+    },
+  },
+  // ================================================================ THE PILGRIM (Ren, seen from behind in the opening)
+  'pilgrim.body': {
+    res: 60,
+    build(s) {
+      const CLOTH = 0x22223e, CLOTH_D = 0x14142a, HOOD = 0x10101e, RED = 0xb11e2a, ROPE = 0xb49a6a, STRAW = 0xc8a868, SKIN = 0xc99a7a;
+      // travelling robe: narrow shoulders to a swinging hem, slit at the back for walking
+      s.capsule([0, 1.48, 0], [0, 0.18, 0], 0.24, 0.44, { color: CLOTH, k: 0.12 });
+      s.box([0, -0.4, 0], [1, 0.42, 1], 0, { op: 'sub', k: 0.03 });
+      s.box([0, 0.15, -0.45], [0.04, 0.42, 0.15], 0.02, { op: 'sub', k: 0.03 });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * PI * 2;
+        s.capsule([Math.sin(a) * 0.24, 1.25, Math.cos(a) * 0.22], [Math.sin(a) * 0.44, 0.05, Math.cos(a) * 0.43], 0.015, 0.05, { op: 'sub', k: 0.06 });
+      }
+      s.box([0, 0.08, 0], [1, 0.05, 1], 0, { op: 'paint', color: CLOTH_D });
+      // shoulder cape
+      s.ellipsoid([0, 1.45, -0.02], [0.4, 0.16, 0.3], { color: CLOTH_D, k: 0.1 });
+      // arms in wide sleeves hanging at the sides, hands just showing (the glowing bracelets sit at the wrists)
+      s.capsule([0.27, 1.45, 0], [0.36, 0.95, 0.04], 0.1, 0.13, { color: CLOTH, k: 0.06, mirror: true });
+      s.ellipsoid([0.36, 0.8, 0.06], [0.05, 0.07, 0.045], { color: SKIN, k: 0.03, mirror: true });
+      // rope belt with a knot at the back and a hanging gourd
+      s.torus([0, 0.92, 0], 0.32, 0.03, { color: ROPE, k: 0.02 });
+      s.sphere([0, 0.9, -0.32], 0.05, { color: ROPE, k: 0.02 });
+      s.ellipsoid([0.3, 0.75, -0.14], [0.07, 0.1, 0.07], { color: STRAW, k: 0.02 });
+      s.sphere([0.3, 0.87, -0.14], 0.045, { color: STRAW, k: 0.02 });
+      // sandal feet peeking out
+      s.ellipsoid([0.12, 0.04, 0.12], [0.06, 0.04, 0.12], { color: SKIN, k: 0.03, mirror: true });
+      // hood and red scarf
+      s.ellipsoid([0, 1.76, -0.02], [0.27, 0.32, 0.29], { color: HOOD, k: 0.06 });
+      s.capsule([0, 1.95, -0.1], [0, 1.72, -0.38], 0.12, 0.04, { color: HOOD, k: 0.1 }); // hood tip falls behind
+      s.torus([0, 1.55, 0], 0.24, 0.07, { color: RED, k: 0.04 });
+      // a woven straw kasa hat slung across the back
+      s.ellipsoid([0.05, 1.15, -0.4], [0.34, 0.34, 0.05], { color: STRAW, k: 0.03, rot: [0.15, 0, 0.3] });
+      s.ellipsoid([0.05, 1.15, -0.45], [0.16, 0.16, 0.06], { color: STRAW, k: 0.08, rot: [0.15, 0, 0.3] }); // raised crown
+      for (let i = 0; i < 3; i++) s.torus([0.05, 1.15, -0.44], 0.1 + i * 0.09, 0.008, { op: 'paint', color: 0x8a6c3e, rot: [PI / 2 + 0.15, 0, 0.3] });
+      s.capsule([-0.24, 1.48, -0.18], [0.24, 0.84, -0.32], 0.015, 0.015, { color: ROPE, k: 0.01 }); // its strap
+    },
+  },
 };

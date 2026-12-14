@@ -249,31 +249,32 @@ export class Abbot extends Actor {
 export class Wraith extends Actor {
   constructor() {
     super();
-    this.bodyMat = this.track(std(0x1d1626, { roughness: 0.6, transparent: true, opacity: 0.95 }));
-    const bone = std(0xdcd2e2, { roughness: 0.5, emissive: 0x201830 });
+    // sculpted shroud (src/render/sculpts.js), painted in greys so bodyMat's colour tints it per wraith kind
+    this.bodyMat = this.track(sculptMat({ color: 0x1d1626, roughness: 0.6, transparent: true, opacity: 0.95 }));
+    const boneMat = this.track(sculptMat({ roughness: 0.5, emissive: 0x201830 }));
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.5);
     this.group.add(root);
-    const pts = [[0.8, 0], [0.62, 0.7], [0.5, 1.4], [0.3, 1.9], [0.12, 2.1]].map(([x, y]) => new THREE.Vector2(x, y));
-    this.cloak = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), this.bodyMat);
-    this.cloak.material.side = THREE.DoubleSide;
-    this.mask = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), bone);
-    this.mask.scale.set(0.8, 1, 0.55);
-    this.mask.position.set(0, 2.05, 0.18);
+    this.cloak = new THREE.Mesh(sculptGeo('wraith.cloak'), this.bodyMat);
+    this.mask = new THREE.Mesh(sculptGeo('wraith.mask'), boneMat);
+    this.mask.position.set(0, 2.05, 0.22);
+    this.mask.rotation.x = 0.1;
     this.eyeMat = glow(0x8cf0ff, 3);
     for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.03), this.eyeMat);
-      e.position.set(s * 0.1, 2.1, 0.43);
+      const e = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.02), this.eyeMat);
+      e.position.set(s * 0.1, 2.11, 0.36);
+      e.rotation.z = -s * 0.28;
       root.add(e);
     }
     this.arms = [-1, 1].map((s) => {
       const p = new THREE.Group();
-      p.position.set(s * 0.45, 1.7, 0.05);
-      p.add(limb(1.5, 0.05, 0.18, this.bodyMat));
-      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 5), bone);
-      claw.position.y = -1.6;
-      claw.rotation.x = Math.PI;
-      p.add(claw);
+      p.position.set(s * 0.4, 1.72, 0.05);
+      const sleeve = new THREE.Mesh(sculptGeo('wraith.arm'), this.bodyMat);
+      sleeve.scale.x = s;
+      const claw = new THREE.Mesh(sculptGeo('wraith.claw'), boneMat);
+      claw.position.set(0, -1.38, 0.05);
+      claw.scale.x = s;
+      p.add(sleeve, claw);
       root.add(p);
       return p;
     });
@@ -761,12 +762,13 @@ export class Warden extends Actor {
 export class Wisp extends Actor {
   constructor() {
     super();
-    this.core = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 14), glow(0xbfe8ff, 2.2));
+    // sculpted teardrop flame with paper streamers; unlit, tinted each frame, shaded by its vertex colours
+    this.core = new THREE.Mesh(sculptGeo('wisp.body'), glow(0xbfe8ff, 2.2, { vertexColors: true }));
     this.faceMat = glow(0x120a1c, 1);
     for (const s of [-1, 1]) {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), this.faceMat);
       e.scale.y = 1.6;
-      e.position.set(s * 0.16, 0.06, 0.4);
+      e.position.set(s * 0.15, 0.06, 0.39);
       this.core.add(e);
     }
     this.group.add(this.core);
@@ -785,7 +787,7 @@ export class Wisp extends Actor {
     const red = new THREE.Color().setRGB(1, 0.35, 0.3);
     const cool = new THREE.Color().setRGB(0.75, 0.9, 1);
     const c = cool.lerp(red, p);
-    this.core.material.color.copy(c).multiplyScalar(2.2);
+    this.core.material.color.copy(c).multiplyScalar(1.45); // bright, but low enough that the flame shading survives bloom
     this.aura.material.color.copy(c);
     this.core.position.y = Math.sin(t * 2) * 0.2 + this.kick * 0.2;
     this.core.position.z = this.kick * 4 - p * 0.6;
@@ -802,36 +804,24 @@ export class Wisp extends Actor {
 export class Pilgrim extends Actor {
   constructor() {
     super();
-    const cloth = std(0x1b1b34, { roughness: 0.8 });
-    const dark = std(0x0e0e1c);
     const red = std(0xb11e2a, { emissive: 0x300508 });
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.05);
     this.group.add(root);
-    const pts = [[0.5, 0], [0.45, 0.7], [0.36, 1.2], [0.3, 1.5], [0.18, 1.62]].map(([x, y]) => new THREE.Vector2(x, y));
-    const robe = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), cloth);
-    robe.material.side = THREE.DoubleSide;
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), dark);
-    hood.position.set(0, 1.75, -0.02);
-    hood.scale.set(1, 1.15, 1.05);
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 6, 20), red);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 1.55;
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.04), red);
-    tail.position.set(0.16, 1.1, -0.3);
+    // sculpted pilgrim (src/render/sculpts.js): hooded travelling robe, rope belt and gourd, red scarf, kasa on the back
+    const robe = new THREE.Mesh(sculptGeo('pilgrim.body'), sculptMat({ roughness: 0.8 }));
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.8, 0.03), red); // scarf end streaming behind
+    tail.position.set(0.12, 1.2, -0.28);
     this.tail = tail;
     const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.1), glow(0xb68cff, 2.4));
-    emblem.position.set(0, 1.15, -0.34);
+    emblem.position.set(0.05, 1.15, -0.48); // the seal charm hangs at the centre of the kasa
     this.emblem = emblem;
     for (const s of [-1, 1]) {
-      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), cloth);
-      sh.position.set(s * 0.33, 1.45, 0);
-      sh.scale.set(1, 0.6, 1);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 16), glow(0xb68cff, 2.4));
       ring.position.set(s * 0.36, 0.85, 0.06);
-      root.add(sh, ring);
+      root.add(ring);
     }
-    root.add(robe, hood, scarf, tail, emblem);
+    root.add(robe, tail, emblem);
   }
   update(dt) {
     this.tickCommon(dt);

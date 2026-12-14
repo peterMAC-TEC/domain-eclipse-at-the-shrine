@@ -84,11 +84,12 @@ function primDist(p, x, y, z) {
       return h3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - p.r;
     }
     case 4: {
-      // cone: base at y=0 radius r, apex at y=h
+      // cone: base at y=0 radius r, apex at y=h (a negative h points it down)
       const q = h2(px, pz);
-      const s = p.r / p.h;
-      const yy = Math.max(-py, py - p.h);
-      const side = (q - p.r * (1 - py / p.h)) / Math.sqrt(1 + s * s);
+      const H = Math.abs(p.h), cy = p.h < 0 ? -py : py;
+      const s = p.r / H;
+      const yy = Math.max(-cy, cy - H);
+      const side = (q - p.r * (1 - cy / H)) / Math.sqrt(1 + s * s);
       return Math.max(side, yy);
     }
     case 5: return h2(Math.hypot(px, pz) - p.R, py) - p.r;
