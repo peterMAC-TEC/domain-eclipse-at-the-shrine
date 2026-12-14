@@ -227,6 +227,7 @@ updateBest();
 
 // ------------------------------------------------------------------ actions (shared by keys, taps and hand signs)
 let buffered = null;
+const failAt = {}; // last refusal feedback per ability
 function act(action, source = 'key', opts = {}) {
   if (paused || game.status === 'idle') return false;
   if ((action === 'dodgeL' || action === 'dodgeR') && game.status !== 'fight') return false;
@@ -238,13 +239,19 @@ function act(action, source = 'key', opts = {}) {
     buffered = { action, source, opts, until: performance.now() + (game.introUntil - game.t) * 1000 + 400 };
     return false;
   }
-  if (!ok && game.lastFail === 'cooldown' && game.cooldownLeft(action) < 0.45) {
-    // input buffer: a press just before the cooldown ends is remembered instead of dropped
-    buffered = { action, source, opts, until: performance.now() + 500 };
-    audio.play('buffered');
+  if (!ok && (game.lastFail === 'gcd' || (game.lastFail === 'cooldown' && game.cooldownLeft(action) < 0.45))) {
+    // input buffer: a press during the global cooldown, or just before a cooldown ends, is remembered instead of
+    // dropped. The latest press wins, and the cue sounds once, so mashing stays quiet and still feels responsive.
+    // one soft cue per queued move, and never more than every 0.4 s, however many keys are mashed
+    if (!buffered && performance.now() - (failAt.cue || 0) > 400) { failAt.cue = performance.now(); audio.play('buffered'); }
+    buffered = { action, source, opts, until: performance.now() + 600 };
     return false;
   }
   if (!ok && game.lastFail) {
+    // mashing: a refused press gives feedback at most every 0.45 s per ability, so spam never turns into a buzz-storm
+    const nowMs = performance.now();
+    if (nowMs - (failAt[action] || 0) < 450) return false;
+    failAt[action] = nowMs;
     const want = game.exec?.wait ? TECHNIQUES[game.exec.wait.sign].name : '';
     const msg = { energy: 'Not enough Cursed Energy', cooldown: 'Still recharging', seal: 'The Seal is not full — land 7 techniques', locked: 'The Forbidden Seal only opens against a boss', domain: 'The Forbidden Boundary is already open', lesson: game.lesson === 'block' ? 'Now guard — Shield! (fist ✊)' : 'Strike it first', finisher: 'The Forbidden Boundary is not open yet', execSign: `Show ${want}`, skip: 'Finish the ritual first' }[game.lastFail];
     if (msg && action !== 'finisher') hud.toast(msg, 'bad');
@@ -449,6 +456,10 @@ let last = performance.now();
 let fpsFrames = 0, fpsT = 0, fpsSlow = 0, fpsHitch = false;
 function frame(now) {
   requestAnimationFrame(frame);
+  tick(now);
+}
+/** one frame of the game: input buffer, simulation, render, HUD (split from the rAF loop so tests can drive it) */
+function tick(now) {
   const real = Math.min(0.05, (now - last) / 1000);
   last = now;
   const modal = paused || !$('settings').hidden || !$('help').hidden;
@@ -514,5 +525,5 @@ requestAnimationFrame(frame);
 }
 
 // small debugging / testing hook
-window.__domain = { game, stage, audio, settings, begin, act };
+window.__domain = { game, stage, audio, settings, begin, act, tick };
 if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };

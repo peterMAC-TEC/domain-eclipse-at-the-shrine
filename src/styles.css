@@ -8,6 +8,7 @@
     radial-gradient(120% 90% at 50% -10%, rgba(228, 80, 58, .07), transparent 60%);
   --ui: 1; --bottom-h: 160px;
   --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif;
+  --hud: Bahnschrift, 'DIN Alternate', 'DIN Condensed', 'Barlow Semi Condensed', 'Arial Narrow', Inter, sans-serif; /* tactical system fonts, nothing downloaded */
   --sans: Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -388,7 +389,7 @@ body.reduced .title-card.show { animation: none; opacity: 1; }
 /* ---- combat feedback overlay ---- */
 .fx-layer { --danger: 0; position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
 .fx-layer::before { content: ""; position: absolute; inset: 0; opacity: calc(var(--danger) * .85); background: radial-gradient(ellipse at center, transparent 52%, rgba(255, 30, 30, .55) 100%); transition: opacity .1s; }
-.fx-layer.hit::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255, 30, 40, .15) 25%, rgba(190, 0, 20, .8) 100%); animation: hitflash .55s ease-out forwards; }
+.fx-layer.hit::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(255, 30, 40, .22) 74%, rgba(190, 0, 20, .7) 100%); animation: hitflash .55s ease-out forwards; }
 @keyframes hitflash { from { opacity: 1; } to { opacity: 0; } }
 .claw { position: absolute; width: 130%; height: 7px; border-radius: 4px; background: linear-gradient(90deg, transparent, #fff 18%, #ff4a5a 62%, transparent); box-shadow: 0 0 18px 4px rgba(255, 40, 60, .85); transform-origin: left center; transform: rotate(var(--r, 30deg)) scaleX(0); opacity: 0; animation: claw .5s cubic-bezier(.2, .8, .2, 1) forwards; }
 @keyframes claw { 0% { transform: rotate(var(--r)) scaleX(0); opacity: 1; } 35% { transform: rotate(var(--r)) scaleX(1); opacity: 1; } 100% { transform: rotate(var(--r)) scaleX(1); opacity: 0; } }
@@ -674,3 +675,29 @@ body.cinematic .hits { opacity: 0; }
 @keyframes killIn { 0% { opacity: 0; transform: translateX(-62%) skewX(-12deg); } 10% { opacity: 1; transform: translateX(-50%) skewX(0); } 85% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-44%); } }
 @keyframes killWipe { from { clip-path: polygon(14px 0, 14px 0, 0 100%, 0 100%); } to { clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); } }
 @media (prefers-reduced-motion: reduce) { .hm i, .kill.show, .kill.show > div { animation-duration: .01s !important; } .kill.show { opacity: 1; } }
+
+/* ================= CLEAN TACTICAL PASS =================
+   Combat UI in a squared, condensed sans; fewer glows; compact attack warnings that never cover the target. */
+.boss-label, .cue strong, .cue-sign em, .ability .name, .ability b, .kill, .hits, #hits-n, .dmg, .toast { font-family: var(--hud); }
+.boss-label { letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+.cue strong { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; text-shadow: 0 2px 6px rgba(0, 0, 0, .8); }
+.cue.warn strong { text-shadow: 0 2px 6px rgba(0, 0, 0, .8); }
+.cue.warn { animation: none; border-block-width: 2px; }
+.cue.warn::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--vermilion); animation: warn .5s ease-in-out infinite alternate; }
+.cue-sign { box-shadow: none; border-radius: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.cue-sign em { text-transform: uppercase; letter-spacing: .08em; }
+@media (max-width: 899px), (max-height: 599px) {
+  .cue.has-sign { padding: 6px 12px 8px 8px; column-gap: 10px; width: min(400px, calc(100vw - 24px)); }
+  .cue.has-sign strong { font-size: 1.15rem; }
+  .cue.has-sign small { font-size: .64em; margin-top: 2px; }
+  .cue.has-sign .cue-sign, .cue.has-sign mark { transform: none; }
+  .cue.has-sign .cue-sign { font-size: .78em; padding: 5px 8px; min-width: 82px; gap: 0; }
+  .cue.has-sign .cue-sign svg { width: 30px; height: 30px; }
+  .cue.has-sign > span { margin-bottom: 0; }
+  .cue.has-sign > i { margin-top: 6px; height: 3px; }
+}
+/* the damage you take: a small number off to the side, not a giant figure over the boss */
+.dmg { left: 24%; top: 38%; font-weight: 700; font-size: clamp(1.6rem, 4.5vw, 2.6rem); text-shadow: 0 0 10px rgba(255, 30, 50, .6), 0 2px 0 #000; }
+.claw { box-shadow: 0 0 8px 1px rgba(255, 40, 60, .6); height: 4px; }
+.ability strong { font-family: var(--hud); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; font-size: .82em; }
+.ability small { font-family: var(--hud); letter-spacing: .06em; }

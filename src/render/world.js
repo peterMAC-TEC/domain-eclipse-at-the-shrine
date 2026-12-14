@@ -13,9 +13,9 @@ export const terrainY = (z) => {
 export const groundY = (x, z) => terrainY(z) - 0.35 * smooth(3.2, 9, Math.abs(x));
 
 const MOODS = {
-  1: { fog: 0x2b1021, density: 0.017, amb: 0x5a3350, hemiSky: 0xa4466a, hemiGround: 0x1a0d1a, key: 0xff6a4a, horizon: [0.48, 0.1, 0.16], zenith: [0.05, 0.02, 0.1] },
-  2: { fog: 0x1f1029, density: 0.016, amb: 0x4b3a6a, hemiSky: 0x8a4d9a, hemiGround: 0x150b1c, key: 0xff5a5a, horizon: [0.42, 0.09, 0.2], zenith: [0.03, 0.02, 0.11] },
-  3: { fog: 0x170d27, density: 0.0135, amb: 0x4a3f80, hemiSky: 0x7d52b0, hemiGround: 0x120a1e, key: 0xff4a62, horizon: [0.36, 0.08, 0.26], zenith: [0.02, 0.015, 0.12] },
+  1: { fog: 0x2b1021, density: 0.012, amb: 0x5a3350, hemiSky: 0xa4466a, hemiGround: 0x1a0d1a, key: 0xff6a4a, horizon: [0.48, 0.1, 0.16], zenith: [0.05, 0.02, 0.1] },
+  2: { fog: 0x1f1029, density: 0.0115, amb: 0x4b3a6a, hemiSky: 0x8a4d9a, hemiGround: 0x150b1c, key: 0xff5a5a, horizon: [0.42, 0.09, 0.2], zenith: [0.03, 0.02, 0.11] },
+  3: { fog: 0x170d27, density: 0.0098, amb: 0x4a3f80, hemiSky: 0x7d52b0, hemiGround: 0x120a1e, key: 0xff4a62, horizon: [0.36, 0.08, 0.26], zenith: [0.02, 0.015, 0.12] },
 };
 
 const SKY_VERT = 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';

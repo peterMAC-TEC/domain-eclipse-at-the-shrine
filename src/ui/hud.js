@@ -392,8 +392,9 @@ export class HUD {
       const sc = left > 0 ? Math.min(1, left / total) : 0;
       const k = key + 'c';
       if (this.cache[k] !== Math.round(sc * 100)) { this.cache[k] = Math.round(sc * 100); b.cd.style.transform = `scaleY(${sc})`; }
-      const onCd = left > 0.05;
-      const sub = onCd ? left.toFixed(1) + 's' : key === 'domain' ? (locked ? 'BOSSES' : g.sealFull ? 'READY' : `${Math.min(7, g.streak)}/7`) : `${tech.cost}`;
+      const own = Math.max(0, (g.cd[key] || 0) - g.t); // the card's own cooldown; the short global cooldown only sweeps
+      const onCd = own > 0.05;
+      const sub = onCd ? own.toFixed(1) + 's' : key === 'domain' ? (locked ? 'BOSSES' : g.sealFull ? 'READY' : `${Math.min(7, g.streak)}/7`) : `${tech.cost}`;
       if (this.cache[key + 's'] !== sub) { this.cache[key + 's'] = sub; b.sub.textContent = sub; }
       const m = onCd ? 'cd' : key === 'domain' ? 'seal' : 'cost';
       if (b.sub.dataset.m !== m) b.sub.dataset.m = m;

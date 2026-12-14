@@ -6,7 +6,7 @@ g.start({ from: 'beast' });
 g.step(1 / 30);
 g.t += 4;
 g.energy = 100;
-g.cast('blue'); g.t += 0.4; g.energy = 100; const hp0 = g.foe.hp; g.cast('slash');
+g.cast('blue'); g.t += 0.6; g.energy = 100; const hp0 = g.foe.hp; g.cast('slash');
 console.log('blackstar', ev, 'dmg', Math.round(hp0 - g.foe.hp));
 const d = new Game(() => {});
 d.bossIntro = 0;

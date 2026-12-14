@@ -10,6 +10,12 @@ const DOMAIN_TIME = 7.4;
 const FINISHER_OPEN = 0.9;
 const SEAL_NEEDED = 7;
 export const COMBO_RECHARGE = 9;
+/** Global cooldown between offensive casts. Without it, mashing 1-2-3 fired three spells and a combo inside 50 ms:
+ *  four stacked hits, four overlapping effects, no rhythm. Shield and dodges stay instant. */
+export const GCD = 0.6;
+/** The Forbidden Seal cannot open in a boss's opening seconds: it used to fill and end a fight 4.6 s after the first blow. */
+export const SEAL_WARMUP = 10;
+const OFFENSE = ['red', 'blue', 'slash'];
 const HOLLOW_FLOOR = 0.08; // the Abbot cannot be killed by technique damage below this fraction
 export const FINISHER_SHATTER = 1.65;
 export const FINISHER_END = 3.15;
@@ -109,7 +115,7 @@ export class Game {
       wave: null, foe: null, shattered: false, hollowed: false, lesson: 'attack', lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
-      enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0,
+      enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0,
     });
     const diff = this.diff;
     switch (ch.kind) {
@@ -137,6 +143,7 @@ export class Game {
         this.introUntil = this.t + this.bossIntro;
         this.foe.subAt += this.bossIntro;
         this.timeHit = this.introUntil + en.first * diff.lead;
+        if (ch.id !== 'final') this.cd.domain = Math.max(this.cd.domain || 0, this.introUntil + SEAL_WARMUP);
         if (ch.id === 'final' && sealed) { this.streak = SEAL_NEEDED; this.streakUntil = this.t + 9999; }
         break;
       }
@@ -216,6 +223,7 @@ export class Game {
     if (why) { this.lastFail = why; if (this.enc && (why === 'energy' || why === 'cooldown')) this.enc.refused++; return false; }
     if (this.enc) { this.enc.casts++; this.enc.techs.add(key); }
     if (ch.kind === 'boss') this.anticipate(key);
+    if (OFFENSE.includes(key)) this.gcdUntil = this.t + GCD;
 
     this.energy -= tech.cost;
     this.cd[key] = this.t + tech.cooldown * this.stats.cdMul;
@@ -344,11 +352,12 @@ export class Game {
     if ((this.introUntil || 0) > this.t) return 'intro';
     if (this.energy < tech.cost) return 'energy';
     if ((this.cd[key] || 0) > this.t) return 'cooldown';
+    if (OFFENSE.includes(key) && (this.gcdUntil || 0) > this.t) return 'gcd';
     if (key === 'domain' && !this.sealFull) return 'seal';
     return '';
   }
 
-  cooldownLeft(key) { return Math.max(0, (this.cd[key] || 0) - this.t); }
+  cooldownLeft(key) { return Math.max(0, (this.cd[key] || 0) - this.t, OFFENSE.includes(key) ? (this.gcdUntil || 0) - this.t : 0); }
 
   // ---------------------------------------------------------------- damage to enemies
   applyDamage(key, base, { counter = false, poise = 0 } = {}) {

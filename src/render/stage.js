@@ -113,7 +113,7 @@ export class Stage {
   setQuality(q) {
     this.quality = q;
     this.post.bloom.enabled = true; // bloom is cheap at these resolutions and the look depends on it
-    this.post.bloom.strength = this.bloomBase = q === 'high' ? 0.55 : 0.4;
+    this.post.bloom.strength = this.bloomBase = q === 'high' ? 0.42 : 0.32; // restrained glow: crisp silhouettes, only lights and FX bloom
     this.post.setSamples(q === 'high' ? 2 : 0);
     // ink outlines stay on at every tier: they are what keeps the characters crisp
     if (this.world.leaves) this.world.leaves.visible = q === 'high';
@@ -210,16 +210,16 @@ export class Stage {
       }
       case 'hit': {
         if (this.foe) this.foe.kick = 1;
-        this.hit = Math.min(1, 0.55 + payload.dmg * 0.02);
+        this.hit = Math.min(0.8, 0.45 + payload.dmg * 0.015);
         this.kickShake(0.5 + payload.dmg * 0.02);
         this.hitstop = 0.07;
         this.punchV += 3 + payload.dmg * 0.12; // camera thrown back by the blow
-        this.flashScreen(0xff2030, 0.12);
-        // shards and a slash arc thrown at the camera
+        this.flashScreen(0xff2030, 0.05);
+        // a slash arc and a few sparks thrown at the camera (it was 70 particles a metre from the lens: the whole view turned red)
         const fwd = this.v.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
         const near = this.camera.position.clone().addScaledVector(fwd, 1.3);
         this.spawnArc(near, 0xff3a4a, 2.4);
-        this.fx.burst(near, 0xff2a3a, 70, 7, 0.55, 0.1, 0);
+        this.fx.burst(near, 0xff2a3a, 10, 6, 0.35, 0.05, 0);
         this.fx.burst(near, 0x14060c, 40, 5, 0.7, 0.16, 1);
         this.fx.flash(near, 0xff5060, 3, 0.25);
         this.impact = Math.max(this.impact || 0, payload.dmg > 24 ? 0.04 : 0);
@@ -778,7 +778,7 @@ export class Stage {
     u.uInk.value = (this.reduced ? 0.15 : 1) * this.domainK * 0.9;
     u.uVignette.value = cine ? 0.85 : 0.6;
     u.uChroma.value = this.reduced ? 0.0004 : 0.0016 + this.shake * 0.0015;
-    u.uGrain.value = this.reduced ? 0.015 : 0.035;
+    u.uGrain.value = this.reduced ? 0.004 : 0.01; // clean image: grain only as a whisper against banding
     u.uDim.value = damp(u.uDim.value, this.dim, 3, dt);
     this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.25 + this.flash * 0.6 + (this.chargeLevel || 0) * 0.25 + (this.skyFlash || 0) * 0.35 + this.hit * 0.2;
     this.post.render();

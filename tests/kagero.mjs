@@ -13,6 +13,7 @@ function arena(opts = {}) {
   g.start({ from: 'rival' });
   for (let i = 0; i < 30 && g.status !== 'fight'; i++) g.step(0.5);
   g.energy = 100;
+  if (!opts.warmup) g.cd.domain = 0; // most tests exercise the Seal itself, not its opening warm-up
   return { g, ev, has: (e) => ev.some(([x]) => x === e), count: (e) => ev.filter(([x]) => x === e).length };
 }
 const breakNow = (g) => { g.foe.hp = g.foe.max * 0.2; g.poiseHit(9999); };
@@ -196,8 +197,8 @@ for (const [seq, id] of [[['guard', 'red'], 'shieldburst'], [['blue', 'slash'], 
 {
   const { g, count } = arena();
   g.foe.subAt = 1e9; g.timeHit = 1e9;
-  g.cast('red'); g.cd = {}; g.cast('slash');
-  g.cd = {}; g.cast('red'); g.cd = {}; g.cast('slash');
+  g.cast('red'); g.cd = {}; g.gcdUntil = 0; g.cast('slash');
+  g.cd = {}; g.gcdUntil = 0; g.cast('red'); g.cd = {}; g.gcdUntil = 0; g.cast('slash');
   ok(count('combo') === 1, 'the same combo cannot fire twice in a row');
 }
 
@@ -212,8 +213,28 @@ for (const [seq, id] of [[['guard', 'red'], 'shieldburst'], [['blue', 'slash'], 
 {
   const { g, count } = arena();
   g.foe.subAt = 1e9; g.timeHit = 1e9;
-  for (let i = 0; i < 10; i++) { g.energy = 100; g.cd = {}; g.comboCd = {}; g.cast(i % 2 ? 'slash' : 'red'); }
+  for (let i = 0; i < 10; i++) { g.energy = 100; g.cd = {}; g.comboCd = {}; g.gcdUntil = 0; g.cast(i % 2 ? 'slash' : 'red'); }
   ok(count('sealReady') === 1, 'sealReady fires once per fill');
+}
+
+// --- 17. global cooldown: a second attack inside 0.5 s is refused, then accepted once it passes; Shield is never gated
+{
+  const { g } = arena();
+  g.foe.subAt = 1e9; g.timeHit = 1e9; g.energy = 100;
+  ok(g.cast('red'), 'first attack lands');
+  ok(!g.cast('slash') && g.lastFail === 'gcd', 'mashed second attack waits for the global cooldown');
+  ok(g.cast('guard'), 'Shield is never held back by the global cooldown');
+  g.t += 0.61;
+  ok(g.cast('slash'), 'attack accepted once the global cooldown passes');
+}
+
+// --- 18. the Seal cannot open in a boss's first seconds, even when full
+{
+  const { g } = arena({ warmup: true });
+  g.streak = 7; g.streakUntil = g.t + 99; g.timeHit = 1e9;
+  ok(!g.cast('domain') && g.lastFail === 'cooldown', 'Seal held back during the opening warm-up');
+  g.t += 10.1;
+  ok(g.cast('domain'), 'Seal opens once the warm-up passes');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

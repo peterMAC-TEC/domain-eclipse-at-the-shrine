@@ -8,7 +8,7 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 
 const GradeShader = {
   uniforms: {
-    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.55 }, uChroma: { value: 0.0015 },
+    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.55 }, uChroma: { value: 0.0006 },
     uHit: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uDomain: { value: 0 },
     uInk: { value: 0 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
     uSpeed: { value: 0 }, uInvert: { value: 0 }, uSat: { value: 1.12 },
@@ -21,14 +21,14 @@ const GradeShader = {
     void main(){
       vec2 c = vUv - .5; float r = length(c);
       vec2 uv = vUv + c * sin(r*34. - uTime*7.) * .006 * uInk;
-      float ca = uChroma * (r*r*3. + .2) + uHit*.004;
+      float ca = uChroma * (r*r*3. + .2) + uHit*.0015;
       vec3 col;
       col.r = texture2D(tDiffuse, uv + c*ca).r;
       col.g = texture2D(tDiffuse, uv).g;
       col.b = texture2D(tDiffuse, uv - c*ca).b;
       float v = 1. - smoothstep(.2, .98, r*1.28);
       col *= mix(1., v, uVignette);
-      col = mix(col, vec3(.9,.02,.04)*.8, uHit * smoothstep(.15,.95,r*1.4) * .75);
+      col = mix(col, vec3(.9,.02,.04)*.8, uHit * smoothstep(.45,1.05,r*1.4) * .7); // damage reads at the screen edges only; the target stays clear
       col *= 1. - uDim*.65;
       col = mix(col, col*vec3(.78,.55,1.3) + vec3(.02,0.,.06), uDomain*.55);
       col += uFlashColor * uFlash;
