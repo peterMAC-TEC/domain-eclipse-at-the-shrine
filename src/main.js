@@ -5,6 +5,7 @@ import { Stage } from './render/stage.js';
 import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
 import { Narrator } from './narrator.js';
+import { FEEDBACK_URL, openFeedback, noteRun, noteChapter, noteDeath, noteWin, noteCamera } from './feedback.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
 import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } from './render/characters.js';
@@ -154,10 +155,10 @@ function route(type, payload) {
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
     case 'retry': audio.play('retry'); hud.toast(`Life lost — ${payload} left`, 'bad'); break;
-    case 'defeat': audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
+    case 'defeat': noteDeath(); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
+    case 'won': noteWin(); audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
@@ -189,6 +190,7 @@ function route(type, payload) {
 }
 
 function onChapter(id) {
+  noteChapter(id);
   const ch = CHAPTERS.find((c) => c.id === id);
   $('drill-skip').hidden = ch.kind !== 'tutorial';
   document.body.classList.toggle('drill', ch.kind === 'tutorial');
@@ -292,6 +294,7 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   document.body.classList.add('running');
   keepAwake(true);
   $('btn-pause').hidden = false;
+  noteRun();
   if (camera) startTracking();
 }
 
@@ -448,6 +451,7 @@ const SIGN_LABEL = {
   domain: 'Forbidden Seal · Circle ◯', finisher: 'Crossed Seal',
 };
 async function startTracking() {
+  noteCamera();
   keepAwake(true);
   if (tracker?.running) return;
   trackingWanted = true;
@@ -543,6 +547,8 @@ $('to-title').addEventListener('click', toTitle);
 $('pause-resume').addEventListener('click', () => setPaused(false));
 $('pause-settings').addEventListener('click', openSettings);
 $('pause-help').addEventListener('click', openHelp);
+// playtest feedback (Google Form, see src/feedback.js); hidden until a form link is set
+for (const id of ['end-feedback', 'pause-feedback']) { $(id).hidden = !FEEDBACK_URL; $(id).addEventListener('click', openFeedback); }
 // sound and camera live in the pause menu during a run (the top bar keeps only Pause)
 const syncPauseToggles = () => { $('pause-sound').textContent = $('btn-sound').getAttribute('aria-pressed') === 'true' ? 'Sound: on' : 'Sound: off'; $('pause-camera').textContent = tracker?.running ? 'Camera: on' : 'Camera: off'; };
 $('pause-sound').addEventListener('click', () => { $('btn-sound').click(); syncPauseToggles(); });

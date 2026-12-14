@@ -964,3 +964,5 @@ body.storytime #combat-ui, body.storytime .top, body.storytime .run-hud, body.st
 body.storytime .toasts, body.storytime .dodge-btn, body.storytime .title-card, body.storytime .coach, body.storytime .lanes, body.storytime #exec-skip { opacity: 0 !important; pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { .interlude #il-text { opacity: 1; } }
 .interlude.lines::after { box-shadow: 0 -22vh 18vh -6vh rgba(0, 0, 0, .75); }
+.end .feedback-btn { display: block; margin: 14px auto 0; color: var(--gold); font-size: .9rem; }
+.end .feedback-btn[hidden], .pause .feedback-btn[hidden] { display: none; }
