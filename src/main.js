@@ -8,6 +8,7 @@ import { loadAllCharacters, loadCharacterManifest, loadCharacter, loadProp } fro
 import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES } from './data/content.js';
 import { loadSculptPack } from './render/sculpt.js';
 import { SCULPTS } from './render/sculpts.js';
+import { initBoot, dismissBoot, initHero } from './ui/title.js';
 
 // ------------------------------------------------------------------ settings
 const DEFAULTS = {
@@ -24,7 +25,8 @@ if ((settings.v || 1) < 2) { if (settings.quality === 'low') settings.quality = 
 
 // Sculpted character meshes, baked at build time (scripts/bake-sculpts.mjs). Fetch first so they arrive while the
 // scene is set up; the actors hold shared placeholder geometries that fill in when the pack lands.
-const sculptsReady = loadSculptPack(`${(import.meta.env?.BASE_URL || '/').replace(/\/$/, '')}/assets/sculpts.bin`, SCULPTS);
+let packP = 0, packCb = null;
+const sculptsReady = loadSculptPack(`${(import.meta.env?.BASE_URL || '/').replace(/\/$/, '')}/assets/sculpts.bin`, SCULPTS, (p) => { packP = p; packCb?.(p); });
 // ------------------------------------------------------------------ core objects
 const audio = new GameAudio();
 const game = new Game((type, payload) => route(type, payload));
@@ -38,6 +40,18 @@ try {
   stage = { on() {}, update() {}, timeScale: () => 1, projectFoe: () => null, look() {}, setHint() {}, setQuality() {}, hands: { play() {} }, flashScale: 1, reduced: false };
 }
 audio.captions = (t) => { if (settings.captions) hud.caption(t); };
+
+// ------------------------------------------------------------------ opening: loading screen, then the title hero
+initBoot({
+  tasks: [
+    { weight: 7, run: (on) => { packCb = on; on(packP); return sculptsReady; } },
+    { weight: 1, run: () => document.fonts?.ready },
+    { weight: 2, run: () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) }, // first frames drawn
+  ],
+  // "press any key" is a user gesture, so sound can start with the title
+  onEnter: () => audio.unlock().then(() => { try { if (audio.ok()) { audio.gong(73, 3.5, 0.2); audio.thump(100, 36, 0.5, 0.35); } } catch { /* silent is fine */ } }),
+});
+initHero({ stage, audio, isOpen: () => !$('intro').hidden });
 
 // ------------------------------------------------------------------ asset pipeline (GLB characters + audio files)
 // Supplied assets replace the TEMPORARY procedural ones; missing ones are reported, never faked. ?probeAssets ignores
@@ -187,6 +201,7 @@ function onChapter(id) {
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'wake', sealed = false, camera = false, demo = false } = {}) {
+  dismissBoot(true);
   await audio.unlock();
   lastStart = { from, sealed, demo };
   // ink wipe from the title into the run

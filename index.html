@@ -7,8 +7,74 @@
 <meta name="description" content="DOMAIN — Eclipse at the Shrine. A hand-sign combat game: ring the summit bell before dawn.">
 <title>DOMAIN — Eclipse at the Shrine</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23e4503a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%230d0b0e'/%3E%3C/svg%3E">
+<style id="boot-css">
+/* Loading screen: inline so it paints before the game bundle and its CSS arrive. */
+#boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; color: #f1e8e2; font-family: Bahnschrift, 'DIN Alternate', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif; overflow: hidden; cursor: default; user-select: none; -webkit-tap-highlight-color: transparent; }
+#boot .bp { position: absolute; inset: -2%; background: radial-gradient(60% 50% at 50% 45%, #2a0f16 0%, #120810 55%, #070409 100%); transition: transform .75s cubic-bezier(.7, 0, .2, 1); }
+#boot .bp.a { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%); }
+#boot .bp.b { clip-path: polygon(0 61.4%, 100% 37.4%, 100% 100%, 0 100%); }
+#boot .slash { position: absolute; left: -10%; right: -10%; top: 50%; height: 2px; background: #fff; box-shadow: 0 0 18px 4px #ff7a4a, 0 0 60px 10px rgba(228, 80, 58, .6); transform: rotate(-13.5deg) scaleX(0); opacity: 0; z-index: 3; }
+#boot .bc { position: relative; z-index: 2; display: grid; justify-items: center; gap: 18px; transition: opacity .25s, transform .4s; text-align: center; }
+#boot svg { width: min(46vmin, 300px); height: auto; overflow: visible; }
+#boot .ring { fill: none; stroke: #e4503a; stroke-width: 1.6; stroke-dasharray: 600; stroke-dashoffset: 600; animation: bdraw 1.6s .1s cubic-bezier(.6, 0, .2, 1) forwards; filter: drop-shadow(0 0 6px #e4503a); }
+#boot .ring2 { stroke: #e8c36a; stroke-width: .7; opacity: .6; animation-delay: .35s; }
+#boot .ticks { transform-origin: 100px 100px; animation: bspin 18s linear infinite; opacity: 0; animation: bspin 18s linear infinite, bfade .6s .9s forwards; }
+#boot .ticks line { stroke: #e8c36a; stroke-width: 1; opacity: .7; }
+#boot .disc { fill: #050305; transform-origin: 100px 100px; transform: scale(.2); opacity: 0; animation: bdisc .9s .6s cubic-bezier(.2, .9, .2, 1) forwards; }
+#boot .corona { transform-origin: 100px 100px; opacity: 0; animation: bfade 1.2s 1s forwards, bpulse 3.2s 2s ease-in-out infinite; }
+#boot .hanko { position: absolute; top: calc(min(46vmin, 300px) / 2); left: 50%; translate: -50% -50%; width: 54px; height: 54px; display: grid; place-items: center; background: #c9382c; color: #fff4ea; font: 700 30px 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; border-radius: 6px; box-shadow: 0 0 0 3px rgba(201, 56, 44, .35), 0 8px 30px rgba(0, 0, 0, .6); transform: scale(2.6) rotate(-14deg); opacity: 0; animation: bstamp .5s 1.25s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+#boot .word { font: 700 clamp(1.8rem, 6vmin, 2.8rem) 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif; letter-spacing: .42em; padding-left: .42em; }
+#boot .word span { display: inline-block; opacity: 0; transform: translateY(14px); filter: blur(6px); animation: bletter .7s calc(1.35s + var(--i) * .06s) cubic-bezier(.2, .9, .2, 1) forwards; }
+#boot .sub { font-size: .7rem; letter-spacing: .55em; color: #e8c36a; opacity: 0; animation: bfade .8s 1.9s forwards; padding-left: .55em; }
+#boot .bar { width: min(64vw, 340px); height: 2px; background: rgba(241, 232, 226, .12); position: relative; overflow: hidden; margin-top: 10px; }
+#boot .bar i { position: absolute; inset: 0; background: linear-gradient(90deg, #c9382c, #ffb070); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .25s ease-out; box-shadow: 0 0 10px #e4503a; }
+#boot .status { display: flex; justify-content: space-between; width: min(64vw, 340px); font-size: .66rem; letter-spacing: .28em; color: #a99d9f; text-transform: uppercase; }
+#boot .status b { color: #f1e8e2; font-weight: 600; font-variant-numeric: tabular-nums; }
+#boot .press { background: none; border: 0; font-family: inherit; cursor: inherit; height: 1.4em; font-size: .8rem; letter-spacing: .5em; padding-left: .5em; color: #fff; opacity: 0; transition: opacity .4s; text-transform: uppercase; }
+#boot.ready .press { opacity: 1; animation: bblink 1.6s ease-in-out infinite; }
+#boot.ready .status { opacity: .45; }
+#boot.ready { cursor: pointer; }
+#boot .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px); pointer-events: none; z-index: 1; }
+#boot.out .bc { opacity: 0; transform: scale(1.06); }
+#boot.out .slash { animation: bslash .5s cubic-bezier(.7, 0, .2, 1) forwards; }
+#boot.out .bp.a { transform: translate(-4%, -105%) rotate(-3deg); transition-delay: .28s; }
+#boot.out .bp.b { transform: translate(4%, 105%) rotate(-3deg); transition-delay: .28s; }
+#boot.gone { display: none; }
+@keyframes bdraw { to { stroke-dashoffset: 0; } }
+@keyframes bspin { to { transform: rotate(360deg); } }
+@keyframes bfade { to { opacity: 1; } }
+@keyframes bdisc { to { transform: scale(1); opacity: 1; } }
+@keyframes bpulse { 50% { transform: scale(1.04); } }
+@keyframes bstamp { to { transform: scale(1) rotate(-6deg); opacity: 1; } }
+@keyframes bletter { to { opacity: 1; transform: none; filter: none; } }
+@keyframes bblink { 50% { opacity: .35; } }
+@keyframes bslash { 0% { opacity: 1; transform: rotate(-13.5deg) scaleX(0); } 55% { opacity: 1; transform: rotate(-13.5deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-13.5deg) scaleX(1) scaleY(6); } }
+@media (prefers-reduced-motion: reduce) {
+  #boot *, #boot *::before { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
+  #boot.ready .press { animation: none; }
+}
+</style>
 </head>
-<body>
+<body class="booting">
+<div id="boot" role="dialog" aria-modal="true" aria-label="Loading DOMAIN">
+  <i class="bp a"></i><i class="bp b"></i><i class="scan"></i><i class="slash"></i>
+  <div class="bc">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="bcor"><stop offset=".55" stop-color="#ff7a4a" stop-opacity=".0"/><stop offset=".62" stop-color="#ff9a6a" stop-opacity=".75"/><stop offset=".72" stop-color="#e4503a" stop-opacity=".25"/><stop offset="1" stop-color="#e4503a" stop-opacity="0"/></radialGradient></defs>
+      <circle class="corona" cx="100" cy="100" r="98" fill="url(#bcor)"/>
+      <g class="ticks"><line x1="100" y1="4" x2="100" y2="14" transform="rotate(0 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(6 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(12 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(18 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(24 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(30 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(36 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(42 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(48 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(54 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(60 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(66 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(72 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(78 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(84 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(90 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(96 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(102 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(108 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(114 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(120 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(126 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(132 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(138 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(144 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(150 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(156 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(162 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(168 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(174 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(180 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(186 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(192 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(198 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(204 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(210 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(216 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(222 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(228 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(234 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(240 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(246 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(252 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(258 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(264 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(270 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(276 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(282 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(288 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(294 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(300 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(306 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(312 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(318 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(324 100 100)"/><line x1="100" y1="4" x2="100" y2="14" transform="rotate(330 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(336 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(342 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(348 100 100)"/><line x1="100" y1="8" x2="100" y2="14" transform="rotate(354 100 100)"/></g>
+      <circle class="ring" cx="100" cy="100" r="84"/>
+      <circle class="ring ring2" cx="100" cy="100" r="92"/>
+      <circle class="disc" cx="100" cy="100" r="62"/>
+    </svg>
+    <i class="hanko" aria-hidden="true">域</i>
+    <div class="word" aria-hidden="true"><span style="--i:0">D</span><span style="--i:1">O</span><span style="--i:2">M</span><span style="--i:3">A</span><span style="--i:4">I</span><span style="--i:5">N</span></div>
+    <div class="sub">ECLIPSE AT THE SHRINE</div>
+    <div class="bar"><i id="boot-bar"></i></div>
+    <div class="status"><span id="boot-status" aria-live="polite">Lighting the lanterns</span><b id="boot-pct">0%</b></div>
+    <button class="press" id="boot-press" type="button" tabindex="-1">Press any key</button>
+  </div>
+</div>
 <main id="game">
   <div id="arena" aria-hidden="true"></div>
   <div class="letterbox top" aria-hidden="true"></div>
@@ -92,7 +158,12 @@
       <div class="corona"><span></span><span></span></div>
       <div class="embers"><i style="--x:0%;--d:6s;--dl:-0s;--s:2px"></i><i style="--x:37%;--d:13s;--dl:-2s;--s:3px"></i><i style="--x:74%;--d:11s;--dl:-4s;--s:4px"></i><i style="--x:11%;--d:9s;--dl:-6s;--s:2px"></i><i style="--x:48%;--d:7s;--dl:-8s;--s:3px"></i><i style="--x:85%;--d:14s;--dl:-10s;--s:4px"></i><i style="--x:22%;--d:12s;--dl:-1s;--s:2px"></i><i style="--x:59%;--d:10s;--dl:-3s;--s:3px"></i><i style="--x:96%;--d:8s;--dl:-5s;--s:4px"></i><i style="--x:33%;--d:6s;--dl:-7s;--s:2px"></i><i style="--x:70%;--d:13s;--dl:-9s;--s:3px"></i><i style="--x:7%;--d:11s;--dl:-0s;--s:4px"></i><i style="--x:44%;--d:9s;--dl:-2s;--s:2px"></i><i style="--x:81%;--d:7s;--dl:-4s;--s:3px"></i><i style="--x:18%;--d:14s;--dl:-6s;--s:4px"></i><i style="--x:55%;--d:12s;--dl:-8s;--s:2px"></i><i style="--x:92%;--d:10s;--dl:-10s;--s:3px"></i><i style="--x:29%;--d:8s;--dl:-1s;--s:4px"></i><i style="--x:66%;--d:6s;--dl:-3s;--s:2px"></i><i style="--x:3%;--d:13s;--dl:-5s;--s:3px"></i><i style="--x:40%;--d:11s;--dl:-7s;--s:4px"></i><i style="--x:77%;--d:9s;--dl:-9s;--s:2px"></i></div>
       <div class="brush"></div>
+      <div class="hero-frame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+        <span class="hud-l">SUMMIT SHRINE · 1,240 M</span><span class="hud-r" id="hud-clock">ECLIPSE 100% · DAWN IN 03:12:00</span>
+        <span class="hud-v">域 展 開</span></div>
+      <div class="ripples" id="title-ripples"></div>
     </div>
+    <div class="title-cursor" id="title-cursor" aria-hidden="true"><i></i></div>
     <div class="intro-inner">
       <div class="kicker"><span></span> THE NIGHT OF THE ECLIPSE</div>
       <div class="logo">
@@ -103,21 +174,24 @@
         </div>
       </div>
       <p class="lede">Ring the summit bell before dawn. The curse already knows you’re coming.</p>
-
       <fieldset class="difficulty" id="difficulty">
         <legend>Choose your path</legend><div class="opts">
         <label><input type="radio" name="diff" value="wanderer"><span><i class="dots" data-n="1" aria-hidden="true"></i><b>Wanderer</b><small>Assist · long warnings</small></span></label>
         <label><input type="radio" name="diff" value="pilgrim" checked><span><i class="dots" data-n="2" aria-hidden="true"></i><b>Pilgrim</b><small>As intended</small></span></label>
         <label><input type="radio" name="diff" value="penitent"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Penitent</b><small>Sharper &amp; faster</small></span></label>
       </div></fieldset>
-
-      <div class="sign-strip" id="sign-strip" aria-label="The hand signs: four single-hand abilities and the two-hand Forbidden Seal"></div>
-      <p class="no-cam"><b>One hand for combat. Both hands for spectacle.</b> No webcam? Keys <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Space</kbd>, taps and the on-screen cards play the whole game.</p>
       <div class="start-actions">
         <button class="primary" type="button" id="start-camera"><em>Enter with camera</em> <span>↗</span></button>
         <button class="secondary" type="button" id="start-keyboard">Play with keys or taps</button>
         <button class="secondary" type="button" id="start-demo" title="Rival, Beast, Warden and Abbot back to back, about 3 minutes">⚡ Quick demo (3-minute boss rush)</button>
       </div>
+      <div class="sign-zone">
+        <div class="sign-head"><span>Your techniques</span><em id="sign-hint">Hover a sign to cast it · keys 1–4</em></div>
+        <div class="sign-strip" id="sign-strip" aria-label="The hand signs: four single-hand abilities and the two-hand Forbidden Seal"></div>
+        <p class="no-cam"><b>One hand for combat. Both hands for spectacle.</b> No webcam? Keys <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Space</kbd>, taps and the on-screen cards play the whole game.</p>
+      </div>
+
+
       <div class="intro-links">
         <button class="link" type="button" id="open-dojo">Practice hand signs</button>
         <button class="link" type="button" id="open-help-intro">How to play</button>

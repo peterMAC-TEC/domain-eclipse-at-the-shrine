@@ -349,16 +349,33 @@ export function buildLive(defs, names = Object.keys(defs)) {
 }
 
 /** load the baked pack; if it is missing, sculpt live a part at a time in idle moments so the page stays responsive */
-export async function loadSculptPack(url, defs) {
+export async function loadSculptPack(url, defs, onProgress) {
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error(r.status);
-    return decodePack(await r.arrayBuffer());
+    // stream it so a loading screen can show real progress (falls back to one read if the size is unknown)
+    const total = +r.headers.get('content-length') || 0;
+    if (!total || !r.body || !onProgress) { const buf = await r.arrayBuffer(); onProgress?.(1); return decodePack(buf); }
+    // chunks are collected, not written into a fixed buffer: with compression the header size can differ from the bytes read
+    const chunks = [], reader = r.body.getReader();
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+      onProgress(Math.min(0.99, got / total));
+    }
+    const out = new Uint8Array(got);
+    let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    onProgress(1);
+    return decodePack(out.buffer);
   } catch (e) {
     console.warn('[sculpt] baked pack missing; sculpting live (run `npm run bake`).', e);
     const names = Object.keys(defs);
     await new Promise((done) => {
-      const next = () => { const n = names.shift(); if (!n) return done(); buildLive(defs, [n]); (window.requestIdleCallback || setTimeout)(next); };
+      const count = names.length;
+      const next = () => { const n = names.shift(); if (!n) return done(); buildLive(defs, [n]); onProgress?.(1 - names.length / count); (window.requestIdleCallback || setTimeout)(next); };
       next();
     });
     return -1;

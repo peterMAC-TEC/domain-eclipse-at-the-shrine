@@ -151,6 +151,44 @@ export class Stage {
   kickShake(a) { this.shake = Math.max(this.shake, a * (this.reduced ? 0.25 : 1)); }
   flashScreen(color, amt) { this.flashColor.set(color); this.flash = Math.max(this.flash, amt * this.flashScale); }
 
+  // ------------------------------------------------------------------ title screen interactions
+  /** pointer position over the title, -1..1 each way: the orbit camera leans toward it (parallax) */
+  setTitlePointer(x, y) { this.titlePtr = { x, y }; }
+  /** A preview cast on the title: the real hands and effects, aimed at the Abbot, who flinches. */
+  titleCast(key) {
+    const abbot = this.actors.abbot;
+    const at = new THREE.Vector3(0, 18 + 3.1, -188);
+    this.hands.play(key);
+    this.fx.handFlare(this.chargePoint(key), key);
+    if (key === 'guard') { this.fx.guardUp(); return; }
+    if (key === 'domain') {
+      this.titleDomainUntil = this.time + 2.6;
+      this.fx.domainOpen(at.clone().sub(this.camera.position), 2.6);
+      this.flashScreen(0xb06aff, 0.3);
+      this.kickShake(0.35);
+      this.fovKick = 10;
+      return;
+    }
+    const from = this.hands.R.root.getWorldPosition(new THREE.Vector3());
+    const d = this.fx.spell(key, from, at, key === 'red' ? 0.4 : 0) || 0.1;
+    if (key === 'red') this.fovKick = 5;
+    this.doLater(d, () => {
+      abbot.hurt = 1;
+      abbot.knock?.(key === 'red' ? 0.8 : key === 'blue' ? 0.3 : 0.5);
+      const hc = key === 'red' ? 0xffa040 : key === 'blue' ? 0x8ab8ff : 0xffc8f0;
+      this.fx.sparks(at, hc, 16);
+      if (key !== 'blue') this.fx.shards(at, hc, 8, false);
+      this.kickShake(key === 'red' ? 0.35 : 0.2);
+    });
+  }
+  /** tapping the eclipse rings the summit bell: a light wave across the sky */
+  titleBell() {
+    this.fx.bellWave(new THREE.Vector3(-2.4, 18 + 9, -196));
+    this.world.swingBell?.(0.35);
+    this.flashScreen(0xffe0b0, 0.18);
+    this.kickShake(0.12);
+  }
+
   /** Foe position on screen for floating UI. */
   projectFoe() {
     if (!this.foe || !this.foe.group.visible) return null;
@@ -460,8 +498,12 @@ export class Stage {
     if (status === 'idle' || !id) {
       // title screen: slow orbit round the Abbot on the summit
       const a = this.time * 0.07;
-      pos.set(Math.sin(a) * 2.6 + 1.2, 18 + 2.4 + Math.sin(this.time * 0.4) * 0.15, -176 + Math.cos(a) * 1.4);
-      look.set(-2.4, 18 + 3.4, -188);
+      // the camera leans toward the pointer, smoothed so it drifts rather than snaps
+      const tp = this.titlePtr || { x: 0, y: 0 }, sp = (this.titleSm ||= { x: 0, y: 0 }), k = 1 - Math.exp(-dt * 2.5);
+      sp.x += (tp.x - sp.x) * k; sp.y += (tp.y - sp.y) * k;
+      const m = this.reduced ? 0.3 : 1;
+      pos.set(Math.sin(a) * 2.6 + 1.2 + sp.x * 1.6 * m, 18 + 2.4 + Math.sin(this.time * 0.4) * 0.15 - sp.y * 0.7 * m, -176 + Math.cos(a) * 1.4);
+      look.set(-2.4 + sp.x * 0.7 * m, 18 + 3.4 - sp.y * 0.4 * m, -188);
       rate = 99;
       this.eclipseBoost = 1;
     } else if ((status === 'execution' || (status === 'down' && game.executedBoss)) && this.foe && this.exec.camera(pos, look, game)) {
@@ -734,10 +776,11 @@ export class Stage {
     this.hands.update(dt, { bob: this.bobPhase, speed: bobAmp, reduced: this.reduced, turnX: -tx, turnY: ty });
 
     // ---- sky / world / post
-    this.domainK = damp(this.domainK, game.domainActive || game.status === 'finisher' ? 1 : 0, 3.2, dt);
+    const titleDomain = game.status === 'idle' && (this.titleDomainUntil || 0) > this.time;
+    this.domainK = damp(this.domainK, game.domainActive || game.status === 'finisher' || titleDomain ? 1 : 0, 3.2, dt);
     this.dawn = damp(this.dawn, this.dawnTarget, 0.7, dt);
     this.pulse = damp(this.pulse, 0, 3, dt);
-    if (this.fx.domain.on && !game.domainActive && game.status !== 'finisher' && !this.fx.domain.collapse) this.fx.domainClose();
+    if (this.fx.domain.on && !game.domainActive && game.status !== 'finisher' && !titleDomain && !this.fx.domain.collapse) this.fx.domainClose();
     if (this.bellSwing) {
       this.bellSwing = Math.max(0, this.bellSwing - dt * 0.25);
       this.world.swingBell(Math.sin(this.time * 2.4) * 0.5 * this.bellSwing);
