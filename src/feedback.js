@@ -2,7 +2,7 @@
 // make the link with the answer "STATS" in the "Play stats" question, and the game swaps that word for this
 // session's anonymous stats. Leave it empty to hide the feedback buttons.
 // Only gameplay numbers are sent: no name, no camera frames, no device identifiers.
-export const FEEDBACK_URL = '';
+export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdon5mnAUt7XPb8WtEx6cQjfYbXBM4pZxh8DLnqel2fM7VoSw/viewform?usp=pp_url&entry.1328029401=STATS';
 
 const session = { started: Date.now(), runs: 0, furthest: '', deaths: 0, won: false, input: 'touch/keys', chapters: new Set() };
 export function noteRun() { session.runs++; }
