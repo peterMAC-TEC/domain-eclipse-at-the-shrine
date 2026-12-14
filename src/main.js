@@ -14,6 +14,7 @@ import { TECHNIQUES, CHAPTERS, ATTACKS, BOONS, ENEMIES, DIFFICULTY, DIFFICULTY_A
 import { loadSculptPack } from './render/sculpt.js';
 import { SCULPTS } from './render/sculpts.js';
 import { initBoot, dismissBoot, initHero } from './ui/title.js';
+import { initMotion } from './ui/motion.js';
 
 // ------------------------------------------------------------------ settings
 const DEFAULTS = {
@@ -728,6 +729,8 @@ requestAnimationFrame(frame);
   document.addEventListener('pointerout', (e) => { if (e.target.closest?.(SEL) === lastHover && !lastHover?.contains(e.relatedTarget)) lastHover = null; });
   document.addEventListener('click', (e) => { const el = e.target.closest?.(SEL); if (el && !el.closest('.ability')) audio.play('ui', 'click'); }, true);
 }
+
+initMotion(); // buttons, text and screen motion (src/ui/motion.js)
 
 // small debugging / testing hook
 window.__domain = { game, stage, audio, settings, begin, act, tick, sculptsReady };
