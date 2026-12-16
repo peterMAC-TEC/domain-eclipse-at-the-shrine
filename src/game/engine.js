@@ -41,7 +41,7 @@ export class Game {
     this.difficulty = 'mid';
     this.brain = new BossBrain(); // learns this player over one run
     this.charging = 0; // Fireball charge the player is holding (0..1), set by the input layer
-    this.assist = false; // wider Barrier window (accessibility)
+    this.assist = false; // wider Shield window (accessibility)
     this.bossIntro = 2.3; // seconds of boss name-card before the duel starts (tests set 0)
     this.reset();
   }
@@ -103,6 +103,7 @@ export class Game {
     if (idx > at('warden')) this.grantBoon('veil');
     if (demo) { this.grantBoon('edge'); this.grantBoon('seal'); this.grantBoon('well'); }
     this.emit('start');
+    this.startSealed = sealed; this.startIdx = idx;
     this.enter(idx, { sealed });
   }
 
@@ -125,7 +126,8 @@ export class Game {
       wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
-      enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0,
+      enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0, chain: [], lastBlockAt: -9,
+      countsAtEnter: { ...this.counts }, blocksAtEnter: this.run.blocks,
     });
     const diff = this.diff;
     switch (ch.kind) {
@@ -319,7 +321,7 @@ export class Game {
       if (this.habit.length > 5) this.habit.shift();
       // Kagero anticipated this exact ritual: he sidesteps and answers
       const foe = this.foe;
-      if (foe?.read && foe.read.combo === c.id && now <= foe.read.until && this.chapter.kind === 'boss') {
+      if (foe?.read && foe.read.combo === c.id && now <= foe.read.until && this.chapter.kind === 'boss' && !(foe.staggerUntil > now) && !this.domainActive) {
         foe.read = null;
         if (this.enc) this.enc.reads++;
         this.emit('read', c);
@@ -354,7 +356,7 @@ export class Game {
   /** Kagero studies habits: when you open your favourite ritual again, he may read the rest of it. */
   anticipate(key) {
     const foe = this.foe;
-    if (!foe || foe.key !== 'rival' || this.phase < 2 || foe.breakUntil > this.t) return;
+    if (!foe || foe.key !== 'rival' || this.phase < 2 || foe.breakUntil > this.t || foe.staggerUntil > this.t || this.domainActive) return;
     if (foe.read && this.t > foe.read.until) foe.read = null;
     if (foe.read) return;
     const counts = {};
@@ -675,12 +677,8 @@ export class Game {
     if (this.dodging) { this.evade(attackKey, this.t - this.dodgeAt <= PERFECT_DODGE); return; }
     if (a.unblockable) { this.takeHit(attackKey, a.damage + (this.phase - 1) * 3, source); return; }
     if (this.guarding && a.perfectOnly && this.t - this.guardAt > this.stats.perfectWindow + 0.12) {
-      // a late/early Barrier only softens the Tailed Roar
-      const dmg = Math.round(a.damage * 0.5 * this.diff.taken * this.stats.armor);
-      this.health = Math.max(0, this.health - dmg);
-      this.run.hits++;
-      this.emit('hit', { attack: attackKey, dmg, source });
-      if (this.health <= 0) this.defeat();
+      // a late/early Shield only softens the Tailed Roar
+      this.takeHit(attackKey, a.damage * 0.5, source); // still a hit: breaks a Seal startup, counts for grading and learning
       return;
     }
     if (this.guarding) {
@@ -731,7 +729,7 @@ export class Game {
       this.score = this.checkpointScore;
       const i = this.ci;
       const fell = { lives: this.lives, chapter: this.chapter?.title || '', by: this.lastHitBy };
-      this.enter(i);
+      this.enter(i, { sealed: this.startSealed && i === this.startIdx });
       this.emit('retry', fell);
     } else {
       this.status = 'defeat';
@@ -814,13 +812,13 @@ export class Game {
     this.t += dt;
     this.stepLines();
     const ch = this.chapter;
-    if (ch.kind === 'waves') { this.stepWave(dt); return; }
-    const regen = (ch.kind === 'tutorial' ? 21 : 13) * this.stats.regen * this.diff.regen;
-    this.energy = Math.min(100, this.energy + dt * regen);
     if (this.streak && this.streak < SEAL_NEEDED && this.t >= this.streakUntil) {
       this.streak = 0;
       this.emit('streakLost');
     }
+    if (ch.kind === 'waves') { this.stepWave(dt); return; }
+    const regen = (ch.kind === 'tutorial' ? 21 : 13) * this.stats.regen * this.diff.regen;
+    this.energy = Math.min(100, this.energy + dt * regen);
     if (ch.kind === 'tutorial') {
       if (this.telegraph && this.t >= this.telegraph.end) this.resolveWispStrike();
       if (this.drillEndAt && this.t >= this.drillEndAt) { this.drillEndAt = 0; this.emit('drillDone'); this.next(); }
@@ -976,10 +974,13 @@ export class Game {
 
   // ---------------------------------------------------------------- boss brain
   profile() {
-    const attacks = ATTACK_KEYS.reduce((n, k) => n + this.counts[k], 0);
+    // this encounter's habits, not the whole run's (tutorial and earlier bosses no longer skew a boss's script)
+    const base = this.countsAtEnter || {};
+    const counts = Object.fromEntries(Object.keys(this.counts).map((k) => [k, this.counts[k] - (base[k] || 0)]));
+    const attacks = ATTACK_KEYS.reduce((n, k) => n + (counts[k] || 0), 0);
     const t = this.stageTime;
     return {
-      counts: { ...this.counts }, blocks: this.run.blocks, health: Math.ceil(this.health),
+      counts, blocks: this.run.blocks - (this.blocksAtEnter || 0), health: Math.ceil(this.health),
       boss: Math.ceil((this.foe.hp / this.foe.max) * 100), phase: this.phase,
       recent: this.recent.slice(-8), pace: Math.round((60 * attacks) / Math.max(t, 8)),
     };
@@ -1009,7 +1010,7 @@ export class Game {
       const guards = this.recent.slice(-5).filter((k) => k === 'guard').length;
       return { attack: guards >= 2 ? 'stormfall' : ph >= 2 ? 'mirage' : 'splitter', resist: 'none', source: 'adaptive' };
     }
-    // Barrier spam meets lightning that cannot be blocked
+    // Shield spam meets lightning that cannot be blocked
     const recent = this.recent.slice(-4);
     if (ph >= 2 && recent.filter((k) => k === 'guard').length >= 2 && this.turns % 2 === 0) return { attack: 'stormfall', resist: 'none', source: 'adaptive' };
     const seq = ph === 1 ? ['dash', 'splitter', 'dash', 'stormfall']
@@ -1035,7 +1036,7 @@ export class Game {
       const ad = this.adaptive();
       if (ad.attack === 'ward' && this.turns % 2 === 0) return ad;
       if (this.phase >= 2 && this.turns % 3 === 2) return { attack: 'roar', resist: 'none', source: 'beast' };
-      if (this.counts.guard >= 3) return { attack: 'rapture', resist: 'none', source: 'beast' };
+      if (this.recent.slice(-5).filter((k) => k === 'guard').length >= 3) return { attack: 'rapture', resist: 'none', source: 'beast' }; // turtling right now
       return { attack: this.turns % 2 === 0 ? 'rapture' : 'descent', resist: 'none', source: 'beast' };
     }
     if (id === 'rival') return this.kageroBrain();

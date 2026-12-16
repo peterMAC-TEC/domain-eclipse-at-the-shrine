@@ -168,5 +168,26 @@ const L = (pose, extra = {}) => ({ lm: toImage(hand(pose, { mirror: true, ...ext
   ok(ev.length === 0 && locked._last.note === 'seal-locked', 'circle while the Seal is empty: nothing fires, player is told why');
 }
 
+{ // regression (QA review): closing the hand to launch a Fireball must not also cast Shield
+  const tr = tracker();
+  const ev = [...run(tr, 0, 800, () => [R('palm')]), ...run(tr, 800, 1600, () => [R('fist')])];
+  ok(ev.map((e) => e.fired).join(',') === 'red', `palm then fist = Fireball only (${ev.map((e) => e.fired)})`);
+}
+{ // regression: one misread frame mid-charge is not a release
+  const tr = tracker();
+  const ev = run(tr, 0, 900, (t) => [R(t > 400 && t < 440 ? 'none' : 'palm')]);
+  ok(ev.length === 0 && tr._last.charging > 0.4, `single dropped frame keeps charging (${ev.length} fired)`);
+}
+{ // regression: a handedness flip mid-charge does not launch
+  const tr = tracker();
+  const ev = run(tr, 0, 900, (t) => [{ ...R('palm'), mp: t > 400 ? 'Right' : 'Left' }]);
+  ok(ev.length === 0, `label flip on the one tracked hand keeps the charge (${ev.length} fired)`);
+}
+{ // regression: palm into the circle goes to the Seal without firing a Fireball first
+  const tr = tracker({ domainReady: () => true });
+  const ev = [...run(tr, 0, 500, () => [R('palm')]), ...run(tr, 500, 1400, () => [R('circle')])];
+  ok(ev.map((e) => e.fired).join(',') === 'domain', `palm -> circle = Seal only (${ev.map((e) => e.fired)})`);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

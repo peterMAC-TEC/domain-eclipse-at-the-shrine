@@ -1018,3 +1018,9 @@ body.fell #title-card { opacity: 0 !important; transition: opacity .2s; }
   .choice-card { padding: 26px 16px 20px; }
   .choice .boon-cards { gap: 16px; margin-top: 6px; }
 }
+
+/* QA fix: the boss-down card sat under the EXECUTED/ELIMINATED banner (both near the top third on phones) and its
+   small text was unreadable over the arena. Start it below the banner and give the text a soft backing. */
+.defeat { top: 35%; }
+.defeat strong, .defeat em { display: table; margin-left: auto; margin-right: auto; padding: .25em .9em; background: radial-gradient(ellipse at center, rgba(8, 6, 10, .72), rgba(8, 6, 10, .38) 70%, transparent); border-radius: 4px; }
+@media (max-width: 700px) { .defeat { top: 38%; } .defeat b { font-size: clamp(4rem, 18vw, 6rem); } .defeat strong { letter-spacing: .32em; } }

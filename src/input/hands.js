@@ -171,6 +171,11 @@ export class HandTracker {
       await this.video.play();
       this.running = true;
       this.lastFrame = -1;
+      this.lastAdvance = performance.now();
+      // the camera can stop mid-fight (unplugged, taken by another app, permission revoked, OS kills it in the background)
+      const ended = () => { if (!this.running) return; this.stop(); this.onError?.(Object.assign(new Error('camera ended'), { name: 'TrackEnded' })); };
+      this.stream.getVideoTracks().forEach((tr) => tr.addEventListener('ended', ended));
+      this.stream.addEventListener?.('inactive', ended);
       this.reset();
       this.tick();
     } catch (e) { this.stop(); throw e; }
@@ -199,6 +204,10 @@ export class HandTracker {
   tick = (now = performance.now()) => {
     if (!this.running) return;
     try {
+      if (this.video.currentTime !== this.lastFrame) this.lastAdvance = now;
+      else if (now - this.lastAdvance > 2500 && !document.hidden) { // frames stopped arriving without an 'ended' event
+        this.stop(); this.onError?.(Object.assign(new Error('camera stalled'), { name: 'TrackEnded' })); return;
+      }
       if (now - this.lastTick > INFER_MS && this.video.readyState >= 2 && this.video.currentTime !== this.lastFrame) {
         this.lastTick = now;
         this.lastFrame = this.video.currentTime;
@@ -209,7 +218,7 @@ export class HandTracker {
         if (info.fired) this.latency = Math.round(info.heldMs + inferMs);
         const swipe = this.swipe(res.landmarks, now, info.sign);
         this.draw(res.landmarks, info.sign);
-        this.onFrame?.({ ...info, latency: this.latency, inferMs: Math.round(inferMs) });
+        this.onFrame?.({ ...info, swipe, latency: this.latency, inferMs: Math.round(inferMs) });
       }
       requestAnimationFrame(this.tick);
     } catch (e) { this.stop(); this.onError?.(e); }
@@ -267,6 +276,14 @@ export class HandTracker {
         const out = gate.update(tech, now, t.holdScale);
         if (tech && !sign) sign = tech;
         if (!out || fired) continue;
+        // just launched a Fireball by closing or dropping the hand: that motion is not a new sign
+        if (now < (t.quietUntil || 0)) { t.disarmed.add(out); continue; }
+        // mid-charge, a different sign on the charging hand ends the charge (the Fireball launches) rather than
+        // casting too; the one exception is the circle, which cancels the charge and opens the Seal
+        if (t.charge && out !== 'red' && (side === t.charge.hand || perHand.length === 1)) {
+          if (out === 'domain') t.charge = null;
+          else { t.disarmed.add(out); t.charge.released = true; continue; }
+        }
         // duplicate guard: the same technique already fired and not yet released by every hand
         if (t.disarmed.has(out)) continue;
         if (out === 'red') {
@@ -284,21 +301,28 @@ export class HandTracker {
     // Fireball charge: launch on a forward thrust (palm grows in frame), on release, or at the hold limit
     if (t.charge && !fired) {
       const c = t.charge;
-      const h = perHand.find((x) => x.hand === c.hand);
+      // one hand is tracked: if its left/right label flips mid-charge, it is still the same hand
+      const h = perHand.find((x) => x.hand === c.hand) || (perHand.length === 1 ? perHand[0] : null);
       const held = (now - c.since) / 1000;
       charge = Math.min(1, held / CHARGE_FULL);
-      const palmUp = h?.tech === 'red';
-      if (palmUp) {
+      const seen = h?.tech === 'red';
+      if (seen) c.lastPalm = now;
+      // a single misread frame is not a release: the palm must be gone for ~110 ms
+      const palmUp = seen || now - (c.lastPalm || c.since) < 110;
+      // touching thumb to index from an open palm is the way into the Seal: cancel the charge, do not fire
+      if (h?.raw === 'circle') { t.charge = null; charge = 0; }
+      else if (palmUp && seen) {
         c.sizes = c.sizes.filter((p) => now - p.t < THRUST_MS);
         c.sizes.push({ t: now, s: h.size });
         const minS = Math.min(...c.sizes.map((p) => p.s));
         c.thrust = held > THRUST_MIN_HOLD && h.size / Math.max(1e-4, minS) > THRUST_GROWTH;
       }
-      if (c.thrust || !palmUp || held >= CHARGE_MAX_HOLD) {
+      if (t.charge && (c.thrust || !palmUp || c.released || held >= CHARGE_MAX_HOLD)) {
         fired = 'red'; firedHand = c.hand; heldMs = now - c.since;
         t.disarmed.add('red');
         t.charge = null;
         t.lastCharge = charge;
+        if (!palmUp || c.released) t.quietUntil = now + 450;
       }
     }
     if (fired === 'red') charge = t.lastCharge ?? 0;

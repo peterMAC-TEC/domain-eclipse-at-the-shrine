@@ -8,7 +8,9 @@ export async function POST(request) {
   // same-site callers only (the game itself); blocks other sites from spending the key
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
-  if (origin && host && new URL(origin).host !== host) return json(403, { ok: false, error: 'forbidden' });
+  let sameSite = true;
+  try { sameSite = !origin || !host || new URL(origin).host === host; } catch { sameSite = false; } // 'null' or garbage Origin
+  if (!sameSite) return json(403, { ok: false, error: 'forbidden' });
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
   if (!allow(ip)) return json(429, { ok: false, error: 'slow down' });
   const text = await request.text();

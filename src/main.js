@@ -84,6 +84,7 @@ let paused = false;
 let lastStart = { from: 'train', sealed: false, demo: false };
 let tracker = null;
 let trackingWanted = false;
+let startingTracker = false; // between pressing 'camera on' and the stream going live
 const keys = new Set();
 
 // ------------------------------------------------------------------ apply settings
@@ -166,7 +167,7 @@ function route(type, payload) {
     case 'choice': audio.setIntensity(0); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
     case 'ending': hud.hideChoice(); audio.play('boon'); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
+    case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
@@ -198,7 +199,21 @@ function route(type, payload) {
   }
 }
 
+// Continue: the last chapter a story run reached, kept across reloads (cleared when the story is finished)
+const CONTINUE_KEY = 'domain2-continue';
+function saveContinue(id) {
+  const ch = CHAPTERS.find((c) => c.id === id);
+  if (game.demo || !ch || ['tutorial', 'boon'].includes(ch.kind) || id === 'epilogue') return;
+  try { localStorage.setItem(CONTINUE_KEY, id); } catch { /* ignore */ }
+}
+function syncContinue() {
+  let id = null; try { id = localStorage.getItem(CONTINUE_KEY); } catch { /* ignore */ }
+  const ch = id && CHAPTERS.find((c) => c.id === id && c.id !== 'wake');
+  $('continue').hidden = !ch;
+  if (ch) { $('continue-name').textContent = ch.title; $('continue').dataset.from = ch.id; }
+}
 function onChapter(id) {
+  saveContinue(id);
   noteChapter(id);
   const base = CHAPTERS.find((c) => c.id === id);
   const ch = game.chapter?.id === id ? game.chapter : base; // the epilogue carries the chosen ending's text
@@ -360,8 +375,9 @@ updateBest();
 // ------------------------------------------------------------------ actions (shared by keys, taps and hand signs)
 let buffered = null;
 const failAt = {}; // last refusal feedback per ability
+const sheetOpen = () => !$('help').hidden || !$('settings').hidden; // the run is frozen behind these
 function act(action, source = 'key', opts = {}) {
-  if (paused || interlude || game.status === 'idle') return false;
+  if (paused || interlude || game.status === 'idle' || sheetOpen()) return false;
   if ((action === 'dodgeL' || action === 'dodgeR') && game.status !== 'fight') return false;
   // any single-hand sign moves Ren on when the road opens
   if (game.status === 'gate' && source === 'sign' && ['red', 'blue', 'guard', 'slash'].includes(action)) action = 'move';
@@ -396,15 +412,22 @@ const CHARGE_FULL = 1.1;
 let keyCharge = null; // { since, source }
 function chargeLevel() { return keyCharge ? Math.min(1, (performance.now() - keyCharge.since) / 1000 / CHARGE_FULL) : 0; }
 function startCharge(source) {
-  if (keyCharge || game.status === 'idle' || paused) return;
+  if (keyCharge || game.status === 'idle' || paused || sheetOpen()) return;
+  // outside a fight (rituals, gates) the palm acts on press, so a ritual's timing is measured when you press
+  if (game.status !== 'fight') { act('red', source); return; }
   // can't launch right now (recharging / no energy): don't pretend to charge, give the reason at once
   const why = game.status === 'fight' ? game.blockedReason('red') : '';
   if (why && why !== 'gcd' && why !== 'intro') { act('red', source); return; }
   keyCharge = { since: performance.now(), source };
 }
-function releaseCharge() { if (!keyCharge) return; const c = chargeLevel(); const src = keyCharge.source; keyCharge = null; act('red', src, { charge: c }); }
+function releaseCharge() {
+  if (!keyCharge) return;
+  const c = chargeLevel(); const src = keyCharge.source; keyCharge = null;
+  if (game.status !== 'fight') return; // the fight ended while it charged (e.g. into the ending choice): lifting the key is not a choice
+  act('red', src, { charge: c });
+}
 hud.buildAbilities((key, _b, phase) => {
-  if (key !== 'red') { act(key, 'tap'); return; }
+  if (key !== 'red' || !phase) { act(key, 'tap'); return; } // Enter on a focused card is a plain tap
   if (phase === 'down') startCharge('tap'); else releaseCharge();
 });
 $('finisher-button').addEventListener('pointerdown', (e) => { e.preventDefault(); act(hud.cueAction || 'finisher', 'tap'); });
@@ -449,10 +472,10 @@ addEventListener('keydown', (e) => {
   if (k === 'c') { toggleCamera(); return; }
   if (k === 'h') { $('help').hidden ? openHelp() : closeHelp(); return; }
   if (k === 'r' && (game.status === 'defeat' || game.status === 'won')) { begin({ ...lastStart, camera: false }); return; }
-  if (!$('intro').hidden || paused || !$('settings').hidden) return;
+  if (!$('intro').hidden || paused || !$('settings').hidden || !$('help').hidden || interlude) return;
+  if (e.repeat) return; // a held key is one input, like a held sign (and a held key never picks a boon or an ending)
   if (game.status === 'boon' && ['1', '2', '3'].includes(k)) { game.chooseBoon(+k - 1); return; }
   if (game.status === 'choice') { if (k === '1') game.chooseEnding(0); else if (k === '3') game.chooseEnding(1); return; }
-  if (e.repeat) return; // a held key is one input, like a held sign
   if (k === 'w') { keys.add('w'); if (game.status === 'gate') act('move'); return; }
   if (k === ' ') e.preventDefault();
   if (k === '1') { startCharge('key'); return; }
@@ -484,7 +507,8 @@ async function startTracking() {
   noteCamera();
   trackCamera();
   keepAwake(true);
-  if (tracker?.running) return;
+  if (tracker?.running || startingTracker) return; // a second press while starting must not open a second camera
+  startingTracker = true;
   trackingWanted = true;
   $('tracking').hidden = false;
   $('tracking-state').textContent = 'STARTING';
@@ -496,14 +520,21 @@ async function startTracking() {
     tracker = new HandTracker({
       video: $('video'), canvas: $('landmarks'),
       // Fireball only charges when it could launch; otherwise the press goes straight through so the refusal is explained
-      redReady: () => game.status !== 'fight' || ['', 'gcd', 'intro'].includes(game.blockedReason('red')),
+      // outside a fight (rituals, gates, the ending choice) the palm fires at once: no charge, no timing penalty
+      redReady: () => game.status === 'fight' && ['', 'gcd', 'intro'].includes(game.blockedReason('red')),
       domainReady: () => (game.chapter?.kind === 'tutorial' && game.lesson === 'domain') || (game.chapter?.kind === 'boss' && game.status === 'fight' && game.sealFull && !game.domainActive) || !$('dojo').hidden,
       onFrame: onSign,
-      onError: (err) => { console.error(err); trackingFailed('Tracking stopped. Keys and taps still work.'); },
+      onError: (err) => {
+        console.error(err);
+        if (['fight', 'gate', 'execution'].includes(game.status)) setPaused(true); // never leave the player signing into nothing
+        trackingFailed(err?.name === 'TrackEnded' ? 'The camera stopped. Use the camera button to restart it, or keep playing with keys and taps.' : 'Tracking stopped. Keys and taps still work.');
+      },
     });
     tracker.threshold = 0.95 - settings.sensitivity;
     tracker.holdScale = settings.hold;
-    await tracker.start();
+    const me = tracker;
+    await me.start();
+    if (!trackingWanted || tracker !== me) { me.stop(); return; } // cancelled (camera turned off) while it was starting
     $('tracking-state').textContent = 'LIVE';
     $('notice').hidden = true;
     $('btn-camera').textContent = 'Camera on';
@@ -512,14 +543,14 @@ async function startTracking() {
   } catch (err) {
     console.error(err);
     trackingFailed(cameraMessage(err));
-  } finally { clearTimeout(slow); }
+  } finally { clearTimeout(slow); startingTracker = false; }
 }
 /** A plain-language reason for a camera failure (the player always has keys and taps to fall back on). */
 function cameraMessage(err) {
   const n = err?.name || '';
-  if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Camera access was blocked. Allow the camera in your browser\'s address bar and press C to retry — or just play with taps and keys.';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Camera access was blocked. Allow the camera in your browser\'s address bar, then use the camera button — or just play with taps and keys.';
   if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') return 'No camera was found on this device. Play with taps and keys — every chapter works without one.';
-  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'The camera is busy in another app or tab. Close it and press C to retry, or keep playing with taps and keys.';
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'The camera is busy in another app or tab. Close it and use the camera button to retry, or keep playing with taps and keys.';
   if (n === 'SecurityError') return 'The camera needs a secure (https) page. Play with taps and keys here.';
   if (!navigator.mediaDevices?.getUserMedia) return 'This browser cannot use the camera. Play with taps and keys.';
   return 'Hand tracking could not load on this device. Play with taps and keys — every chapter works without the camera.';
@@ -546,6 +577,7 @@ function trackingFailed(msg) {
 }
 function stopTracking() {
   trackingWanted = false;
+  startingTracker = false;
   tracker?.stop();
   tracker = null;
   if (!document.body.classList.contains('running')) keepAwake(false);
@@ -554,7 +586,7 @@ function stopTracking() {
   $('btn-camera').setAttribute('aria-pressed', 'false');
   stage.setHint?.('');
 }
-function toggleCamera() { tracker?.running ? stopTracking() : startTracking(); }
+function toggleCamera() { tracker?.running || startingTracker ? stopTracking() : startTracking(); } // a press while starting cancels
 
 let camCharge = 0;
 let camHold = null;
@@ -580,7 +612,7 @@ function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands,
     document.querySelectorAll('.dojo-card').forEach((c) => c.classList.toggle('hit', c.dataset.sign === sign));
     if (fired) $('dojo-cards').querySelector(`[data-sign="${fired}"]`)?.classList.add('done');
   }
-  if (fired && !paused) { audio.play('recognised', fired); act(fired, 'sign', fired === 'red' ? { charge } : {}); }
+  if (fired && !paused) { const ok = act(fired, 'sign', fired === 'red' ? { charge } : {}); if (ok || !$('dojo').hidden || game.status === 'fight') audio.play('recognised', fired); } // no chime into a cutscene
 }
 
 // ------------------------------------------------------------------ buttons & panels
@@ -595,6 +627,8 @@ $('btn-camera').addEventListener('click', () => { audio.unlock(); toggleCamera()
 $('btn-pause').addEventListener('click', () => setPaused(!paused));
 $('start-camera').addEventListener('click', () => begin({ camera: true }));
 $('start-keyboard').addEventListener('click', () => begin({}));
+$('continue').addEventListener('click', () => begin({ from: $('continue').dataset.from, camera: !!tracker?.running }));
+syncContinue();
 // Boss Rush: a short briefing first (who you will face, the rules, your best time), then the four fights
 const rushBest = () => Number(localStorage.getItem('domain2-rush-best') || 0);
 $('start-demo').addEventListener('click', () => {

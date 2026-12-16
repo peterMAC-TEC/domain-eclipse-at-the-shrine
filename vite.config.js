@@ -4,6 +4,11 @@ import { track } from './server/progress.js';
 
 // In `npm run dev` there is no Vercel, so serve /api/boss-plan from the same module the Vercel Function uses.
 // Keys come from .env.local (OPENROUTER_API_KEY, no VITE_ prefix), so they stay on this machine's server side.
+// a page on another site can POST to 127.0.0.1 while the dev server runs: only the game's own origin may call the API
+function sameSite(req) {
+  const o = req.headers.origin;
+  try { return !o || new URL(o).host === req.headers.host; } catch { return false; }
+}
 function tacticianDev(env) {
   return {
     name: 'tactician-dev',
@@ -12,6 +17,7 @@ function tacticianDev(env) {
         const send = (status, body) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
         if (req.method === 'GET') return send(200, { ok: true, online: !!env.OPENROUTER_API_KEY });
         if (req.method !== 'POST') return send(405, { ok: false });
+        if (!sameSite(req)) return send(403, { ok: false, error: 'forbidden' }); // other sites must not spend the local key
         let text = '';
         for await (const chunk of req) { text += chunk; if (text.length > 4000) return send(413, { ok: false }); }
         let body;
@@ -23,6 +29,7 @@ function tacticianDev(env) {
         const send = (status, body) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
         if (req.method === 'GET') return send(200, { ok: true, online: !!(env.SUPABASE_URL && env.SUPABASE_KEY) });
         if (req.method !== 'POST') return send(405, { ok: false });
+        if (!sameSite(req)) return send(403, { ok: false, error: 'forbidden' });
         let text = '';
         for await (const chunk of req) { text += chunk; if (text.length > 4000) return send(413, { ok: false }); }
         let body;

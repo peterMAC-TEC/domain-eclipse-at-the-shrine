@@ -1,0 +1,6 @@
+.env*
+public/__bot.js
+tests/
+lab.html
+src/lab/
+briefs/

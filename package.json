@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "node scripts/bake-sculpts.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "bake": "node scripts/bake-sculpts.mjs"
+    "bake": "node scripts/bake-sculpts.mjs",
+    "test": "node tests/run-all.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",

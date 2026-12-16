@@ -8,6 +8,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const TYPES = ['session', 'run', 'chapter', 'death', 'boss_win', 'fight', 'finished', 'heartbeat'];
 const TECHS = ['red', 'blue', 'slash', 'guard'];
 const OUTCOMES = ['hit', 'blocked', 'perfect', 'evaded'];
+// boss move names (src/data/content.js ATTACKS): only these are stored, so nothing free-form reaches the model prompt
+const MOVES = new Set(['cleave', 'descent', 'rapture', 'ward', 'sweep', 'toll', 'dash', 'mirage', 'splitter', 'stormfall', 'roar']);
 const word = (v, max = 24) => (typeof v === 'string' && /^[\w/ -]{1,40}$/.test(v) ? v.slice(0, max) : undefined);
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 
@@ -38,7 +40,7 @@ export function parseEvent(body) {
     const uses = Object.fromEntries(TECHS.map((k) => [k, int(h.uses?.[k], 0, 999)]));
     const moves = {};
     for (const [m, o] of Object.entries(h.outcomes || {}).slice(0, 8)) {
-      if (word(m, 12) && o && typeof o === 'object') moves[m] = Object.fromEntries(OUTCOMES.map((k) => [k, int(o[k], 0, 99)]));
+      if (MOVES.has(m) && o && typeof o === 'object') moves[m] = Object.fromEntries(OUTCOMES.map((k) => [k, int(o[k], 0, 99)]));
     }
     data.boss = boss; data.result = ['won', 'lost'].includes(d.result) ? d.result : 'lost';
     data.habits = { uses, perfects: int(h.perfects, 0, 999), dodges: int(h.dodges, 0, 999), chargedShots: int(h.chargedShots, 0, 999), fights: 1 };

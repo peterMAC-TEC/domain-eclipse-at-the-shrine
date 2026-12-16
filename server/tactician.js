@@ -128,9 +128,10 @@ export async function plan(body, env, fetchImpl = fetch) {
       }),
     });
     if (!r.ok) {
-      // pass on OpenRouter's own reason (e.g. unknown model, privacy settings), never the request or key
+      // keep OpenRouter's reason in the server log only: it can reveal account state (credits, guardrails) to callers
       const detail = await r.json().then((j) => clean(j?.error?.message || j?.error || '', 400)).catch(() => '');
-      return { status: 502, body: { ok: false, error: `model service answered ${r.status}`, detail } };
+      console.error('tactician: model service', r.status, detail);
+      return { status: 502, body: { ok: false, error: `model service answered ${r.status}` } };
     }
     const data = await r.json();
     const plan = parsePlan(data?.choices?.[0]?.message?.content, req.boss);
