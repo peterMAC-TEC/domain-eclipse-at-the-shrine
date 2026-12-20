@@ -34,6 +34,7 @@ export class CharacterRig {
     this.root.add(this.scene);
     this.normalise();
     this.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    this.polishMaterials();
     this.mixer = new THREE.AnimationMixer(this.scene);
     this.clips = new Map(gltf.animations.map((c) => [c.name, c]));
     this.actions = new Map();
@@ -69,6 +70,31 @@ export class CharacterRig {
     const k = d.targetHeight / h;
     this.scene.scale.multiplyScalar(k);
     this.scene.position.y -= box.min.y * k;
+  }
+
+  /**
+   * Grade the stock GLB materials for the game's lighting: the pale skin and white tabi/kimono blew out to flat paper under the
+   * eclipse key, so tone them down and give skin a warm subsurface tint; lacquer and iron get a little sheen so armour reads as armour.
+   */
+  polishMaterials() {
+    const seen = new Set();
+    const kag = this.def.id === 'CHR_002';
+    this.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) {
+        if (!m || seen.has(m)) continue;
+        seen.add(m);
+        const n = m.name || '';
+        if (/^Skin/.test(n)) { m.color.multiplyScalar(kag ? 0.62 : 0.85); m.roughness = 0.62; m.emissive = new THREE.Color(kag ? 0x3a1410 : 0x2a0e08); m.emissiveIntensity = 0.5; }
+        else if (/^Face/.test(n)) { m.color.multiplyScalar(0.78); m.roughness = 0.65; }
+        else if (/Tabi|Kimono_White|Wrap_Light/.test(n)) m.color.multiplyScalar(0.7);
+        else if (/Lacquer|Iron/.test(n)) { m.metalness = Math.max(m.metalness, 0.5); m.roughness = 0.38; }
+        else if (/Gilt/.test(n)) { m.metalness = 0.9; m.roughness = 0.3; m.emissive = new THREE.Color(0x4a2a06); m.emissiveIntensity = 0.5; }
+        else if (/Kamishimo|Hakama|Kimono_(Blue|Brown|Black|Grey)/.test(n)) { m.roughness = 0.82; }
+        else if (/Hair/.test(n)) { m.roughness = 0.35; m.color.multiplyScalar(1.6); }
+        m.needsUpdate = true;
+      }
+    });
   }
 
   has(name) { return this.clips.has(this.def.clips?.[name]) || !!this.anim?.has(name); }

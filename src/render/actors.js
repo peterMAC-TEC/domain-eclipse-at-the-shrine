@@ -509,7 +509,7 @@ export class Beast extends Actor {
     this.torso = new THREE.Group();
     this.torso.position.y = 1.35;
     // sculpted body (src/render/sculpts.js): one seamless torso with mane, spine ridge and painted ember stripes
-    const body = this.track(sculptMat({ roughness: 0.82 }));
+    const body = this.track(sculptMat({ roughness: 0.82, emissive: 0x5a1c0c, emissiveIntensity: 0.55 })); // ember undercoat so the fur holds form against the eclipse backlight
     const part = (name) => new THREE.Mesh(sculptGeo(name), body);
     this.torso.add(part('beast.torso'));
     // legs: front and hind shapes, each hanging from its shoulder/hip pivot
