@@ -144,7 +144,7 @@ const MOVES = {
   point: () => ({ dur: 2.0, fadeIn: 0.2, fadeOut: 0.45, keys: [K(0), K(0.35, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'out5'), K(1.4, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'lin'), K(2.0, {}, 'io')] }),
   clench: () => ({ dur: 2.4, fadeIn: 0.25, fadeOut: 0.5, keys: [K(0), K(0.5, { hR: [-0.18, 0.02, 0.38], hL: [0.2, -0.3, 0.26], ch: [0.08, 0, 0], hd: [0.18, 0, 0], hip: [0, -0.04, 0], bw: 0 }, 'io5'), K(1.8, { hR: [-0.18, 0.02, 0.38], hL: [0.2, -0.3, 0.26], ch: [0.08, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.05, 0], bw: 0 }, 'lin'), K(2.4, {}, 'io')] }),
   handToChest: () => ({ dur: 99, hold: true, fadeIn: 0.45, fadeOut: 0.6, keys: [K(0), K(0.8, { hR: [0.04, 0.06, 0.24], ch: [0.1, 0, 0], hd: [0.24, 0, 0.04], bw: 0 }, 'io5')] }),
-  turnAway: () => ({ dur: 99, hold: true, fadeIn: 0.7, fadeOut: 0.7, keys: [K(0), K(0.9, { hipR: [0, 1.15, 0], sp: [0, -0.15, 0], nk: [0, -0.2, 0], hd: [0.08, -0.25, 0], hip: [0, -0.02, 0], fpL: [0, 0.5], fpR: [0, 0.7] }, 'io5')] }),
+  turnAway: () => ({ dur: 99, hold: true, fadeIn: 0.7, fadeOut: 0.7, keys: [K(0), K(0.9, { hipR: [0, 0.85, 0], sp: [0, -0.12, 0], nk: [0, -0.2, 0], hd: [0.08, -0.25, 0], hip: [0, -0.02, 0], fpL: [0, 0.5], fpR: [0, 0.7] }, 'io5')] }),
   kneelDown: () => ({ dur: 99, hold: true, fadeIn: 0.8, fadeOut: 0.8, keys: [K(0), K(1.1, kneelPose({ ch: [0.18, 0, 0], hd: [0.1, 0, 0], bw: 0, hR: [-0.1, -0.4, 0.28], hL: [0.1, -0.4, 0.28] }), 'io5')] }),
   death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.25, -0.04], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.32, 0.08] }), 'io5')] }),
   victory: () => ({ dur: 99, hold: true, fadeIn: 1.0, fadeOut: 0.6, keys: [K(0), K(1.2, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5'), K(2.6, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.2, -0.38, 0.08], ch: [-0.14, 0.06, 0.02], hd: [-0.22, 0.12, 0.03], hip: [0, -0.01, 0] }, 'io'), K(4.4, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.25, -0.34, 0.04], ch: [-0.08, -0.05, -0.02], hd: [-0.1, -0.1, -0.02] }, 'io')] }),
@@ -420,13 +420,13 @@ export class Animator {
     // keep the legs inside the range the hakama skin can take without tearing into flat panels
     for (const f of [out.fL, out.fR]) { f[2] = Math.max(-0.34, Math.min(0.42, f[2])); f[0] = Math.max(-0.4, Math.min(0.4, f[0])); }
     this.pose = out;
+    // floor guard for the blade: after the solve, lift the hands by any deficit (capped per frame)
     this.skel.apply(out);
-    // the blade never goes through the floor: measure the tip after the solve and lift the hands by any deficit
     if (this.tipFn && this.atk.w > 0.05) {
       for (let it = 0; it < 2; it++) {
         const y = this.tipFn();
         if (y == null || y > 0.03) break;
-        const up = (0.03 - y) / Math.max(1e-3, this.rig.scene.scale.x) * 1.15;
+        const up = Math.min(0.4, (0.03 - y) / Math.max(1e-3, this.rig.scene.scale.x) * 1.15);
         out.hR[1] += up; out.hL[1] += up * out.th;
         this.skel.apply(out);
       }
@@ -435,12 +435,12 @@ export class Animator {
   }
 
   /**
-   * Last line of defence against a pop: no limb bone may turn faster than ~2400 deg/s (40 deg per frame at 60 fps).
+   * Last line of defence against a pop: no limb bone may turn faster than ~1500 deg/s (25 deg per frame at 60 fps).
    * IK elbow-plane flips and keyframe jumps that would snap a forearm in one frame are spread over a few frames instead.
    */
   limitSpin(dt) {
     if (dt < 1e-4) return;
-    const maxA = (2400 * Math.PI / 180) * Math.max(dt, 1 / 90);
+    const maxA = (1500 * Math.PI / 180) * Math.max(dt, 1 / 90);
     const prev = this._lq || (this._lq = {});
     for (const n of LIMB_BONES) {
       const b = this.skel.b[n];
@@ -448,7 +448,7 @@ export class Animator {
       const q = prev[n];
       if (q) {
         const ang = q.angleTo(b.quaternion);
-        if (ang > maxA && ang < 3.0) b.quaternion.copy(q.clone().rotateTowards(b.quaternion, maxA));
+        if (ang > maxA) b.quaternion.copy(q.clone().rotateTowards(b.quaternion, maxA));
         q.copy(b.quaternion);
       } else prev[n] = b.quaternion.clone();
     }
