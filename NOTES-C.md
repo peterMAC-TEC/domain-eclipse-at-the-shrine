@@ -29,3 +29,7 @@ cinema.js/stage.js would use if they exist in `character-manifest.json` (all opt
 - Cues fire once per shot (set kept in the scene owner), only while their shot is current.
 - Shot windows are derived from `Narrator.estimate` plus the 300 ms pause in `showInterlude`; if main.js changes those constants, update
   `readT` / `TITLE_T` in cinema.js. A slow voice only holds the last shot longer (it is clamped, never loops).
+
+## Round 2 additions
+- Stage cue `{do:'move', a:'ren', name:'draw'}` plays an Animator move (used: gate draw, finisher 'domain', dawn 'victory'). `demoCast` plays sign_* moves. Scene end releases held moves.
+- Still wanted from B: a `wake`/lying-to-sitting move for Ren (rise pose is still a bone-offset layer in stage.js), a proper `brace` move for Ren at the gate, Kagero `draw` and `drop` moves usable via cues.

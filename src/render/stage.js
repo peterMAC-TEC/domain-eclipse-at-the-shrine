@@ -703,7 +703,7 @@ export class Stage {
       this.handsVisible = f.hands != null && t >= f.hands;
     }
     this.cineRoll = f.roll;
-    this.cineLens = f.lens ? f.lens + (this.camera.aspect < 0.9 ? 12 : 0) : null;
+    this.cineLens = f.lens ? (this.camera.aspect < 0.9 ? Math.min(100, 2 * Math.atan(Math.tan(f.lens * RAD / 2) * (1 + (1 / this.camera.aspect - 1) * 0.4)) / RAD) : f.lens) : null;
     this.lensBase = f.lensBase;
     this.lid = f.lid || 0;
     if (f.whip) this.whip = Math.max(this.whip || 0, f.whip);
