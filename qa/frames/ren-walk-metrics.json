@@ -1,0 +1,131 @@
+{
+ "bones": {
+  "Hips": {
+   "maxDegS": 60,
+   "at": 0.6,
+   "maxAccDegS2": 1442,
+   "accAt": 0.57
+  },
+  "Spine": {
+   "maxDegS": 50,
+   "at": 0.6,
+   "maxAccDegS2": 1079,
+   "accAt": 0.63
+  },
+  "Chest": {
+   "maxDegS": 64,
+   "at": 0.62,
+   "maxAccDegS2": 1142,
+   "accAt": 0.63
+  },
+  "Neck": {
+   "maxDegS": 27,
+   "at": 4.3,
+   "maxAccDegS2": 882,
+   "accAt": 4.65
+  },
+  "Head": {
+   "maxDegS": 31,
+   "at": 1.07,
+   "maxAccDegS2": 427,
+   "accAt": 0.57
+  },
+  "UpperArm_L": {
+   "maxDegS": 529,
+   "at": 3.32,
+   "maxAccDegS2": 23618,
+   "accAt": 3.32
+  },
+  "LowerArm_L": {
+   "maxDegS": 910,
+   "at": 0.73,
+   "maxAccDegS2": 53960,
+   "accAt": 0.75
+  },
+  "Hand_L": {
+   "maxDegS": 0,
+   "at": 4.6,
+   "maxAccDegS2": 0,
+   "accAt": 4.6
+  },
+  "UpperArm_R": {
+   "maxDegS": 561,
+   "at": 4.43,
+   "maxAccDegS2": 25903,
+   "accAt": 4.65
+  },
+  "LowerArm_R": {
+   "maxDegS": 953,
+   "at": 4.43,
+   "maxAccDegS2": 56502,
+   "accAt": 4.45
+  },
+  "Hand_R": {
+   "maxDegS": 0,
+   "at": 3.6,
+   "maxAccDegS2": 0,
+   "accAt": 0.4
+  },
+  "UpperLeg_L": {
+   "maxDegS": 518,
+   "at": 4.08,
+   "maxAccDegS2": 24779,
+   "accAt": 2.15
+  },
+  "LowerLeg_L": {
+   "maxDegS": 944,
+   "at": 2.15,
+   "maxAccDegS2": 56582,
+   "accAt": 2.15
+  },
+  "Foot_L": {
+   "maxDegS": 783,
+   "at": 4,
+   "maxAccDegS2": 45784,
+   "accAt": 4
+  },
+  "UpperLeg_R": {
+   "maxDegS": 542,
+   "at": 4.55,
+   "maxAccDegS2": 25954,
+   "accAt": 1.68
+  },
+  "LowerLeg_R": {
+   "maxDegS": 985,
+   "at": 1.68,
+   "maxAccDegS2": 58998,
+   "accAt": 1.68
+  },
+  "Foot_R": {
+   "maxDegS": 872,
+   "at": 0.7,
+   "maxAccDegS2": 49475,
+   "accAt": 0.7
+  }
+ },
+ "rootJump": 0.024,
+ "rootJumpAt": 3.27,
+ "foot": {
+  "Foot_L": {
+   "plantedFrames": 236,
+   "slipTotal": 1.935,
+   "maxPlantedStepPerFrame": 0.0655,
+   "minY": 0.083
+  },
+  "Foot_R": {
+   "plantedFrames": 220,
+   "slipTotal": 1.409,
+   "maxPlantedStepPerFrame": 0.0484,
+   "minY": 0.083
+  }
+ },
+ "tipMinY": 9,
+ "tipMinYAt": 0,
+ "tipBodyMin": 9,
+ "tipBodyAt": 0,
+ "tipJump": 0,
+ "tipJumpAt": 0,
+ "sheathKojiriMinY": 0.65,
+ "hipJump": 0.029,
+ "hipJumpAt": 0.6
+}
