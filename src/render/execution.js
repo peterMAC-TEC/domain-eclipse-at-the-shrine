@@ -137,7 +137,7 @@ export class ExecFX {
   }
 
   beat(b, game) {
-    if (b.cam) { this.shot = b.cam; this.shotT0 = this.s.time; }
+    if (b.cam) { this.shot = b.cam; this.shotT0 = this.s.time; if (!this.s.reduced) this.s.whip = Math.max(this.s.whip || 0, b.cam === 'ritual' ? 0 : 0.85); } // every cut is a whip
     if (b.anim) this.anim = b.anim;
     const s = this.s, fx = s.fx;
     const foe = s.foe;
@@ -203,6 +203,7 @@ export class ExecFX {
         s.flashScreen(0xffe7a0, 0.6);
         s.kickShake(0.9 * R);
         s.hitstop = 0.25;
+        s.slowMo(0.8, 0.25); // freeze-frame, then the reaction plays in slow motion
         s.impact = s.reduced ? 0 : 0.08;
         if (foe) foe.hurt = 1;
         break;
@@ -284,17 +285,26 @@ export class ExecFX {
     const R = !s.reduced;
     const at = (x, y, z) => pos.set(f.x + x, f.y + y, f.z + z);
     const lk = (x, y, z) => look.set(f.x + x, f.y + y, f.z + z);
+    // each shot has its own lens and dutch angle; the ritual shot keeps the gameplay lens so the hands stay in register
+    let roll = 0, lens = 0;
     switch (this.shot) {
-      case 'catch': at(1.5, 2.0, 4.8); lk(0, 2.0, 0); break;
-      case 'freeze': { const k = R ? ease(t / 1.2) : 0; at(lerp(1.5, 0.9, k), lerp(2.0, 2.2, k), lerp(4.8, 3.7, k)); lk(0, 2.2, 0); break; }
+      case 'catch': { const k = R ? ease(t / 1.2) : 1; at(lerp(1.9, 1.5, k), 2.0, lerp(5.6, 4.8, k)); lk(0, 2.0, 0); roll = lerp(-5, -2, k); lens = lerp(40, 34, k); break; }
+      case 'freeze': { const k = R ? ease(t / 1.2) : 0; at(lerp(1.5, 0.9, k), lerp(2.0, 2.2, k), lerp(4.8, 3.7, k)); lk(0, 2.2, 0); roll = lerp(-2, 3, k); lens = lerp(34, 58, k); break; } // rack: the lens tightens as the world stops
       case 'ritual': at(0, 2.0, 7.2); lk(0, 2.1, 0); s.handsVisible = true; break;
-      case 'blade': { const k = R ? ease(t / 1.4) : 0.5; at(lerp(-1.6, -1.0, k), 1.3, 3.2); lk(0.3, 2.1, 0); break; }
-      case 'pullback': { const k = R ? ease(t / 1.4) : 1; at(0, lerp(2.3, 3.0, k), lerp(4.8, 9, k)); lk(0, 2.0, 0); break; }
-      case 'impact': at(0.3, 2.1, 5.4); lk(0, 2.1, 0); break;
-      case 'orbit': { const a = R ? 0.3 + t * 0.22 : 0.4; at(Math.sin(a) * 6.8, 2.3, Math.cos(a) * 6.8); lk(0, 1.9, 0); break; }
-      case 'sword': { const k = R ? ease(t / 3) : 0; at(lerp(2.3, 1.7, k), lerp(1.4, 1.1, k), lerp(3.6, 2.8, k)); lk(0.25, 0.9, 0.6); break; }
+      case 'blade': { const k = R ? ease(t / 1.4) : 0.5; at(lerp(-1.6, -1.0, k), 1.3, 3.2); lk(0.3, 2.1, 0); roll = lerp(8, 5, k); lens = 27; break; }
+      case 'pullback': { const k = R ? ease(t / 1.4) : 1; at(0, lerp(2.3, 3.0, k), lerp(4.8, 9, k)); lk(0, 2.0, 0); roll = lerp(6, 0, k); lens = lerp(30, 44, k); break; }
+      case 'impact': { at(0.3, 2.1, 5.4); lk(0, 2.1, 0); roll = -6; lens = 34 + (R ? Math.max(0, 1 - t / 0.2) * 26 : 0); break; } // a zoom punch on the strike
+      case 'orbit': { const a = R ? 0.3 + t * 0.22 : 0.4; at(Math.sin(a) * 6.8, 2.3, Math.cos(a) * 6.8); lk(0, 1.9, 0); roll = Math.sin(t * 0.5) * 3; lens = 38; break; }
+      case 'sword': { const k = R ? ease(t / 3) : 0; at(lerp(2.3, 1.7, k), lerp(1.4, 1.1, k), lerp(3.6, 2.8, k)); lk(0.25, 0.9, 0.6); roll = lerp(0, -2, k); lens = lerp(46, 60, k); break; }
       default: return false;
     }
+    // handheld breath so no shot is ever perfectly still
+    if (R && this.shot !== 'ritual') {
+      pos.x += Math.sin(s.time * 0.9) * 0.012; pos.y += Math.sin(s.time * 1.3 + 1) * 0.008;
+      look.x += Math.sin(s.time * 0.7 + 2) * 0.02;
+    }
+    s.cineRoll = roll * Math.PI / 180;
+    s.cineLens = lens ? lens + (s.camera.aspect < 0.9 ? 12 : 0) : null;
     return true;
   }
 
