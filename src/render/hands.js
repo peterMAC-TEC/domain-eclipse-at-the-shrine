@@ -285,7 +285,7 @@ export class Hands {
   }
 
   /** Ren is struck: both hands snap up toward the face and shake, then recover. */
-  flinch(amount = 1) { this.flinchT = Math.min(1, (this.flinchT || 0) + 0.6 * amount); }
+  flinch(amount = 1, dir = 0) { this.flinchT = Math.min(1, (this.flinchT || 0) + 0.6 * amount); this.flinchDir = (this.flinchDir || 0) * 0.3 + dir; if (dir) { this.R.sp.pos[0].v += dir * 1.4 * amount; this.L.sp.pos[0].v += dir * 1.4 * amount; } this.R.sp.pos[2].v += 0.9 * amount; this.L.sp.pos[2].v += 0.9 * amount; }
   /** Dodging: the hands swing against the body's lean. */
   lean(dir) { this.leanV = (this.leanV || 0) + dir * 1.2; }
 
@@ -346,6 +346,8 @@ export class Hands {
     this.t += dt;
     this.kick = Math.max(0, this.kick - dt * 3.4);
     const act = this.active && this.t < HOLD[this.active] ? this.active : null;
+    if (!act && this.active) { this.relT = 0.5; this._relKey = this.active; }
+    this.relT = Math.max(0, (this.relT || 0) - dt);
     if (!act) this.active = null;
     const key = act || (this.hint && POSES[this.hint] ? this.hint : null);
     const rate = act ? (act === 'slash' || act === 'red' ? 30 : 22) : 12; // snappier tracking for the fast casts
@@ -365,13 +367,24 @@ export class Hands {
         const e = this.t - 0.06;
         oz = e < 0 ? 0.05 * (this.t / 0.06) : -0.08 * Math.exp(-e * 5) + 0.05 * Math.exp(-e * 45);
       }
-      if (act === 'blue') oz = -0.05 * Math.sin(clamp(this.t / HOLD.blue) * Math.PI);
+      if (act === 'blue') {
+        // L-sign: a small coil back, then the hand eases forward and holds, so the pull of the black hole reads in the wrist
+        const q = clamp(this.t / HOLD.blue);
+        oz = q < 0.15 ? 0.04 * (q / 0.15) : -0.06 * Math.sin(clamp((q - 0.15) / 0.85) * Math.PI);
+        if (h.side > 0) oy += 0.012 * Math.sin(q * Math.PI);
+      }
+      if (act === 'guard') {
+        // brace: the fists drop a touch on the instant of impact, then bounce back up and tighten
+        const q = this.t; oy += (-0.035 * Math.exp(-q * 9) + 0.018 * Math.exp(-q * 4) * Math.sin(q * 22)) * (q < 0.6 ? 1 : 0);
+        ox += -h.side * 0.015 * Math.exp(-q * 7);
+      }
       if (act === 'domain' || act === 'finisher') oz = -0.03 * Math.sin(this.time * 30) * (1 - clamp(this.t / HOLD[act]));
       // the off hand answers the casting hand: pulls back to balance a thrust, braces for a cut
       if (act && h.side < 0 && (act === 'red' || act === 'blue' || act === 'slash')) {
         const q = clamp(this.t / HOLD[act]), w = Math.sin(q * Math.PI);
         oz += 0.05 * w; oy -= 0.02 * w; ox += (act === 'slash' ? 0.04 : -0.02) * w;
       }
+      if (!act && this.relT > 0) { const rr = this.relT / 0.5; oy -= 0.03 * rr * rr * (h.side > 0 ? 1 : 0.5); oz += 0.02 * rr; }
       const breathe = Math.sin(this.time * 1.6 + (h.side > 0 ? 0 : 1.3));
       const reach = key ? 0 : 1;
       // walking: a figure-eight, opposite hands out of phase
@@ -394,7 +407,8 @@ export class Hands {
       c.rot.z = spr(S.rot[2], pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
       // fingers close in a wave (index leads, pinky trails) and fidget a little at rest
       for (let i = 0; i < 5; i++) {
-        const fidget = Math.sin(this.time * (key ? 6.1 + i * 0.9 : 0.7 + i * 0.23) + i * 1.7 + h.side) * (key ? 0.012 : 0.06);
+        const flex = key ? 0 : Math.max(0, Math.sin(this.time * 0.21 + h.side * 3 + i * 0.35)) ** 12 * 0.22;
+        const fidget = Math.sin(this.time * (key ? 6.1 + i * 0.9 : 0.7 + i * 0.23) + i * 1.7 + h.side) * (key ? 0.012 : 0.06) + flex;
         c.curl[i] = Math.max(-0.12, Math.min(1.12, spr(S.curl[i], clamp(pose.curl[i] + fidget + fxl * 0.4), rate * (1.5 - i * 0.12), dt, 0.6)));
       }
       c.spread = damp(c.spread, pose.spread, rate, dt);
@@ -402,7 +416,8 @@ export class Hands {
       h.root.position.copy(c.pos);
       h.root.scale.setScalar(1 - 0.3 * tall);
       h.root.position.x += this.sw.x; h.root.position.y += this.sw.y;
-      h.root.rotation.set(c.rot.x + 0.1 * tall - this.sw.y * 2 + fxl * 0.5, c.rot.y + this.sw.x * 1.5, c.rot.z + this.sw.x * 2.5 - h.side * fxl * 0.4 + this.leanX * 0.6);
+      const wshift = key ? 0 : Math.sin(this.time * 0.55 + h.side) * 0.025;
+      h.root.rotation.set(c.rot.x + 0.1 * tall - this.sw.y * 2 + fxl * 0.5 + wshift * 0.6, c.rot.y + this.sw.x * 1.5, c.rot.z + this.sw.x * 2.5 - h.side * fxl * 0.4 + this.leanX * 0.6 + wshift - (this.flinchDir || 0) * fxl * 0.25);
       // arm: wrist point in camera space, then both tubes follow it
       { h.root.updateMatrix(); const back = new THREE.Vector3(0, -1, 0).applyEuler(h.root.rotation);
         const wrist = new THREE.Vector3(0, -0.03, 0).applyEuler(h.root.rotation).multiplyScalar(h.root.scale.x).add(h.root.position);

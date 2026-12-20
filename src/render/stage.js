@@ -330,7 +330,7 @@ export class Stage {
         break;
       }
       case 'hit': {
-        this.hands.flinch(Math.min(1.3, 0.6 + payload.dmg * 0.03));
+        this.hands.flinch(Math.min(1.3, 0.6 + payload.dmg * 0.03), Math.random() < 0.5 ? -1 : 1);
         if (this.foe) this.foe.kick = 1;
         this.hit = Math.min(0.8, 0.45 + payload.dmg * 0.015);
         this.kickShake(0.5 + payload.dmg * 0.02);
@@ -1141,12 +1141,12 @@ export class Stage {
         const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
         const body = a.rig?.root || a.root || a.group;
         const ap = a._recoilApplied;
-        if (ap) { body.position.z -= ap.z; body.position.x -= ap.x || 0; body.position.y -= ap.py || 0; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
+        if (ap) { body.position.z -= ap.z; body.position.x -= ap.x || 0; body.position.y -= ap.py || 0; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.rotation.z -= ap.rzr || 0; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
         a.update(dt * slow, state);
         // knockback from your hits: pushed back, rocked and twisted away from the side you struck, on a spring
         const rz = a.recoil * 1.1, rr = a.recoil * 0.22, ry = a.recoil * 0.3 * (a.hitSide || 1);
         // weight: breathing, a crouch that gathers through the wind-up, a stretch on the strike, a squash when hit
-        let sx = 1, sy = 1;
+        let sx = 1, sy = 1, rr2 = 0, rz2 = 0;
         if (game.status === 'fight' && !this.reduced) {
           // FEEL: low-passed telegraph progress (rises with the wind-up, relaxes after the strike instead of stepping 1 -> 0)
           const tpRaw = state.tg ? state.tg.p : 0;
@@ -1155,6 +1155,13 @@ export class Stage {
           const tp = a._tpS, gather = tp * tp * (3 - 2 * tp);
           sy = 1 + Math.sin(a.time * 1.9) * 0.012 - gather * 0.05 + Math.max(0, a.kick) * 0.07 + Math.min(0, a.recoil) * 0.08;
           sx = 1 / Math.sqrt(Math.max(0.5, sy)); // keep the volume
+          // follow-through: when a wind-up releases, the body overshoots forward (committed to the blow), then drags
+          // back to guard. A short vulnerable beat you can read, instead of the pose snapping home.
+          if ((a._tpPrev ?? 0) > 0.55 && tpRaw < 0.05) a._recov = 1;
+          a._tpPrev = tpRaw;
+          a._recov = Math.max(0, (a._recov || 0) - dt * 1.9);
+          const rv = a._recov * a._recov;
+          if (rv > 0) { rr2 = 0.16 * rv; rz2 = 0.22 * rv; sy -= 0.035 * rv; sx = 1 / Math.sqrt(Math.max(0.5, sy)); }
         }
         // footwork: between attacks a guardian circles and steps, planting its feet as it winds up; it keeps its eyes on Ren
         let mx = 0, my = 0, yaw = 0;
@@ -1169,9 +1176,9 @@ export class Stage {
           const toCam = Math.atan2(cam.x - (this.foePos.x + mx), cam.z - this.foePos.z);
           yaw = clamp(toCam, -0.6, 0.6) + Math.sin(a.time * 0.37) * 0.06 * free - Math.cos(a._stride) * 0.12 * free;
         }
-        body.position.z += rz; body.position.x += mx; body.position.y += my; body.rotation.x += rr; body.rotation.y += ry + yaw;
+        body.position.z += rz + rz2; body.position.x += mx; body.position.y += my; body.rotation.x += rr + rr2; body.rotation.y += ry + yaw; body.rotation.z += a.recoil * 0.14 * (a.hitSide || 1); // hit roll: the torso whips sideways away from the blow
         body.scale.x *= sx; body.scale.y *= sy; body.scale.z *= sx;
-        a._recoilApplied = { z: rz, x: mx, py: my, r: rr, y: ry + yaw, sx, sy };
+        a._recoilApplied = { z: rz + rz2, x: mx, py: my, r: rr + rr2, y: ry + yaw, sx, sy, rzr: a.recoil * 0.14 * (a.hitSide || 1) };
       } else a.update(dt, {});
     }
     this.guardBoss(game);
@@ -1201,6 +1208,8 @@ export class Stage {
       const lift = ease(clamp((td - 0.5) / Math.max(0.4, breakAt - 0.5)));
       const strain = clamp((td - 0.5) / Math.max(0.4, breakAt - 0.5));
       g.rotation.x = -0.12 * lift;
+      // the knees go: a sideways reel and a sag in the first beats, before the seal lifts him
+      { const reel = Math.exp(-td * 2.6); g.rotation.z = (this.deathDir || 1) * (0.2 * reel * Math.sin(Math.min(td, 0.9) * 3.5) + 0.05 * lift); g.scale.y = 1 - 0.05 * reel * clamp(td / 0.25); }
       g.position.y = this.foePos.y + lift * 0.45;
       g.position.x = this.foePos.x + Math.sin(td * 61) * (0.03 + strain * 0.09);
       g.position.z = this.foePos.z + Math.cos(td * 47) * strain * 0.05;
