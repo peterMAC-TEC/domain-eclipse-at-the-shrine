@@ -393,6 +393,7 @@ export class Wraith extends Actor {
       claw.position.set(0, -1.38, 0.05);
       claw.scale.x = s;
       p.add(sleeve, claw);
+      p.userData.claw = claw;
       root.add(p);
       return p;
     });
@@ -434,7 +435,7 @@ export class Wraith extends Actor {
     this.spawn = Math.min(1, this.spawn + dt * 1.6);
     const warn = s.warn || 0; // 0..1 as a bite approaches
     const swift = this.kind === 'swift';
-    const Wr = (this._wr ||= { seed: Math.random() * 6, bank: new Spring3(30, 5), arm: [new Spring3(36, 5), new Spring3(36, 5)], cloak: new Spring3(20, 3), rear: new Spring(60, 6), x: 0 });
+    const Wr = (this._wr ||= { seed: Math.random() * 6, bank: new Spring3(30, 5), arm: [new Spring3(36, 5), new Spring3(36, 5)], cloak: new Spring3(20, 3), wrist: [new Spring3(55, 3.2), new Spring3(55, 3.2)], rear: new Spring(60, 6), x: 0 });
     const sp = (swift ? 1.5 : 1) * 0.6;
     const ox = Math.sin(t * 0.7 * sp + Wr.seed) * (swift ? 0.55 : 0.3), oz = Math.sin(t * 1.4 * sp + Wr.seed) * 0.18;
     const vx = (ox - Wr.x) / Math.max(dt, 1e-3); Wr.x = ox;
@@ -455,7 +456,12 @@ export class Wraith extends Actor {
     [0, 1].forEach((i) => {
       const sg = i ? 1 : -1;
       const a = Wr.arm[i].step([-0.3 - warn * 1.3 - this.kick - Math.sin(t * 1.7 + i) * 0.08, 0, sg * (0.25 + 0.1 * Math.sin(t * (2 + i * 0.2) + i)) + vx * -0.05 * sg], dt);
+      // the arm is not a rod: the sleeve swings with a delay along its length (a lagging, curling wrist) and the claw
+      // hooks over as the bite lands, so the lunge reads as a whip rather than a stiff pole
+      const w = Wr.wrist[i].step([-(a[0] + 0.3) * 0.9 - warn * 0.5 + this.kick * 1.1 + 0.15 * Math.sin(t * 2.6 + i * 2), 0.12 * Math.sin(t * 1.9 + i), -(a[2] - sg * 0.25) * 0.8 + sg * this.kick * 0.5], dt);
       this.arms[i].rotation.set(a[0], a[1], a[2]);
+      this.arms[i].userData.claw.rotation.set(w[0], w[1], w[2]);
+      this.arms[i].rotation.x += 0.0;
     });
     this.plates.visible = this.kind === 'armored' && (s.shield ?? 0) > 0;
     this.plates.rotation.y += dt * 0.9;
