@@ -34,9 +34,9 @@
 #intro .difficulty label:hover > span { color: var(--ink); }
 #intro .difficulty input:checked + span { color: var(--ink); border-color: var(--line-strong); }
 #intro .difficulty input:focus-visible + span { outline: 1px solid var(--gold); }
-#intro .difficulty:has(input[value="peace"]:checked)::after { content: "Relaxed. Bosses follow a script."; }
-#intro .difficulty:has(input[value="mid"]:checked)::after { content: "Default. Bosses learn your habits."; }
-#intro .difficulty:has(input[value="lapse"]:checked)::after { content: "Bosses play to win."; }
+#intro .difficulty:has(input[value="peace"]:checked)::after { content: "Relaxed. Long warnings, extra health."; }
+#intro .difficulty:has(input[value="mid"]:checked)::after { content: "Default. Forgiving; bosses still learn your habits."; }
+#intro .difficulty:has(input[value="lapse"]:checked)::after { content: "Ruthless. Short warnings, harder hits."; }
 #intro .difficulty::after { display: block; margin: 6px 0 0 0; font: italic 400 .76rem var(--serif); letter-spacing: .02em; text-transform: none; color: #8d8184; }
 #intro .more { margin-top: 14px; } #intro .more summary { font: 500 .6rem var(--hud); letter-spacing: .34em; color: var(--dim); text-transform: uppercase; cursor: pointer; list-style: none; min-height: 32px; display: flex; align-items: center; }
 #intro .more summary::-webkit-details-marker { display: none; } #intro .more summary:hover { color: var(--ink); }
