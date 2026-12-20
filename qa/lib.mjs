@@ -11,9 +11,9 @@ export async function open({ w, h, touch = false, quality = 'medium', camera = '
   }
   await b.send('Page.navigate', { url }); await sleep(700);
   await b.eval(`(() => { const k = Object.keys(localStorage).find((x) => /settings/.test(x)) || 'domain2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.quality = '${quality}'; s.v = 2; localStorage.setItem(k, JSON.stringify(s)); })()`);
-  await b.send('Page.reload');
+  await b.send('Page.reload'); await sleep(2500);
   if (wait) {
-    await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
+    for (let i = 0; i < 120; i++) { const ok = await b.eval('!!window.__domain?.game', { timeout: 5000 }).catch(() => false); if (ok) break; await sleep(1000); }
     await sleep(3500);
   }
   return b;
