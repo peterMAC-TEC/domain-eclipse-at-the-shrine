@@ -24,7 +24,7 @@ const BUFFER_MS = 0.3;
  *  (most of the damage comes back), a strike is announced with a cue half a second before it lands, and clean play pays a little health back. */
 export const LATE_GUARD = 0.18;
 const LATE_GUARD_BACK = 0.65;
-export const STRIKE_CUE = 0.5;
+export const STRIKE_CUE = 0.4; // distinct wind-up cue (flash + sound) this long before a boss strike lands
 const PERFECT_HEAL = 3;
 const PERFECT_DODGE_HEAL = 2;
 const LOW_HP = 0.3;

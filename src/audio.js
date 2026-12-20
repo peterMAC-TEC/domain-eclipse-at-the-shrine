@@ -1021,6 +1021,10 @@ export class GameAudio {
         // the strike lands in half a second: a short, dry two-note tick (distinct from the telegraph swell), higher for a dodge
         this.tone({ type: 'triangle', f: arg?.lanes ? 1180 : 880, dur: 0.07, gain: 0.07, attack: 0.002, send: 0.1 });
         this.tone({ type: 'triangle', f: arg?.lanes ? 1480 : 1320, dur: 0.09, gain: 0.06, attack: 0.002, delay: 0.09, send: 0.15 });
+        // wind-up cue: a bright upward blade-whistle plus a hard high ping, cutting above the arena music
+        this.tone({ type: 'sawtooth', f: 700, f2: 2600, dur: 0.38, gain: 0.05, attack: 0.05, lp: 5200, send: 0.2 });
+        this.tone({ type: 'square', f: 2093, dur: 0.1, gain: 0.05, attack: 0.001, send: 0.25 });
+        this.hiss({ dur: 0.3, f: 2000, f2: 9000, type: 'bandpass', q: 1.5, gain: 0.07, attack: 0.2 });
         break;
       case 'heartbeat':
         // lub-dub, louder and lower the closer to death

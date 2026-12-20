@@ -160,7 +160,7 @@ function route(type, payload) {
     case 'hit': audio.play('hit'); audio.play('strike', payload.attack); hud.hitFx(payload); hud.hitStreak('break'); break;
     case 'block': audio.play('block', payload); hud.blockFx(payload.perfect); if (payload.perfect) impactFrame(0.5); break;
     case 'biteWarn': audio.play('biteWarn'); break;
-    case 'strikeNear': if (game.chapter?.kind === 'boss') audio.play('strikeNear', payload); break;
+    case 'strikeNear': if (game.chapter?.kind === 'boss') { audio.play('strikeNear', payload); const b = document.body; b.classList.remove('windup'); void b.offsetWidth; b.classList.add('windup'); clearTimeout(route.wt); route.wt = setTimeout(() => b.classList.remove('windup'), 480); } break;
     case 'heartbeat': audio.play('heartbeat', payload); break;
     case 'lateGuard': audio.play('lateGuard', payload); hud.toast(`Late guard · -${payload.back} saved`, 'good'); noteFeel('late'); break;
     case 'wraithSpawn': audio.play('wraithSpawn'); break;
