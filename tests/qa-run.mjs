@@ -12,7 +12,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const b = await launch({ url: 'about:blank', width: w, height: h, touch: mode === 'touch', camera });
 // set the quality before the game boots (settings live in localStorage)
-await b.send('Page.navigate', { url }); await sleep(800);
+await b.send('Page.navigate', { url: url + (url.includes('?') ? '&qa' : '?qa') }); await sleep(800);
 await b.eval(`(() => { const k = Object.keys(localStorage).find((x) => /settings/.test(x)) || 'domain2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.quality = '${quality}'; s.v = 2; localStorage.setItem(k, JSON.stringify(s)); return k; })()`);
 await b.send('Page.reload'); await sleep(4500);
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);

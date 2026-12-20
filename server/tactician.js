@@ -35,7 +35,7 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').rep
 export function parseRequest(body) {
   if (!body || typeof body !== 'object') throw new Error('bad body');
   const boss = String(body.boss);
-  if (!BOSSES[boss]) throw new Error('unknown boss');
+  if (!Object.hasOwn(BOSSES, boss)) throw new Error('unknown boss');
   const outcomes = {};
   for (const m of BOSSES[boss].moves) {
     const o = body.outcomes?.[m];

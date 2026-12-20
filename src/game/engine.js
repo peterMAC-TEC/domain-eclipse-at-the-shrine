@@ -768,7 +768,7 @@ export class Game {
     const domainBonus = this.run.domainFinish ? 800 : 0;
     const final = this.score + timeBonus + livesBonus + domainBonus;
     const best = Number(globalThis.localStorage?.getItem?.('domain2-best') || 0);
-    if (final > best) try { globalThis.localStorage?.setItem('domain2-best', String(final)); } catch { /* ignore */ }
+    if (!this.demo && final > best) try { globalThis.localStorage?.setItem('domain2-best', String(final)); } catch { /* ignore */ }
     this.status = 'won';
     this.summary = {
       score: final, base: this.score, timeBonus, livesBonus, domainBonus, time,

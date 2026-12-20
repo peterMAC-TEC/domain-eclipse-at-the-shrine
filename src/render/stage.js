@@ -206,6 +206,35 @@ export class Stage {
     this.kickShake(0.12);
   }
 
+  /**
+   * Permanent invariant: a boss that is alive and in a live duel is visible, has a finite transform and is inside a
+   * clamped on-screen region. If anything violates that, self-heal and warn once with details (console.warn).
+   */
+  guardBoss(game) {
+    const f = this.foe;
+    if (!f || game.chapter?.kind !== 'boss' || game.status !== 'fight' || !game.foe || game.foe.hp <= 0 || (game.stageTime ?? 9) < 0.4 || this.sceneNow || this.cine) return;
+    const g = f.group, why = [];
+    const fin = (v) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+    if (!g.visible) { g.visible = true; why.push('group hidden'); }
+    if (!fin(g.position) || !fin(g.scale) || !fin(g.rotation)) {
+      g.position.copy(this.foePos); g.scale.setScalar(1); g.rotation.set(0, 0, 0);
+      for (const o of [f.root, f.rig?.root, f.body]) if (o) { o.position.set(0, 0, 0); if (o.rotation) o.rotation.set(0, 0, 0); }
+      f._recoilApplied = null; f.recoil = 0; f._rv = 0; f.kick = 0; f._kv = 0;
+      why.push('non-finite transform');
+    }
+    if (g.scale.x < 0.2 || g.scale.x > 5) { g.scale.setScalar(1); why.push('bad scale'); }
+    // the actor must sit on its station and in front of the camera, inside the frame
+    if (g.position.distanceTo(this.foePos) > 6) { g.position.copy(this.foePos); why.push('drifted from station'); }
+    const p = this.v.copy(g.position).setY(g.position.y + (AIM[this.foeKey] || 2) * 0.9).project(this.camera);
+    if (!(p.z < 1) || !(Math.abs(p.x) < 0.9) || !(Math.abs(p.y) < 0.9)) {
+      this.yawOff = this.pitchOff = 0; this.lookIdle = 99; why.push(`off-screen (ndc ${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)})`);
+    }
+    if (why.length && !this._bossGuardWarned?.[why[0]]) {
+      (this._bossGuardWarned ||= {})[why[0]] = true;
+      console.warn('[boss-guard] healed', this.foeKey, why.join('; '), 'hp', Math.round(game.foe.hp), 'phase', game.phase);
+    }
+  }
+
   /** Foe position on screen for floating UI. */
   projectFoe() {
     if (!this.foe || !this.foe.group.visible) return null;
@@ -860,6 +889,13 @@ export class Stage {
     // ---- camera transform
     const cam = this.camera;
     const dir = this.v.copy(this.camLook).sub(this.camPos);
+    // BOSS-ON-SCREEN GUARD: while a boss duel is live, drag/touch-look may only nudge the view; it can never swing the
+    // camera far enough to carry the boss out of frame (that read as "he disappears whenever I attack").
+    if (game.chapter?.kind === 'boss' && game.status === 'fight') {
+      const halfV = (this.camera.fov * Math.PI) / 360, halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
+      this.yawOff = clamp(this.yawOff, -Math.max(0.1, halfH * 0.5), Math.max(0.1, halfH * 0.5));
+      this.pitchOff = clamp(this.pitchOff, -Math.max(0.08, halfV * 0.45), Math.max(0.08, halfV * 0.45));
+    }
     const yaw = Math.atan2(-dir.x, -dir.z) + (game.canLook ? this.yawOff : 0);
     const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) + (game.canLook ? this.pitchOff : 0);
     this.bobPhase += this.speed * dt * 1.35;
@@ -960,6 +996,7 @@ export class Stage {
         a._recoilApplied = { z: rz, x: mx, py: my, r: rr, y: ry + yaw, sx, sy };
       } else a.update(dt, {});
     }
+    this.guardBoss(game);
     if (game.status === 'idle' && !this.sceneTouched?.abbot) { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
 
     for (let i = this.arcs.length - 1; i >= 0; i--) {

@@ -260,8 +260,14 @@ export function gaitPose(base, phase, v, sx, out = {}) {
   p.sp[1] += 0.07 * yaw * (1 + run); p.ch[1] += 0.12 * yaw * (1 + run);
   p.sp[0] += 0.03 + 0.08 * run; p.ch[0] += 0.03 + 0.1 * run;
   p.hd[1] += -0.08 * yaw; p.hd[2] += -0.02 * Math.cos(twoPi * phase);
+  // pelvic list and shoulder counter-roll: the hip drops on the swing side, the chest rolls the other way, the head stays level
+  const roll = Math.cos(twoPi * (phase - beta / 2)) * Math.min(1, sp);
+  p.hipR[2] += 0.02 * roll; p.sp[2] -= 0.05 * roll * (1 + run); p.ch[2] -= 0.04 * roll * (1 + run); p.nk[2] += 0.05 * roll * (1 + run);
+  p.nk[0] -= 0.03 * Math.cos(4 * Math.PI * (phase - beta / 2)) * Math.min(1, sp); // head counters the bob
+  // elbow breathes with the swing and the wrists trail the hands
+  p.hL[1] += 0.03 * Math.sin(twoPi * (phase + 0.5)) * Math.min(1, sp); p.hR[1] += 0.03 * Math.sin(twoPi * phase) * Math.min(1, sp);
   // counter-swing arms
-  const sw = (0.08 + 0.1 * Math.min(1, sp / 1.5) + 0.12 * run) * Math.min(1, sp);
+  const sw = (0.1 + 0.17 * Math.min(1, sp / 1.5) + 0.16 * run) * Math.min(1, sp);
   p.hL[2] += sw * Math.sin(twoPi * (phase + 0.5)) * 1.0 - 0.02 * run; p.hL[1] += 0.05 * run * (0.5 + 0.5 * Math.cos(twoPi * phase)) + run * 0.1;
   p.hR[2] += sw * Math.sin(twoPi * phase) * 1.0 - 0.02 * run; p.hR[1] += 0.05 * run * (0.5 - 0.5 * Math.cos(twoPi * phase)) + run * 0.1;
   p.hL[0] -= run * 0.06; p.hR[0] += run * 0.06;
