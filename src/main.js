@@ -727,6 +727,7 @@ addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
 // ------------------------------------------------------------------ main loop
 let last = performance.now();
+let dtSmooth = 0;
 let fpsFrames = 0, fpsT = 0, fpsSlow = 0, fpsHitch = false;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -734,8 +735,10 @@ function frame(now) {
 }
 /** one frame of the game: input buffer, simulation, render, HUD (split from the rAF loop so tests can drive it) */
 function tick(now) {
-  const real = Math.min(0.05, (now - last) / 1000);
+  const raw = Math.min(0.05, (now - last) / 1000);
   last = now;
+  // rAF jitter filter: ordinary frame-to-frame wobble is low-passed so motion has no micro-stutter; real hitches pass through untouched
+  const real = dtSmooth > 0 && Math.abs(raw - dtSmooth) < dtSmooth * 0.5 ? (dtSmooth += (raw - dtSmooth) * 0.4) : (dtSmooth = raw);
   const modal = paused || !!interlude || !$('settings').hidden || !$('help').hidden;
   const running = !modal && !['idle', 'won', 'defeat'].includes(game.status);
   // Kagero's body crackles with small arcs while he fights
