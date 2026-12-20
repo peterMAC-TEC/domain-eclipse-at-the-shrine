@@ -1,0 +1,4 @@
+out/*/rows.jsonl
+out/*/events.jsonl
+out/dev.log
+out/*/rows.part.jsonl

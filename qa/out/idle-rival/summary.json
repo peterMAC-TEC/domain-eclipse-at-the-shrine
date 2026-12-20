@@ -1,0 +1,567 @@
+{
+ "name": "idle-rival",
+ "bot": {
+  "from": "rival",
+  "attack": "none",
+  "defend": "none",
+  "stopAfter": "",
+  "afterDefeat": "continue",
+  "demo": false,
+  "ending": "bell",
+  "pace": 330
+ },
+ "durationSec": 403,
+ "rows": 2438,
+ "bot_result": {
+  "result": null,
+  "defeats": 1,
+  "retries": 3,
+  "stalls": [],
+  "chapters": [],
+  "log": [
+   "defeat screen seen; pressing C"
+  ]
+ },
+ "invisibleEnemyRuns": [
+  {
+   "why": "opacity",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 347,
+   "frames": 3,
+   "gameTime": 14.305,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1500,
+   "ndc": [
+    -0.028,
+    -0.216
+   ],
+   "dist": 7.66,
+   "meshes": "35/199",
+   "op": 0.04,
+   "events": [
+    "45ms hit{\"attack\":\"dash\",\"dmg\":16}"
+   ]
+  },
+  {
+   "why": "opacity",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 366,
+   "frames": 3,
+   "gameTime": 19.234,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1500,
+   "ndc": [
+    0.034,
+    -0.217
+   ],
+   "dist": 7.66,
+   "meshes": "36/199",
+   "op": 0.04,
+   "events": [
+    "17ms hit{\"attack\":\"splitter\",\"dmg\":30}"
+   ]
+  },
+  {
+   "why": "opacity",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 345,
+   "frames": 2,
+   "gameTime": 40.345,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1500,
+   "ndc": [
+    0.039,
+    -0.218
+   ],
+   "dist": 7.66,
+   "meshes": "35/199",
+   "op": 0.04,
+   "events": []
+  },
+  {
+   "why": "opacity",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 302,
+   "frames": 2,
+   "gameTime": 64.494,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1500,
+   "ndc": [
+    0.005,
+    -0.22
+   ],
+   "dist": 7.63,
+   "meshes": "35/199",
+   "op": 0.04,
+   "events": []
+  },
+  {
+   "why": "opacity",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 455,
+   "frames": 2,
+   "gameTime": 6.488,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1500,
+   "ndc": [
+    0.065,
+    -0.22
+   ],
+   "dist": 7.67,
+   "meshes": "37/199",
+   "op": 0.04,
+   "events": []
+  }
+ ],
+ "flickersUnder300ms": {
+  "rival:opacity": 11
+ },
+ "presence": {
+  "rival/rival": {
+   "frames": 2124,
+   "visible": 2088
+  }
+ },
+ "teleports": [],
+ "teleportCount": 0,
+ "cameraJumps": [],
+ "cameraJumpCount": 0,
+ "nanFrames": 0,
+ "cameraIssues": {},
+ "frameStats": {
+  "rival": {
+   "frames": 2412,
+   "p50": 133.9,
+   "p95": 441.6,
+   "p99": 597.7,
+   "over100": 1489,
+   "over250": 543,
+   "max": 1372
+  }
+ },
+ "longFrames": [
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 122.2,
+   "gt": 0.999
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 119.5,
+   "gt": 1.091
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 118,
+   "gt": 1.182
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 115.5,
+   "gt": 1.282
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 167,
+   "gt": 1.382
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 109,
+   "gt": 1.482
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 141.2,
+   "gt": 1.582
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 125.8,
+   "gt": 1.666
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 110.4,
+   "gt": 1.758
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 116.4,
+   "gt": 1.849
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 108.5,
+   "gt": 1.933
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 114.6,
+   "gt": 2.008
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 109.3,
+   "gt": 2.083
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 116.2,
+   "gt": 2.166
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 114.2,
+   "gt": 2.258
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 104.1,
+   "gt": 2.333
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 168.6,
+   "gt": 2.408
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 131.2,
+   "gt": 2.458
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 172,
+   "gt": 2.508
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 199.3,
+   "gt": 2.591
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 114.5,
+   "gt": 2.708
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 149.7,
+   "gt": 2.833
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 111,
+   "gt": 2.942
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 158.7,
+   "gt": 3.067
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 150.7,
+   "gt": 3.184
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 141.4,
+   "gt": 3.292
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 114.6,
+   "gt": 3.409
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 166.3,
+   "gt": 3.526
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 109.6,
+   "gt": 3.634
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 152.4,
+   "gt": 3.759
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 104,
+   "gt": 3.876
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 164,
+   "gt": 3.992
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 109.5,
+   "gt": 4.059
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 115.3,
+   "gt": 4.109
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 122.4,
+   "gt": 4.159
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 183.2,
+   "gt": 4.226
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 124.3,
+   "gt": 4.292
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 122.2,
+   "gt": 4.342
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 166.6,
+   "gt": 4.467
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 128.5,
+   "gt": 4.534
+  }
+ ],
+ "longFrameCount": 1489,
+ "deathSequences": [],
+ "beastCastsVsVisibility": {},
+ "hudIssues": [
+  {
+   "kind": "overlap",
+   "a": "#combat-ui",
+   "b": "#abilities",
+   "area": 70656,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-1-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 2892,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-2-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 2892,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-3-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 1737,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-4-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-5-rival-fight.png"
+  },
+  {
+   "kind": "offscreen",
+   "a": "#title-card",
+   "rect": [
+    -10,
+    215,
+    1290,
+    403
+   ],
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/idle-rival/hud-6-rival-fight.png"
+  }
+ ],
+ "pageErrors": [],
+ "consoleErrors": [
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(65,10-22): warning X3577: value cannot be NaN, isnan() may not be necessary.  /Gis may force isnan() to be performed\n\n\n\u0000",
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(378,1): warning X4000: use of potentially uninitialized variable (f_ApplyFXAA)\n\n\n\u0000",
+  "LOG-ERROR Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://127.0.0.1:4231/api/track",
+  "WARNING [sculpt] baked pack missing; sculpting live (run `npm run bake`). RangeError: Invalid typed array length: 1868833084\n    at new Uint8Array (<anonymous>)\n    at decodePack (http://127.0.0.1:4231/src/render/sculpt.js:330:52)\n    at loadSculptPack (http://127.0.0.1:4231/src/render/sculpt.js:372:12)\n    at async Promise.all (index 0)",
+  "WARNING WARNING: Multiple instances of Three.js being imported.",
+  "WARNING [audio] audio-manifest.json could not be loaded — all audio is the TEMPORARY procedural synth. TypeError: Failed to fetch\n    at AudioAssets.init (http://127.0.0.1:4231/src/audio-assets.js:43:25)\n    at GameAudio.build (http://127.0.0.1:4231/src/audio.js:161:17)\n    at GameAudio.unlock (http://127.0.0.1:4231/src/audio.js:132:14)\n    at Object.begin (http://127.0.0.1:4231/src/main.js:317:15)\n    at qaBot (<anonymous>:16:5)\n    at <anonymous>:81:3",
+  "WARNING [world] optional architecture unavailable: temple-gate.glb TypeError: Failed to fetch\n    at FileLoader.load (http://127.0.0.1:4231/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=7b42ddc2:25889:5)\n    at GLTFLoader.load (http://127.0.0.1:4231/node_modules/.vite/deps/three_examples_jsm_loaders_GLTFLoader__js.js?v=931239fc:158:12)\n    at http://127.0.0.1:4231/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=7b42ddc2:25817:13\n    at new Promise (<anonymous>)\n    at GLTFLoader.loadAsync (http://127.0.0.1:4231/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=7b42ddc2:25816:12)\n    at World.loadArchitecture (http://127.0.0.1:4231/src/render/world.js:622:40)",
+  "WARNING [characters] 4 character models not supplied; TEMPORARY procedural models are in use:\n  CHR_001_FP Ren first-person arms: public/assets/characters/ren/model/CHR_001_ren_fp_arms.glb\n  CHR_003 Fourfold Beast: public/assets/characters/fourfold-beast/model/CHR_003_fourfold_beast.glb\n  CHR_004 Lantern Warden: public/assets/characters/lantern-warden/model/CHR_004_lantern_warden.glb\n  CHR_005 Sorai, the Hollow Abbot: public/assets/characters/sorai/model/CHR_005_sorai.glb\nSee ASSET_MANIFEST.md"
+ ],
+ "consoleAll": 8,
+ "network": [
+  "HTTP 503 http://127.0.0.1:4231/api/track"
+ ],
+ "shots": [
+  {
+   "f": "qa/out/idle-rival/shot-01-rival-rival-longframe_3183ms.png",
+   "p": 18543.10000000894,
+   "ch": "rival",
+   "key": "rival",
+   "why": "longframe 3183ms",
+   "long": true
+  },
+  {
+   "f": "qa/out/idle-rival/shot-02-rival-rival-longframe_1276ms.png",
+   "p": 19819.20000000298,
+   "ch": "rival",
+   "key": "rival",
+   "why": "longframe 1276ms",
+   "long": true
+  },
+  {
+   "f": "qa/out/idle-rival/shot-03-rival-rival-opacity.png",
+   "p": 59030.80000001192,
+   "ch": "rival",
+   "key": "rival",
+   "why": "opacity",
+   "last": []
+  },
+  {
+   "f": "qa/out/idle-rival/shot-04-rival-rival-opacity.png",
+   "p": 78646,
+   "ch": "rival",
+   "key": "rival",
+   "why": "opacity",
+   "last": []
+  },
+  {
+   "f": "qa/out/idle-rival/shot-05-rival-rival-opacity.png",
+   "p": 155076.80000001192,
+   "ch": "rival",
+   "key": "rival",
+   "why": "opacity",
+   "last": []
+  },
+  {
+   "f": "qa/out/idle-rival/shot-06-rival-rival-opacity.png",
+   "p": 239818.80000001192,
+   "ch": "rival",
+   "key": "rival",
+   "why": "opacity",
+   "last": []
+  },
+  {
+   "f": "qa/out/idle-rival/shot-07-rival-rival-opacity.png",
+   "p": 292106.3000000119,
+   "ch": "rival",
+   "key": "rival",
+   "why": "opacity",
+   "last": []
+  }
+ ],
+ "washedCaptures": [
+  {
+   "f": "qa/out/idle-rival/washed-01-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": [
+    "stormStrike",
+    "hit"
+   ]
+  },
+  {
+   "f": "qa/out/idle-rival/washed-02-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  }
+ ],
+ "finalState": {
+  "done": false,
+  "result": null,
+  "ch": "rival",
+  "st": "fight",
+  "lives": 2,
+  "hp": 84,
+  "foe": 1500,
+  "t": 32
+ }
+}
