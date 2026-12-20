@@ -4,3 +4,7 @@ tests/
 lab.html
 src/lab/
 briefs/
+qa/
+qa-*/
+hands-lab.html
+rig-lab.html
