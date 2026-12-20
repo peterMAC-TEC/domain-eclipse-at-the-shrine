@@ -100,7 +100,7 @@ body.contrast .dialogue.sub { background: #000; color: #fff; }
 @media (max-height: 460px) and (orientation: landscape) { .demo-notes li:not(:first-child) { display: none; } .demo-narr { font-size: .8rem; margin-bottom: 4px; } .demo-card { gap: 6px; padding: 8px 12px; } .demo-try { grid-template-columns: repeat(5, 1fr); } .demo-chip { min-height: 44px; } .demo-actions .primary, .demo-actions .secondary { min-height: 40px; } }
 
 /* ---------- HUD label collisions on phones ---------- */
-.ability[data-art="domain"] strong { white-space: nowrap; }
+.ability[data-art="domain"] strong { white-space: nowrap; font-size: .64em; letter-spacing: .02em; margin-left: -6px; margin-right: -6px; }
 .vital label { gap: .9em; white-space: nowrap; }
 .vital.en label, .vital.hp label { justify-content: space-between; }
 @media (max-width: 520px) {
@@ -170,3 +170,14 @@ body.running:not(.has-sub):not(.cinematic):not(.storytime) .dialogue.sub { top: 
 .charge-ring { left: auto; right: 7%; top: 58%; translate: 0 -50%; width: 84px; height: 84px; opacity: .9; }
 .charge-ring b { font-size: 1rem; margin-top: -4px; } .charge-ring small { display: none; }
 @media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .charge-ring { right: 5%; top: 64%; width: 64px; height: 64px; } body.running:not(.has-sub) .dialogue.sub { top: 26%; } }
+
+/* boss/chapter card and dialogue never overprint: the line fades while the card holds */
+body.card-on .dialogue { opacity: 0 !important; transition: opacity .15s; }
+
+/* title legibility: the eclipse ring sits right behind the copy on phones, so the menu text gets a soft ink halo */
+#intro .intro-inner { text-shadow: 0 1px 10px rgba(0, 0, 0, .95), 0 0 26px rgba(0, 0, 0, .75); }
+#intro .title-menu button { color: #bcb0ae; }
+#intro .title-menu button:hover, #intro .title-menu button:focus-visible { color: #fff4e6; }
+#intro .title-menu #start-camera { color: #f3ebe2; }
+#intro .title-menu #start-keyboard { color: #a79b9d; }
+@media (max-width: 700px) { #intro .lede { color: #d2c7c2; } #intro .logo-sub { color: #b5a9a6; } #intro .intro-inner::before { content: ""; position: absolute; inset: -8% -12%; z-index: -1; background: radial-gradient(closest-side, rgba(6, 3, 8, .62), transparent); pointer-events: none; } }

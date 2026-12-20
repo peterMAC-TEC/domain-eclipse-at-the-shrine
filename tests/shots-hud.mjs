@@ -6,7 +6,7 @@ mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await launch({ url, width: +w, height: +h, touch: +w < 700 || +h < 500 });
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
-await sleep(5000);
+for (let i = 0; i < 90 && !(await b.eval(`document.getElementById("boot")?.classList.contains("ready") || !document.getElementById("boot")`)); i++) await sleep(1000);
 await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(2500);
 await b.eval(`window.__domain.begin({ from: '${from}', camera: false })`);
 for (let i = 0; i < 60; i++) { // dismiss story interludes until the boss card shows
