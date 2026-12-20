@@ -29,7 +29,7 @@ export const SCENES = {
     ground: 0.35,
     shots: [
       // title: the village under a black sun, a slow crane down toward the square
-      T({ cam: [[-3.4, 3.0, 4.5], [-1.9, 2.1, 1.8]], look: [[0, 9, -40], [0, 2.2, -6]], lens: [32, 38], roll: [-2.5, 0], sway: 0.02,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[-3.4, 3.0, 4.5], [-1.9, 2.1, 1.8]], look: [[0, 9, -40], [0, 2.2, -6]], lens: [32, 38], roll: [-2.5, 0], sway: 0.02,
         a: { ren: { p: [0, -1.9], face: 180, pose: 'rise', u: 0, vis: true } } }),
       // L0: the bell on the mountain: a long lens climbing the road to the summit
       L(0, 0, 0.55, { cam: [[1.8, 0.7, 1.5], [1.2, 1.0, 0.4]], look: [[0, 11, -120], [0, 21, -186]], lens: [24, 30], sway: 0.012,
@@ -42,24 +42,24 @@ export const SCENES = {
         a: { ren: { pose: 'rise', u: [0, 0.06] } } }),
       // L2: he wakes. Close on the face, then he props himself up and sits
       L(2, 0, 0.38, { cam: [[1.5, 0.75, -0.9], [1.2, 0.7, -1.2]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
-        a: { ren: { pose: 'rise', u: [0.06, 0.3] } } }),
-      L(2, 0.38, 1, { cam: [[-3.1, 1.0, -1.4], [-2.55, 1.15, -1.2]], look: [[0, 0.6, -1.0], [0, 0.75, -1.0]], lens: [38, 44], sway: 0.012,
-        a: { ren: { pose: 'rise', u: [0.3, 0.6] } } }),
+        a: { ren: { pose: 'none', u: 0 } }, cues: [{ k: 0.0, do: 'move', name: 'wake' }] }),
+      L(2, 0.38, 1, { cam: [[-4.2, 1.2, -1.5], [-3.5, 1.3, -1.3]], look: [[0, 0.5, -1.55], [0, 0.7, -1.5]], lens: [38, 44], sway: 0.012,
+        a: { ren: { pose: 'none', u: 0 } } }),
       // L3: he stands. Low angle from the road side, then from behind as he faces the mountain
       L(3, 0, 0.5, { cam: [[0.9, 0.5, -6.2], [0.45, 0.75, -5.1]], look: [[0, 1.0, -1.9], [0, 1.35, -1.9]], lens: [36, 44], roll: [6, 2],
-        a: { ren: { pose: 'rise', u: [0.6, 1] } } }),
+        a: { ren: { pose: 'none', u: 0 } } }),
       L(3, 0.5, 1, { cam: [[-0.9, 1.65, 1.6], [-0.35, 1.75, 0.4]], look: [[0, 2.2, -40], [0, 10, -120]], lens: [42, 34], sway: 0.012,
-        a: { ren: { p: [[0, -1.9], [0, -3.0]], m: 'walk', face: 180, pose: 'rise', u: 1 } } }),
+        a: { ren: { p: [[0, -1.9], [0, -3.0]], m: 'walk', face: 180, pose: 'none', u: 0 } } }),
       // L4: close push-in on his face; the hands must remember
       L(4, 0, 1, { cam: [[0.5, 1.8, -6.2], [0.2, 1.75, -4.85]], look: [[0, 1.75, -3.0], [0, 1.72, -3.0]], lens: [44, 62], roll: [-3, 0], sway: 0.008,
-        a: { ren: { p: [0, -3.0], m: 'idle', face: 180, pose: 'rise', u: 1 } }, cues: [{ k: 0.55, do: 'sealGlow' }] }),
+        a: { ren: { p: [0, -3.0], m: 'idle', face: 180, pose: 'none', u: 0 } }, cues: [{ k: 0.55, do: 'sealGlow' }] }),
     ],
   },
 
   // ---------- CHAPTER I: Kagero at the gate
   gate: {
     shots: [
-      T({ cam: [[-3.5, 1.6, -37], [-2.5, 1.5, -40.5]], look: [[0, 1.5, -44], [0, 1.4, -46]], lens: [38, 42], rain: 1, sway: 0.03,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[-3.5, 1.6, -37], [-2.5, 1.5, -40.5]], look: [[0, 1.5, -44], [0, 1.4, -46]], lens: [38, 42], rain: 1, sway: 0.03,
         a: { ren: { p: [[0, -42], [0, -45.6]], m: 'walk', face: 180, vis: true } } }),
       L(0, 0, 0.6, { cam: [[-2.7, 0.9, -45], [-2.5, 0.9, -49.2]], look: [[0, 1.2, -46.5], [0, 1.25, -50]], lens: [40, 46], roll: [-2, 0], sway: 0.02,
         a: { ren: { p: [[0, -45.6], [0, -49.4]], m: 'walk', face: 180 } } }),
@@ -68,11 +68,13 @@ export const SCENES = {
       // L1: a shadow drops from the ridge above the gate and lands without a sound
       L(1, 0, 0.45, { cam: [[3.0, 0.6, -50.5], [2.3, 0.7, -52.0]], look: [[0, 8, -62], [0, 6.2, -59]], lens: [32, 30], roll: [5, 3], sway: 0.012,
         cues: [{ k: 0.7, do: 'lightning' }] }),
-      L(1, 0.45, 1, { cam: [[2.6, 5.5, -54.5], [2.8, 1.5, -54.0]], look: [[0, 10.0, -62.5], [0, 2.0, -57.5]], lens: [34, 46], roll: [-4, 0], ease: 'in',
-        a: { rival: { p: [[0, -62.5], [0, -57.5]], y: [10, 0], face: 0, vis: true, tg: ['dash', 0.55, 0.55], ease: 'in' } },
-        cues: [{ k: 0.78, do: 'landing', at: 'rival' }] }),
+      L(1, 0.45, 0.93, { cam: [[2.6, 5.5, -54.5], [2.7, 5.0, -54.3]], look: [[0, 13.5, -62.5], [0, 12.5, -62.5]], lens: [34, 36], roll: [-4, -2], sway: 0.012,
+        a: { rival: { p: [0, -62.5], y: 10, face: 0, vis: true, tg: ['dash', 0.55, 0.55] } } }),
+      L(1, 0.93, 1, { cam: [[2.7, 5.0, -54.3], [2.8, 1.6, -54.0]], look: [[0, 12.5, -62.5], [0, 2.0, -57.5]], lens: [36, 44], roll: [-2, 0], ease: 'in',
+        a: { rival: { p: [[0, -62.5], [0, -57.5]], y: [10, 0], face: 0, tg: ['dash', 0.55, 0.55], ease: 'in' } },
+        cues: [{ k: 0.0, do: 'move', a: 'kagero', name: 'drop' }, { k: 0.97, do: 'landing', at: 'rival' }] }),
       L(2, 0, 0.5, { cam: [[2.6, 2.1, -52.4], [1.7, 2.35, -53.6]], look: [[0, 2.7, -57.5], [0, 2.8, -57.5]], lens: [42, 40], roll: [-2, 0], sway: 0.014,
-        a: { rival: { p: [0, -57.5], y: 0, face: 0, tg: ['dash', 0.1, 0] } } }),
+        a: { rival: { p: [0, -57.5], y: 0, face: 0, tg: ['dash', 0.1, 0] } }, cues: [{ k: 0.35, do: 'move', name: 'brace' }] }),
       L(2, 0.5, 1, { cam: [[-0.75, 1.6, -48.8], [-0.4, 1.65, -49.3]], look: [[0.3, 2.7, -57.5], [0.1, 2.8, -57.5]], lens: [50, 58], roll: [-3, -1], sway: 0.012 }),
       L(3, 0, 0.5, { cam: [[-9.5, 5.5, -50.5], [-8.5, 5.0, -50.5]], look: [[0, 1.4, -54], [0, 1.5, -54]], lens: [32, 32], sway: 0.01,
         cues: [{ k: 0.3, do: 'lightning' }] }),
@@ -88,7 +90,7 @@ export const SCENES = {
   // ---------- CHAPTER II: the Fourfold Beast breaks out
   beast: {
     shots: [
-      T({ cam: [[3.5, 1.4, -64], [2.6, 1.5, -66.6]], look: [[0, 1.4, -68], [0, 1.4, -70]], lens: [38, 42], sway: 0.02,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[3.5, 1.4, -64], [2.6, 1.5, -66.6]], look: [[0, 1.4, -68], [0, 1.4, -70]], lens: [38, 42], sway: 0.02,
         a: { ren: { p: [[0, -67.5], [0, -70.4]], m: 'walk', face: 180, vis: true } } }),
       L(0, 0, 1, { cam: [[-1.4, 1.9, -68.6], [-1.0, 1.75, -69.7]], look: [[0, 1.4, -72], [0, 1.25, -73]], lens: [44, 50], sway: 0.014,
         a: { ren: { p: [[0, -70.4], [0, -73]], m: 'walk', face: 180, pose: 'bow', u: [0, 1] } } }),
@@ -116,7 +118,7 @@ export const SCENES = {
   // ---------- CHAPTER III: the lantern stair, the shrine above, the Warden
   stair: {
     shots: [
-      T({ cam: [[2.5, 1.4, -108.5], [1.8, 1.5, -111]], look: [[0, 1.3, -112.5], [0, 1.3, -114]], lens: [38, 42], sway: 0.02,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[2.5, 1.4, -108.5], [1.8, 1.5, -111]], look: [[0, 1.3, -112.5], [0, 1.3, -114]], lens: [38, 42], sway: 0.02,
         a: { ren: { p: [[0, -111.2], [0, -113.8]], m: 'walk', face: 180, vis: true } } }),
       L(0, 0, 1, { cam: [[1.1, 1.7, -116.4], [0.7, 1.75, -115.9]], look: [[0, 1.55, -114], [0, 1.6, -114]], lens: [52, 60], sway: 0.01,
         a: { ren: { p: [0, -114], m: 'idle', face: 0, pose: 'bow', u: [0, 0.7] } } }),
@@ -139,7 +141,7 @@ export const SCENES = {
   // ---------- FINAL CHAPTER: Kagero holds the stair, the summit, Sorai
   summit: {
     shots: [
-      T({ cam: [[4, 2.5, -145], [3, 2.2, -148]], look: [[0, 3, -157], [0, 3, -158]], lens: [40, 42], sway: 0.02,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[4, 2.5, -145], [3, 2.2, -148]], look: [[0, 3, -157], [0, 3, -158]], lens: [40, 42], sway: 0.02,
         a: { ren: { p: [[0, -151.5], [0, -154.5]], m: 'walk', face: 180, vis: true } } }),
       L(0, 0, 0.5, { cam: [[-4.4, 1.3, -148.5], [-3.5, 1.45, -151.2]], look: [[0, 1.8, -154.5], [-1, 1.9, -155.5]], lens: [36, 40], roll: [4, -3], sway: 0.02,
         a: { ren: { p: [[0, -154.5], [0, -156.5]], m: 'run', face: 180 }, wraith: { p: [[0.5, -143], [0, -154.5]], y: 0.8, face: 180, vis: true, ph: 1 },
@@ -149,7 +151,7 @@ export const SCENES = {
         a: { ren: { p: [[0, -156.5], [0, -160]], m: 'run', face: 180 }, wraith: { vis: false }, rival: { p: [-1.6, -156], face: 0, tg: ['dash', 0.2, 0] } } }),
       L(1, 0, 1, { cam: [[-0.3, 3.05, -159.5], [-0.45, 3.0, -158.6]], look: [[-1.7, 3.1, -156], [-1.7, 3.1, -156]], lens: [58, 66], roll: [3, 0], sway: 0.008,
         a: { rival: { p: [-1.6, -156], face: 'ren' }, ren: { p: [[0, -160], [0, -162]], m: 'run', face: 180 } } }),
-      L(2, 0, 0.5, { cam: [[2.0, 1.6, -164.5], [1.35, 1.9, -169.5]], look: [[0, 5.0, -188], [0, 4.4, -188]], lens: [30, 34], sway: 0.012,
+      L(2, 0, 0.5, { cam: [[3.4, 4.6, -162], [2.6, 4.2, -167]], look: [[0, 7.0, -188], [0, 6.0, -188]], lens: [32, 36], sway: 0.012,
         a: { ren: { p: [[0, -162], [0, -170]], m: 'walk', face: 180 }, rival: { vis: false }, abbot: { p: [0, -188], face: 180, vis: true, awake: 0.45 } } }),
       L(2, 0.5, 1, { cam: [[-3.4, 1.75, -176.2], [-2.6, 2.05, -177.7]], look: [[0, 3.6, -188], [0, 3.9, -188]], lens: [46, 44], roll: [-3, 1], sway: 0.012,
         a: { ren: { p: [[0, -170], [0, -176]], m: 'walk', face: 180 }, abbot: { awake: [0.45, 0.9] } } }),
@@ -164,7 +166,7 @@ export const SCENES = {
   dawn: {
     ground: 0,
     shots: [
-      T({ cam: [[1.5, 1.8, -171.5], [5.0, 1.8, -172.5]], look: [[3.5, 1.4, -177], [7.8, 1.4, -176.8]], lens: [38, 42], sway: 0.02,
+      T({ cues: [{ k: 0.04, do: 'bassHit' }], cam: [[1.5, 1.8, -171.5], [5.0, 1.8, -172.5]], look: [[3.5, 1.4, -177], [7.8, 1.4, -176.8]], lens: [38, 42], sway: 0.02,
         a: { ren: { p: [[0, -177], [7.8, -176.8]], m: 'run', face: [180, 152], vis: true }, abbot: { vis: false } } }),
       L(0, 0, 1, { cam: [[5.0, 0.8, -174.4], [5.7, 1.0, -175.1]], look: [[9.3, 4.4, -180], [9.3, 4.2, -180]], lens: [34, 30], sway: 0.01,
         a: { ren: { p: [7.8, -176.8], m: 'idle', face: 152 } }, cues: [{ k: 0.42, do: 'bell' }, { k: 0.42, do: 'shake', v: 0.6 }] }),
@@ -236,10 +238,12 @@ export const SCENES = {
       A(0, 2.4, { cam: [[-2.6, 1.7, -173.2], [-1.9, 1.85, -174.4]], look: [[0, 3.4, -188], [0, 3.4, -188]], lens: [38, 42], roll: [3, 0], sway: 0.01,
         a: { ren: { p: [0, -177], face: 180, m: 'idle', vis: true, pose: 'rise', u: 1 }, abbot: { p: [0, -188], face: 0, vis: true } } }),
       A(2.4, 4.4, { orbit: { c: [0, -177], r: [3.0, 3.8], a: [200, 160], y: [1.5, 1.9], ly: 1.65 }, lens: [48, 54], roll: [-3, 0], sway: 0.008 }),
-      A(4.4, 6.0, { cam: [[-8.6, 1.7, -163.6], [-7.4, 1.8, -164.6]], look: [[-2.6, 2.4, -170], [-2.0, 2.4, -172]], lens: [38, 36], sway: 0.008,
-        a: { rival: { p: [[-2.6, -166], [-2.2, -172.4]], m: 'walk', face: 160, vis: true } } }),
-      A(6.0, 9.0, { cam: [[1.6, 1.4, -172.6], [2.8, 3.2, -171.4]], look: [[0, 2.4, -184], [0, 7, -230]], lens: [34, 26], sway: 0.008,
-        a: { ren: { p: [[0, -177.5], [0, -183]], m: 'walk', face: 180 }, rival: { vis: false } } }),
+      // Ren and Kagero at sunrise: victory pose, the rival beside him, sun breaking behind the shrine
+      A(4.4, 6.6, { cam: [[1.6, 1.15, -173.4], [0.5, 1.5, -174.2]], look: [[-1.1, 1.6, -177.2], [-1.1, 1.75, -177.2]], lens: [34, 30], roll: [-2, 0], sway: 0.008,
+        a: { ren: { p: [0, -177.4], face: 270, m: 'idle', vis: true }, rival: { p: [-2.3, -177.2], face: 'ren', m: 'idle', vis: true } },
+        cues: [{ k: 0.02, do: 'move', name: 'victory' }, { k: 0.1, do: 'flash', color: 0xffd9a0, v: 0.25 }] }),
+      A(6.6, 9.0, { cam: [[1.6, 1.4, -172.6], [2.8, 3.2, -171.4]], look: [[0, 2.4, -184], [0, 7, -230]], lens: [34, 26], sway: 0.008,
+        a: { ren: { p: [[0, -177.5], [0, -183]], m: 'walk', face: 180 }, rival: { p: [[-2.3, -177.2], [-2.2, -183.4]], m: 'walk', face: 180 } } }),
     ],
   },
 };
