@@ -17,7 +17,7 @@ import { initBoot, dismissBoot, initHero } from './ui/title.js';
 import { initMotion } from './ui/motion.js';
 import { initDemo } from './ui/demo.js';
 import { initSubtitles } from './ui/subtitles.js';
-import { initStory, showLine, plain, chapterProgress, hideStoryHud } from './ui/story.js';
+import { initStory, showLine, plain, chapterProgress, hideStoryHud, placeCard } from './ui/story.js';
 import { initProof } from './ui/proof.js';
 import './ui/ux.css';
 import './ui/title-min.css';
@@ -253,7 +253,7 @@ function onChapter(id) {
   const beats = () => {
     chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
-    if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
+    if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) { if (ch.kind === 'boss') hud.titleCard(ch); else placeCard(id, ACTS[act]?.kicker, act); }
     if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
   };
   const THEME = { wake: 'village', train: 'village', forestGate: 'forest', forestRun: 'forest', rival: 'rival', boon0: 'forest', beast: 'beast', boon1: 'forest', stairGate: 'forest', approach: 'forest', reveal: 'warden', warden: 'warden', boon2: 'warden', stairs: 'warden', summitWalk: 'abbot', meditate: 'abbot', final: 'final', epilogue: 'victory' };
@@ -279,6 +279,8 @@ const whilePaused = async () => { while (paused) await new Promise((r) => setTim
 let runEpoch = 0; const endTimers = new Set();
 function later(fn, ms) { const e = runEpoch; const id = setTimeout(() => { endTimers.delete(id); if (e === runEpoch) fn(); }, ms); endTimers.add(id); }
 function cancelEndTimers() { runEpoch++; endTimers.forEach(clearTimeout); endTimers.clear(); }
+const ilSeenKey = (a) => `domain-il-${a.shot}`;
+const ilSeen = (a) => { try { return localStorage.getItem(ilSeenKey(a)) === '1'; } catch { return false; } };
 async function showInterlude(a, then) {
   const el = $('interlude');
   if (interlude) endInterlude();
@@ -293,12 +295,15 @@ async function showInterlude(a, then) {
   audio.play('interlude');
   audio.duck?.(0.35, est, 2.5);
   const live = () => interlude === me;
-  await Promise.all([narrator.say(`${SPOKEN_KICKER[a.kicker] || a.kicker}. ${a.title}.`), wait(2300)]);
+  // an interlude the player has already watched plays tighter: no voice, shorter title, lines held for reading time only
+  const seen = ilSeen(a); try { localStorage.setItem(ilSeenKey(a), '1'); } catch { /* ignore */ }
+  if (seen) narrator.enabled = false;
+  await Promise.all([narrator.say(`${SPOKEN_KICKER[a.kicker] || a.kicker}. ${a.title}.`), wait(seen ? 1100 : 2300)]);
   if (!live()) return;
   el.classList.add('lines');
   for (const line of a.lines) {
     showLine(line);
-    await narrator.say(plain(line), typeof line === 'string' ? {} : (VOICE[line.who] || {}));
+    await narrator.say(plain(line), { ...(typeof line === 'string' ? {} : (VOICE[line.who] || {})), fast: seen });
     await whilePaused();
     if (!live()) return;
     await wait(300);

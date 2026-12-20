@@ -1,6 +1,6 @@
 // Story presentation: speaker plate (name, kanji emblem, character colour), emphasis words, the ascent bar
 // (how far up the mountain Ren is) and the one-line chapter objective. Pure DOM; it never touches game state.
-import { SPEAKERS, speakerOf, PLACES, MARKS } from '../data/story.js';
+import { SPEAKERS, speakerOf, PLACES, MARKS, emblem } from '../data/story.js';
 
 const $ = (id) => document.getElementById(id);
 // words that carry the story: the player's eye should land on them
@@ -16,12 +16,13 @@ export function showLine(line) {
   t.classList.toggle('speech', !!sp);
   t.style.setProperty('--c', who?.color || '#cfc3b8');
   t.classList.remove('show'); void t.offsetWidth;
-  const plate = who?.name ? `<span class="il-plate"><b class="kj">${who.kanji}</b><span class="nm">${who.name}</span></span>` : '';
+  const plate = who?.name ? `<span class="il-plate"><b class="kj">${emblem(who.emb)}</b><span class="nm">${who.name}</span></span>` : '';
   t.innerHTML = plate + '<span class="tx">' + (sp ? '\u201c' + emphasise(sp.text) + '\u201d' : emphasise(line)) + '</span>';
   t.classList.add('show');
 }
 export const plain = (line) => (typeof line === 'string' ? line : line.text);
 
+const MARK_EMB = { rival: 'bolt', beast: 'flame', warden: 'lantern', final: 'void' };
 let built = false;
 export function initStory() {
   if (built) return; built = true;
@@ -30,8 +31,8 @@ export function initStory() {
     const a = document.createElement('div');
     a.id = 'ascent'; a.className = 'ascent'; a.hidden = true; a.setAttribute('aria-hidden', 'true');
     a.innerHTML = '<i class="as-glow"></i><i class="as-fill"></i>' +
-      MARKS.map(([alt, k, hue, id]) => `<b class="as-mark" data-id="${id}" style="--a:${alt * 100}%;--h:${hue}">${k}</b>`).join('') +
-      '<b class="as-ren"></b><span class="as-bell">鐘</span><span class="as-place"></span>';
+      MARKS.map(([alt, k, hue, id]) => `<b class="as-mark" data-id="${id}" style="--a:${alt * 100}%;--h:${hue}">${emblem(MARK_EMB[id])}</b>`).join('') +
+      '<b class="as-ren"></b><span class="as-bell">'+emblem('bell')+'</span><span class="as-place"></span>';
     document.body.appendChild(a);
   }
   if (!$('story-obj')) {
@@ -60,3 +61,16 @@ export function chapterProgress(id, { objective = true, bar = true } = {}) {
 }
 export function hideStoryHud() { clearTimeout(objT); const o = $('story-obj'); if (o) o.hidden = true; const a = $('ascent'); if (a) a.hidden = true; }
 export { SPEAKERS };
+
+const ACT_EMB = { prologue: 'seal', rival: 'bolt', beast: 'flame', warden: 'lantern', abbot: 'void', dawn: 'bell' };
+let pcT = 0;
+/** A 2.6 s cinematic place card: emblem, chapter label, place name, a thin line. */
+export function placeCard(id, kicker, act) {
+  const p = PLACES[id]; if (!p) return;
+  let el = $('place-card');
+  if (!el) { el = document.createElement('div'); el.id = 'place-card'; el.className = 'place-card'; el.hidden = true; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+  el.innerHTML = `<span class="pc-em">${emblem(ACT_EMB[act] || 'seal')}</span><span class="pc-k">${kicker || ''}</span><span class="pc-t">${p.place}</span><i class="pc-l"></i>`;
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(pcT); pcT = setTimeout(() => { el.hidden = true; }, 2700);
+}
+export function hidePlaceCard() { clearTimeout(pcT); const el = $('place-card'); if (el) el.hidden = true; }

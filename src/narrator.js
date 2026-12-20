@@ -44,7 +44,7 @@ export class Narrator {
   /** Speak one line; resolves when it has been said (or its subtitle time has passed). */
   say(text, opts = {}) {
     const token = ++this.token;
-    const est = Narrator.estimate(text);
+    const est = opts.fast ? Math.max(1.4 + text.length * 0.05, Narrator.estimate(text) * 0.62) : Narrator.estimate(text);
     return new Promise((resolve) => {
       let done = false;
       const t0 = performance.now();
