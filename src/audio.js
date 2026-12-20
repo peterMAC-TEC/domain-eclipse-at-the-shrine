@@ -1005,6 +1005,24 @@ export class GameAudio {
           this.caption('Perfect Block!');
         } else this.caption('Blocked');
         break;
+      case 'strikeNear':
+        // the strike lands in half a second: a short, dry two-note tick (distinct from the telegraph swell), higher for a dodge
+        this.tone({ type: 'triangle', f: arg?.lanes ? 1180 : 880, dur: 0.07, gain: 0.07, attack: 0.002, send: 0.1 });
+        this.tone({ type: 'triangle', f: arg?.lanes ? 1480 : 1320, dur: 0.09, gain: 0.06, attack: 0.002, delay: 0.09, send: 0.15 });
+        break;
+      case 'heartbeat':
+        // lub-dub, louder and lower the closer to death
+        { const g = 0.16 + 0.14 * (1 - Math.min(1, arg?.hp ?? 0.3));
+          this.thump(70, 38, 0.16, g, t + 0.12, 0.05);
+          this.thump(58, 34, 0.2, g * 0.75, t + 0.38, 0.05); }
+        break;
+      case 'lateGuard':
+        // the Shield caught most of it: a muffled block, no bell
+        this.duck(0.8, 0.1);
+        this.hiss({ dur: 0.12, f: 3000, f2: 900, q: 1, gain: 0.25, type: 'bandpass' });
+        this.tone({ f: 360, f2: 240, dur: 0.3, gain: 0.12, attack: 0.002, send: 0.3 });
+        this.caption('Late guard');
+        break;
       case 'impact':
         this.thump(140, 42, 0.3, 0.55);
         this.hiss({ dur: 0.2, f: 2200, f2: 260, gain: 0.3, type: 'lowpass' });

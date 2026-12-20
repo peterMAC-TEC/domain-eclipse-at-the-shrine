@@ -5,7 +5,7 @@ import { Stage } from './render/stage.js';
 import { GameAudio } from './audio.js';
 import { HUD, $ } from './ui/hud.js';
 import { Narrator } from './narrator.js';
-import { FEEDBACK_URL, openFeedback, noteRun, noteChapter, noteDeath, noteWin, noteCamera } from './feedback.js';
+import { FEEDBACK_URL, openFeedback, noteRun, noteChapter, noteDeath, noteWin, noteCamera, noteFeel } from './feedback.js';
 import { setTracking, trackSession, trackRun, trackCamera, trackChapter, trackFinished, fightStart, fightEnd } from './progress.js';
 // the hand tracker (and the MediaPipe runtime it pulls in) loads only when the camera is switched on
 const loadTracker = () => import('./input/hands.js');
@@ -160,6 +160,9 @@ function route(type, payload) {
     case 'hit': audio.play('hit'); audio.play('strike', payload.attack); hud.hitFx(payload); hud.hitStreak('break'); break;
     case 'block': audio.play('block', payload); hud.blockFx(payload.perfect); if (payload.perfect) impactFrame(0.5); break;
     case 'biteWarn': audio.play('biteWarn'); break;
+    case 'strikeNear': if (game.chapter?.kind === 'boss') audio.play('strikeNear', payload); break;
+    case 'heartbeat': audio.play('heartbeat', payload); break;
+    case 'lateGuard': audio.play('lateGuard', payload); hud.toast(`Late guard · -${payload.back} saved`, 'good'); noteFeel('late'); break;
     case 'wraithSpawn': audio.play('wraithSpawn'); break;
     case 'wraithDown': audio.play('wraithDown'); break;
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;

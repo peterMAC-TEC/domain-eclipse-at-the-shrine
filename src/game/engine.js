@@ -20,6 +20,15 @@ export const GCD = 0.6;
 export const SEAL_WARMUP = 10;
 const OFFENSE = ['red', 'blue', 'slash'];
 const BUFFER_MS = 0.3;
+/** Feel tuning. A hand-tracked sign arrives 100-200 ms after the intent, so the Shield forgives a hit that landed just before it
+ *  (most of the damage comes back), a strike is announced with a cue half a second before it lands, and clean play pays a little health back. */
+export const LATE_GUARD = 0.18;
+const LATE_GUARD_BACK = 0.65;
+export const STRIKE_CUE = 0.5;
+const PERFECT_HEAL = 3;
+const PERFECT_DODGE_HEAL = 2;
+const LOW_HP = 0.3;
+const HEART_PERIOD = 1.05;
 const HOLLOW_FLOOR = 0.08; // the Abbot cannot be killed by technique damage below this fraction
 export const FINISHER_SHATTER = 1.65;
 export const FINISHER_END = 3.15;
@@ -103,7 +112,7 @@ export class Game {
       hasLanded: false, lastFail: '', hollowed: false, chain: [], demo: false,
       lane: 0, dodgeAt: -9, dodgeUntil: 0, dodgeCd: 0, lastBlockAt: -9,
       exec: null, lastExecution: null, executedBoss: false, fragments: [], enc: null, lastGrade: null,
-      habit: [], domainStartUntil: 0, domainBound: false,
+      habit: [], domainStartUntil: 0, domainBound: false, lastHit: null, heartAt: 0,
     });
   }
 
@@ -143,7 +152,7 @@ export class Game {
       ci: i, chapter: ch, stage: ch.id, stageAt: this.t,
       phase: 1, turns: 0, telegraph: null, followUp: null, guardUntil: 0, domainUntil: 0,
       streak: 0, streakUntil: 0, cd: {}, wardUntil: 0, resist: 'none', timeHit: Infinity,
-      buffered: null, wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
+      buffered: null, wave: null, foe: null, lastHit: null, heartAt: 0, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
       enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0, chain: [], lastBlockAt: -9,
@@ -291,6 +300,7 @@ export class Game {
     if (key === 'guard') {
       this.guardAt = this.t;
       this.guardUntil = this.t + GUARD_TIME + (this.assist ? 0.4 : 0);
+      this.lateGuard();
     } else if (key === 'domain') {
       this.streak = 0;
       this.streakUntil = 0;
@@ -324,6 +334,25 @@ export class Game {
     if (tech.damage) this.applyDamage(key, tech.damage * (1 + 0.6 * ck), { poise: (tech.poise || 0) * (1 + 0.5 * ck) });
     if (key === 'slash' && this.telegraph?.key === 'mirage' && this.status === 'fight') this.dispelMirage();
     return true;
+  }
+
+  /** Input forgiveness: a Shield raised within LATE_GUARD of a blockable hit takes most of that hit back. Once per hit. */
+  lateGuard() {
+    const h = this.lastHit;
+    this.lastHit = null;
+    if (!h || this.t - h.t > LATE_GUARD || this.health <= 0 || this.chapter?.kind === 'tutorial') return;
+    const back = Math.round(h.dmg * LATE_GUARD_BACK);
+    this.health = Math.min(this.stats.maxHealth, this.health + back);
+    this.run.lateGuards = (this.run.lateGuards || 0) + 1;
+    this.emit('lateGuard', { attack: h.attack, back });
+  }
+
+  /** Low-health heartbeat: the engine keeps the beat so sound and screen pulse can follow it. */
+  stepHeart(dt) {
+    if (this.health > 0 && this.health <= this.stats.maxHealth * LOW_HP) {
+      this.heartAt -= dt;
+      if (this.heartAt <= 0) { this.heartAt = HEART_PERIOD; this.emit('heartbeat', { hp: this.health / this.stats.maxHealth }); }
+    } else this.heartAt = 0.15;
   }
 
   /** Chain detection: the last few techniques are matched against COMBOS. Returns 'combo' | 'read' | null. */
@@ -546,6 +575,7 @@ export class Game {
     if (this.enc) { this.enc.avoided++; if (perfect) this.enc.perfects++; }
     this.score += perfect ? 250 : 100;
     this.energy = Math.min(100, this.energy + (perfect ? 14 : 6));
+    if (perfect) this.health = Math.min(this.stats.maxHealth, this.health + PERFECT_DODGE_HEAL);
     this.emit('evade', { attack: attackKey, perfect });
     if (perfect && this.chapter.kind === 'boss') this.poiseHit(22, 'dodge');
   }
@@ -715,6 +745,7 @@ export class Game {
       this.energy = Math.min(100, this.energy + (perfect ? this.stats.perfectEnergy : this.stats.blockEnergy));
       if (perfect) {
         this.run.perfects++;
+        this.health = Math.min(this.stats.maxHealth, this.health + PERFECT_HEAL);
         this.emit('block', { attack: attackKey, perfect, source });
         if (source === 'boss' && this.chapter.kind === 'boss') this.applyDamage('guard', 42, { counter: true, poise: 30 });
         else if (source === 'wraith') this.damageWraith('guard', 40);
@@ -734,6 +765,8 @@ export class Game {
     this.health = Math.max(0, this.health - dmg);
     this.run.hits++;
     if (this.enc) this.enc.hits++;
+    const ak = ATTACKS[attackKey];
+    this.lastHit = ak && !ak.unblockable && !ak.perfectOnly && dmg > 0 ? { t: this.t, dmg, attack: attackKey, source } : null;
     this.emit('hit', { attack: attackKey, dmg, source });
     // a hit during the Domain's startup breaks it: the Seal is spent
     if (this.domainActive && !this.domainBound && this.chapter.id !== 'final') {
@@ -837,6 +870,7 @@ export class Game {
     this.t += dt;
     if (this.buffered) { const b = this.buffered; if (this.t > b.until) this.buffered = null; else if (!this.blockedReason(b.key)) { this.buffered = null; const ch0 = this.chapter; this.cast(b.key); if (this.status !== 'fight' || this.chapter !== ch0) return; } }
     this.stepLines();
+    this.stepHeart(dt);
     const ch = this.chapter;
     if (this.streak && this.streak < SEAL_NEEDED && this.t >= this.streakUntil) {
       this.streak = 0;
@@ -885,6 +919,8 @@ export class Game {
       this.strike(f.key, { follow: true });
       if (this.status !== 'fight') return;
     }
+    const tg = this.telegraph;
+    if (tg && !tg.cued && this.t >= tg.end - STRIKE_CUE) { tg.cued = true; this.emit('strikeNear', { key: tg.key, lanes: tg.lanes || null }); }
     if (this.telegraph && this.t >= this.telegraph.end) {
       const { key, resist, lanes } = this.telegraph;
       const a = ATTACKS[key];
