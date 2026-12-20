@@ -559,7 +559,7 @@ export class Stage {
     this.sceneTouched = {};
     this.deathDone = true;
     this.foe = null; this.foeKey = null;
-    this.world.setMood(ch.level);
+    this.world.setMood(ch.level, false, ch.id);
     this.fx.items.forEach((i) => i.end?.());
     this.fx.items.length = 0;
     this.later.length = 0;
@@ -1402,13 +1402,20 @@ export class Stage {
     this.impact = Math.max(0, (this.impact || 0) - dt);
     u.uInvert.value = this.impact > 0 && !this.reduced && this.flashScale > 0 ? 1 : 0;
     u.uInk.value = (this.reduced ? 0.15 : 1) * this.domainK * 0.9;
-    u.uVignette.value = cine ? 0.85 : 0.6;
+    u.uVignette.value = (cine ? 0.85 : 0.6) + this.world.grade.vig;
+    { // per-chapter grade (world.js GRADES): split-tone, contrast, lift, and the god-ray strength (off on low quality)
+      const G = this.world.grade;
+      u.uSat.value = G.sat; u.uTint.value.copy(G.tint); u.uShade.value.copy(G.shade); u.uHiTint.value.copy(G.hi);
+      u.uLift.value = G.lift; u.uContrast.value = G.contrast; u.uDomTint.value.copy(G.domTint); u.uRayCol.value.copy(G.rayCol);
+      u.uRays.value = this.quality === 'low' ? 0 : G.rays * (1 - this.dawn * 0.6) * (this.reduced ? 0.6 : 1);
+      this.post.bloom.threshold = G.thr;
+    }
     u.uChroma.value = this.reduced ? 0.0004 : 0.0016 + this.shake * 0.0015;
     u.uGrain.value = this.reduced ? 0.004 : 0.01; // clean image: grain only as a whisper against banding
     this._dimSm = damp(this._dimSm || 0, this.dim, 3, dt);
     u.uDim.value = Math.max(this._dimSm, (this.lid || 0) * 1.55); // eyelids: the waking blink darkens the whole frame
     // screen flashes no longer pump bloom over everything (that is what washed the boss out on hits)
-    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.08 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
+    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.world.grade.bloom + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.08 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
     this.post.render();
   }
 }

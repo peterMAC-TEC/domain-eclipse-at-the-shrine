@@ -12,11 +12,14 @@ const GradeShader = {
     uHit: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uDomain: { value: 0 },
     uInk: { value: 0 }, uGrain: { value: 0.03 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
     uSpeed: { value: 0 }, uInvert: { value: 0 }, uSat: { value: 0.94 },
+    uSun: { value: new THREE.Vector2(0.5, 0.8) }, uRays: { value: 0 }, uRayCol: { value: new THREE.Color(1, 0.7, 0.5) },
+    uTint: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.86, 0.97, 1.14) }, uHiTint: { value: new THREE.Color(1.06, 0.97, 0.93) },
+    uLift: { value: 0 }, uContrast: { value: 1 }, uDomTint: { value: new THREE.Color(0.78, 0.55, 1.3) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: /* glsl */ `
     varying vec2 vUv; uniform sampler2D tDiffuse;
-    uniform float uTime,uVignette,uChroma,uHit,uFlash,uDomain,uInk,uGrain,uDim,uSpeed,uInvert,uSat; uniform vec2 uRes; uniform vec3 uFlashColor;
+    uniform float uTime,uVignette,uChroma,uHit,uFlash,uDomain,uInk,uGrain,uDim,uSpeed,uInvert,uSat,uRays,uLift,uContrast; uniform vec2 uRes,uSun; uniform vec3 uFlashColor,uRayCol,uTint,uShade,uHiTint,uDomTint;
     float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){
       vec2 c = vUv - .5; float r = length(c);
@@ -30,17 +33,33 @@ const GradeShader = {
       col *= mix(1., v, uVignette);
       col = mix(col, vec3(.9,.02,.04)*.8, uHit * smoothstep(.45,1.05,r*1.4) * .7); // damage reads at the screen edges only; the target stays clear
       col *= 1. - uDim*.65;
-      col = mix(col, col*vec3(.78,.55,1.3) + vec3(.02,0.,.06), uDomain*.55);
+      // volumetric light: screen-space god rays marched toward the eclipse. Only what is genuinely bright (sky, lamps, FX) shafts through,
+      // so the trees and architecture cut it into beams for free
+      if (uRays > 0.001) {
+        vec2 dir = (uSun - vUv) * (1./12.); vec2 suv = vUv; vec3 acc = vec3(0.); float wgt = 1.;
+        float jit = hash(vUv*uRes + fract(uTime));
+        suv += dir * jit;
+        for (int i = 0; i < 12; i++) {
+          suv += dir; vec3 s = texture2D(tDiffuse, suv).rgb;
+          float sl = dot(s, vec3(.299,.587,.114));
+          acc += s * smoothstep(.55, 1.6, sl) * wgt; wgt *= .93;
+        }
+        float fall = smoothstep(1.3, .0, length(vUv - uSun));
+        col += (acc * (1./12.)) * uRayCol * uRays * (.35 + fall * .9);
+      }
+      col = mix(col, col*uDomTint + vec3(.02,0.,.06), uDomain*.55);
       col += uFlashColor * uFlash;
       // grade: restrained saturation, split-toned (cold teal-blue shadows, dusty rose highlights), gentle S-curve,
       // then a soft lift so blacks never crush to flat nothing
       float lum = dot(col, vec3(.299,.587,.114));
       col = mix(vec3(lum), col, uSat);
       float sh = 1. - smoothstep(.0, .35, lum), hi = smoothstep(.35, 1.4, lum);
-      col = mix(col, col * vec3(.86,.97,1.14) + vec3(.004,.008,.016), sh * .55);
-      col = mix(col, col * vec3(1.06,.97,.93), hi * .4);
+      col = mix(col, col * uShade + vec3(.004,.008,.016), sh * .55);
+      col = mix(col, col * uHiTint, hi * .4);
+      col *= uTint;
+      col = max((col - .18) * uContrast + .18, vec3(0.)); // per-chapter contrast around mid grey
       col = max(col, vec3(0.));
-      col = col * (1.0 + .06 * (1. - lum)) + vec3(.011,.010,.016); // lifted blacks: shadows keep colour and depth instead of crushing
+      col = col * (1.0 + .06 * (1. - lum)) + vec3(.011,.010,.016) + vec3(uLift) * (1. - lum); // lifted blacks: shadows keep colour and depth instead of crushing
       // soft halation: bright areas bleed a warm tint into their surroundings, like film
       col += vec3(1.,.55,.3) * smoothstep(.9, 2.2, lum) * .035;
       // radial speed lines when an attack is about to land
@@ -60,7 +79,7 @@ const GradeShader = {
 
 export class Post {
   constructor(renderer, scene, camera) {
-    this.renderer = renderer;
+    this.renderer = renderer; this.camera = camera; this._sun = new THREE.Vector3();
     const size = renderer.getSize(new THREE.Vector2());
     // No MSAA by default: 4x multisampled half-float targets were the biggest GPU cost.
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 0 });
@@ -96,5 +115,11 @@ export class Post {
     // FXAA softens texture detail; once we render at 1.5x+ density the extra pixels already anti-alias
     this.fxaa.enabled = pr < 1.5;
   }
-  render() { this.composer.render(); }
+  render() {
+    // the eclipse hangs far up the road (-z): project it so the god rays converge on it, and fade them when it leaves the frame
+    const c = this.camera; this._sun.set(c.position.x * 0.02, 120 + c.position.y, c.position.z - 340).project(c);
+    this.u.uSun.value.set(this._sun.x * 0.5 + 0.5, this._sun.y * 0.5 + 0.5);
+    if (this._sun.z > 1 || this._sun.z < -1) this.u.uRays.value *= 0;
+    this.composer.render();
+  }
 }
