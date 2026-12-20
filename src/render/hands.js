@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { std, glow, glowSprite, damp, clamp } from './util.js';
+import { Spring } from './motion.js';
+
+/** underdamped follow: reaches the target as fast as damp(rate) but settles with a little overshoot, so poses "land" */
+const spr = (sp, target, rate, dt, z = 0.74) => { sp.k = (rate * 1.15) ** 2; sp.c = 2 * z * Math.sqrt(sp.k); return sp.step(target, dt); };
 
 const SKIN = 0xd49a86;
 const SEGS = [0.04, 0.028, 0.022];
@@ -102,7 +106,8 @@ function makeHand(side) {
   aura.position.set(0, 0.07, 0.04);
   root.add(aura);
 
-  return { root, sleeve, fingers, thumb, ring, ringMat, aura, side, cur: { pos: new THREE.Vector3(), rot: new THREE.Euler(), curl: [0.4, 0.35, 0.4, 0.45, 0.5], spread: 0.3 } };
+  const sp = { pos: [0, 1, 2].map(() => new Spring()), rot: [0, 1, 2].map(() => new Spring()), curl: [0, 1, 2, 3, 4].map(() => new Spring()), inited: false };
+  return { sp, root, sleeve, fingers, thumb, ring, ringMat, aura, side, cur: { pos: new THREE.Vector3(), rot: new THREE.Euler(), curl: [0.4, 0.35, 0.4, 0.45, 0.5], spread: 0.3 } };
 }
 
 // Poses are expressed in camera space (camera looks down -z).
@@ -167,7 +172,20 @@ export class Hands {
   /** Dodging: the hands swing against the body's lean. */
   lean(dir) { this.leanV = (this.leanV || 0) + dir * 1.2; }
 
-  play(key) { this.active = key; this.t = 0; this.kick = 1; if (this.rig?.play(key, { once: true, fade: 0.08 })) this.rigBusy = 1.1; }
+  /** a cast has a physical kick: thrusts shove the hand past its pose, cuts whip across, seals clap together */
+  impulse(key) {
+    const R = this.R.sp, L = this.L.sp;
+    switch (key) {
+      case 'red': R.pos[2].v -= 1.5; R.pos[1].v += 0.25; L.pos[2].v += 0.5; for (const c of R.curl) c.v -= 5; break;
+      case 'blue': R.pos[2].v -= 0.7; R.rot[0].v += 1.2; break;
+      case 'slash': R.pos[0].v -= 2.6; R.rot[2].v += 6; L.pos[0].v += 0.5; break;
+      case 'guard': R.pos[1].v += 0.9; L.pos[1].v += 0.9; R.pos[2].v -= 0.4; L.pos[2].v -= 0.4; for (const c of [...R.curl, ...L.curl]) c.v += 6; break;
+      case 'domain': R.pos[1].v += 0.4; R.rot[2].v -= 2; break;
+      case 'finisher': R.pos[0].v += 1.2; L.pos[0].v -= 1.2; R.pos[2].v -= 0.8; L.pos[2].v -= 0.8; break;
+      default: break;
+    }
+  }
+  play(key) { globalThis.__rigs?.ren?.anim?.play(key === 'red' ? 'sign_red' : key === 'blue' ? 'sign_blue' : key === 'guard' ? 'sign_guard' : key === 'slash' ? 'sign_slash' : key === 'domain' ? 'sign_domain' : key === 'finisher' ? 'finisher' : key); this.active = key; this.t = 0; this.kick = 1; this.impulse(key); if (this.rig?.play(key, { once: true, fade: 0.08 })) this.rigBusy = 1.1; }
 
   /** Supplied first-person arms GLB (CHR_001_FP) replaces the TEMPORARY procedural hands. */
   attachRig(rig) {
@@ -247,16 +265,18 @@ export class Hands {
       const px = (pose.pos[0] + ox) * fx - h.side * 0.07 * fxl + wx + this.leanX * 0.05;
       const py = pose.pos[1] + oy + fy + breathe * 0.004 * reach + wy + 0.12 * fxl + shake;
       const pz = pose.pos[2] + oz + fz + 0.08 * fxl;
-      c.pos.x = damp(c.pos.x, px, rate, dt);
-      c.pos.y = damp(c.pos.y, py, rate, dt);
-      c.pos.z = damp(c.pos.z, pz, rate, dt);
-      c.rot.x = damp(c.rot.x, pose.rot[0], rate, dt);
-      c.rot.y = damp(c.rot.y, pose.rot[1], rate, dt);
-      c.rot.z = damp(c.rot.z, pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
+      const S = h.sp;
+      if (!S.inited) { S.inited = true; S.pos.forEach((q, i) => { q.x = c.pos.getComponent(i); }); S.rot.forEach((q, i) => { q.x = [c.rot.x, c.rot.y, c.rot.z][i]; }); S.curl.forEach((q, i) => { q.x = c.curl[i]; }); }
+      c.pos.x = spr(S.pos[0], px, rate, dt);
+      c.pos.y = spr(S.pos[1], py, rate, dt);
+      c.pos.z = spr(S.pos[2], pz, rate, dt);
+      c.rot.x = spr(S.rot[0], pose.rot[0], rate, dt);
+      c.rot.y = spr(S.rot[1], pose.rot[1], rate, dt);
+      c.rot.z = spr(S.rot[2], pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
       // fingers close in a wave (index leads, pinky trails) and fidget a little at rest
       for (let i = 0; i < 5; i++) {
         const fidget = key ? 0 : Math.sin(this.time * (0.7 + i * 0.23) + i * 1.7 + h.side) * 0.06;
-        c.curl[i] = damp(c.curl[i], clamp(pose.curl[i] + fidget + fxl * 0.4), rate * (1.5 - i * 0.12), dt);
+        c.curl[i] = Math.max(-0.12, Math.min(1.12, spr(S.curl[i], clamp(pose.curl[i] + fidget + fxl * 0.4), rate * (1.5 - i * 0.12), dt, 0.6)));
       }
       c.spread = damp(c.spread, pose.spread, rate, dt);
 

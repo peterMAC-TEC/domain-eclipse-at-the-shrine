@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { std, glow, additive, glowSprite, paperTexture, damp, lerp, clamp, smooth, rng } from './util.js';
 import { sculptGeo, sculptMat } from './sculpt.js';
+import { Spring, Spring3, Chain } from './motion.js';
 
 const ease = (t) => t * t * (3 - 2 * t);
 /**
@@ -11,6 +12,87 @@ const windup = (t) => (t < 0.55 ? 0.82 * (1 - (1 - t / 0.55) ** 3) : 0.82 + 0.18
 /** a small shiver while a strike is held back, growing toward release */
 const tremble = (tg, t) => (tg ? Math.sin(t * 47) * 0.018 * Math.max(0, (tg.p - 0.6) / 0.4) : 0);
 const rageLvl = (s) => (s.phase || 1) - 1;
+
+/** A cloth ribbon (sash tail, scarf end) hung from a bone: nested segments driven by a spring chain. */
+class Streamer {
+  constructor(bone, { pos = [0, 0, 0], w = 0.07, seg = 0.14, n = 4, mat, yaw = 0, k = 60, c = 6 }) {
+    this.root = new THREE.Group();
+    this.root.position.set(...pos);
+    this.root.rotation.y = yaw;
+    bone.add(this.root);
+    this.segs = [];
+    let parent = this.root;
+    for (let i = 0; i < n; i++) {
+      const g = new THREE.Group();
+      g.position.y = i ? -seg : 0;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w * (1 - i * 0.12), seg * 1.06), mat);
+      m.position.y = -seg / 2;
+      g.add(m);
+      parent.add(g);
+      this.segs.push(g);
+      parent = g;
+    }
+    this.chain = new Chain(n, { k, c, taper: 0.9, follow: 0.9 });
+  }
+  /** pitch>0 streams backward; yaw>0 swings the free end toward +x */
+  update(dt, pitch, yaw, t, flutter = 0.06) {
+    const out = this.chain.step([pitch, yaw], (i) => [0.05 + Math.sin(t * 3.1 + i * 0.9) * flutter, Math.sin(t * 2.3 + i * 1.3) * flutter * 0.6], dt);
+    this.segs.forEach((g, i) => { g.rotation.x = out[i][0]; g.rotation.z = out[i][1]; });
+  }
+}
+/**
+ * A swept ribbon behind a moving blade: world-space samples of the edge (base + tip) fade out with age, so every cut leaves
+ * a real arc that matches the animation instead of a canned decal.
+ */
+class BladeTrail {
+  constructor(n = 18, color = 0x7ad8ff) {
+    this.n = n;
+    this.pts = [];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    const idx = [];
+    for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setIndex(idx);
+    this.col = new THREE.Color(color);
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+    this.mesh.visible = false;
+    this.a = new THREE.Vector3(); this.b = new THREE.Vector3();
+  }
+  /** blade: Object3D whose local +Y runs along the edge. active: sampling on. */
+  update(dt, blade, active, len = 1.17) {
+    if (active) {
+      this.a.set(0, 0.2, 0); this.b.set(0, len, 0);
+      blade.localToWorld(this.a); blade.localToWorld(this.b);
+      this.pts.unshift({ a: this.a.clone(), b: this.b.clone(), age: 0 });
+      if (this.pts.length > this.n) this.pts.pop();
+    }
+    for (const p of this.pts) p.age += dt;
+    while (this.pts.length && this.pts[this.pts.length - 1].age > 0.28) this.pts.pop();
+    const pos = this.mesh.geometry.attributes.position, col = this.mesh.geometry.attributes.color;
+    const m = this.pts.length;
+    this.mesh.visible = m > 1;
+    if (m < 2) return;
+    for (let i = 0; i < this.n; i++) {
+      const p = this.pts[Math.min(i, m - 1)];
+      const f = i < m ? Math.max(0, 1 - p.age / 0.28) ** 1.5 : 0;
+      pos.setXYZ(i * 2, p.a.x, p.a.y, p.a.z); pos.setXYZ(i * 2 + 1, p.b.x, p.b.y, p.b.z);
+      col.setXYZ(i * 2, 0, 0, 0); col.setXYZ(i * 2 + 1, this.col.r * f * 2.2, this.col.g * f * 2.2, this.col.b * f * 2.2);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true;
+    this.mesh.geometry.computeBoundingSphere();
+  }
+}
+/** chest orientation of a rig in its own frame as pitch/roll, used as the "inertia" source for cloth */
+const _e = new THREE.Euler();
+function torsoAngles(rig) {
+  const q = rig.anim?.skel?.chestQ;
+  if (!q) return [0, 0];
+  _e.setFromQuaternion(q, 'YXZ');
+  return [_e.x, _e.z];
+}
 
 function limb(len, rTop, rBot, mat, open = false) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10, 1, open), mat);
@@ -48,11 +130,30 @@ class Actor {
     rig.play('idle');
   }
 
+  /** footwork speed the stage applies after update() (circling, lunges), in the actor's own frame; smoothed */
+  measureMotion(dt) {
+    const ap = this._recoilApplied;
+    const X = (ap?.x || 0) + (this.offX || 0), Z = (ap?.z || 0);
+    if (this._mx !== undefined && dt > 1e-4) {
+      this.vx = damp(this.vx || 0, Math.max(-5, Math.min(5, (X - this._mx) / dt)), 10, dt);
+      this.vz = damp(this.vz || 0, Math.max(-5, Math.min(5, (Z - this._mz) / dt)), 10, dt);
+    }
+    this._mx = X; this._mz = Z;
+    this.speed = Math.hypot(this.vx || 0, this.vz || 0);
+    return this.speed;
+  }
+  /** rising edge of the kick spring (a blow just landed): true once per strike */
+  kickEdge() {
+    if (this.kick > 0.5 && !this._kEdge) { this._kEdge = true; return true; }
+    if (this.kick < 0.12) this._kEdge = false;
+    return false;
+  }
+
   /** Knockback impulse from a landed hit (strength ~0.3 light .. 1.2 heavy). */
   knock(strength = 0.6) { this._rv -= strength * 7; }
 
   tickCommon(dt) {
-    this.rig?.update(dt);
+    if (!this.manualRig) this.rig?.update(dt);
     // damped springs (sub-stepped so a frame hitch can't blow them up)
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const h = dt / steps;
@@ -206,17 +307,30 @@ export class Abbot extends Actor {
     this.aura.material.opacity = (0.28 + 0.2 * Math.sin(t * 2.1) + (tg ? tg.p * 0.3 : 0)) * (0.4 + 0.6 * awake);
 
     // body pose from telegraph
+    const A = (this._a ||= {
+      armL: [new Spring(30, 4.8), new Spring(30, 4.8)], armR: [new Spring(30, 4.8), new Spring(30, 4.8)],
+      lean: new Spring(26, 5), hover: new Spring(18, 4.5), robe: new Spring3(18, 2.6), head: new Spring3(34, 6),
+    });
     let lean = 0, spreadL = 0.22, spreadR = 0.22, fwdL = 0, fwdR = 0, headX = 0, rise = 0;
     const p = tg ? windup(tg.p) : 0;
+    // slow menace between attacks: the arms drift apart and together, and every so often the right hand rises in a
+    // long, unhurried beckoning gesture while the head tilts to watch
+    const still = frozen ? 0 : 1;
+    const bk = Math.max(0, Math.sin(((t % 13) / 13) * Math.PI * 2 - 1.2)) ** 3 * still * (tg ? 0 : 1);
+    spreadL += Math.sin(t * 0.43) * 0.07 * still; spreadR += Math.sin(t * 0.37 + 2) * 0.07 * still;
+    fwdL += Math.sin(t * 0.31 + 1) * 0.06 * still; fwdR += (Math.sin(t * 0.29) * 0.06 + bk * 0.95) * still;
+    spreadR -= bk * 0.12;
     if (tg) {
       const e = ease(p);
+      // anticipation: the arms draw in and the head dips for the first moments, then open into the real pose
+      const gather = Math.max(0, 1 - tg.p / 0.22) * Math.min(1, tg.p / 0.05);
       switch (tg.key) {
-        case 'descent': spreadL = spreadR = 0.22 + e * 2.65; fwdL = fwdR = -e * 0.35; lean = -0.22 * e; rise = e * 0.5; headX = -0.25 * e; break;
-        case 'cleave': spreadR = 1.55 * e + 0.2; fwdR = -0.9 * e; spreadL = 0.25; lean = 0.12 * e; headX = 0.1; break;
-        case 'rapture': spreadL = spreadR = 0.22 + e * 1.5; fwdL = fwdR = e * 0.35; headX = -0.1 * e; break;
+        case 'descent': spreadL = spreadR = 0.22 + e * 2.65 - gather * 0.4; fwdL = fwdR = -e * 0.35; lean = -0.22 * e + gather * 0.08; rise = e * 0.5; headX = -0.25 * e; break;
+        case 'cleave': spreadR = 1.55 * e + 0.2 - gather * 0.3; fwdR = -0.9 * e; spreadL = 0.25; lean = 0.12 * e; headX = 0.1; break;
+        case 'rapture': spreadL = spreadR = 0.22 + e * 1.5 - gather * 0.3; fwdL = fwdR = e * 0.35; headX = -0.1 * e; break;
         case 'ward': spreadL = spreadR = -0.25 * e; fwdL = fwdR = e * 1.35; headX = 0.1 * e; break;
-        case 'toll': spreadL = spreadR = 0.22 + e * 2.9; fwdL = fwdR = e * 0.15; rise = e * 0.7; headX = -0.3 * e; break;
-        case 'sweep': spreadL = spreadR = 0.22 + e * 1.1; fwdL = fwdR = e * 0.6; break;
+        case 'toll': spreadL = spreadR = 0.22 + e * 2.9 - gather * 0.4; fwdL = fwdR = e * 0.15; rise = e * 0.7; headX = -0.3 * e; break;
+        case 'sweep': spreadL = spreadR = 0.22 + e * 1.1 - gather * 0.25; fwdL = fwdR = e * 0.6; break;
         default: break;
       }
     }
@@ -227,21 +341,25 @@ export class Abbot extends Actor {
     fwdR += k * 1.5;
     spreadL *= 1 - k * 0.7;
     spreadR *= 1 - k * 0.7;
+    if (this.kickEdge()) { A.robe.a[0].v -= 3.5; A.hover.v -= 2; A.head.a[0].v += 3; }
     const sway = frozen ? 0 : Math.sin(t * 1.3) * 0.04;
-    this.lean = damp(this.lean, lean, 10, dt);
-    this.hover = damp(this.hover, 0.4 + rise + (frozen ? 0 : Math.sin(t * 1.6) * 0.12), 8, dt);
-    const pl = this.armPose[0];
-    const pr = this.armPose[1];
-    pl.x = damp(pl.x, fwdL, 11, dt); pl.z = damp(pl.z, spreadL + sway, 11, dt);
-    pr.x = damp(pr.x, fwdR, 11, dt); pr.z = damp(pr.z, spreadR - sway, 11, dt);
-    this.arms[0].pivot.rotation.set(-pl.x, 0, -pl.z);
-    this.arms[1].pivot.rotation.set(-pr.x, 0, pr.z);
-    this.root.position.y = this.hover - (awake < 1 ? (1 - awake) * 0.35 : 0);
-    this.root.rotation.x = this.lean;
+    const ln = A.lean.step(lean, dt);
+    const hv = A.hover.step(0.4 + rise + (frozen ? 0 : Math.sin(t * 1.6) * 0.12), dt);
+    const [lx, lz] = [A.armL[0].step(fwdL, dt), A.armL[1].step(spreadL + sway, dt)];
+    const [rx, rz] = [A.armR[0].step(fwdR, dt), A.armR[1].step(spreadR - sway, dt)];
+    this.armPose[0].x = lx; this.armPose[0].z = lz; this.armPose[1].x = rx; this.armPose[1].z = rz;
+    this.arms[0].pivot.rotation.set(-lx, 0, -lz);
+    this.arms[1].pivot.rotation.set(-rx, 0, rz);
+    this.root.position.y = hv - (awake < 1 ? (1 - awake) * 0.35 : 0);
+    this.root.rotation.x = ln;
     this.root.rotation.z = tremble(tg, t) * 0.6;
     this.root.position.z = k * 1.3;
-    this.head.rotation.x = damp(this.head.rotation.x, headX, 9, dt);
-    this.head.rotation.y = Math.sin(t * 0.7) * 0.08 * (1 - (frozen ? 1 : 0));
+    // the robe hangs from the shoulders like a pendulum: it lags every lean and rise, then swings back
+    const rb = A.robe.step([-ln * 0.35 - (hv - 0.4) * 0.12 + Math.sin(t * 0.9) * 0.02, 0, -(lz - rz) * 0.05 + Math.sin(t * 0.7 + 1) * 0.025], dt);
+    this.robe.rotation.set(rb[0], rb[1], rb[2]);
+    this.robe.scale.set(1 + Math.sin(t * 1.1) * 0.008, 1 + Math.sin(t * 0.8 + 1) * 0.012 + (hv - 0.4) * 0.03, 1 + Math.sin(t * 1.1) * 0.008);
+    const hd = A.head.step([headX + bk * 0.12 + 0.03 * Math.sin(t * 0.5), Math.sin(t * 0.7) * 0.08 * still + bk * 0.18, Math.sin(t * 0.33) * 0.04 + bk * 0.07], dt);
+    this.head.rotation.set(hd[0], hd[1], hd[2]);
   }
 }
 
@@ -309,19 +427,36 @@ export class Wraith extends Actor {
     this.spawn = 0;
   }
 
+  /** wraiths drift: a slow figure-of-eight, banking into the drift, trailing cloak and arms; a bite rears back, then lunges */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     this.spawn = Math.min(1, this.spawn + dt * 1.6);
     const warn = s.warn || 0; // 0..1 as a bite approaches
     const swift = this.kind === 'swift';
-    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5;
-    this.root.position.z = this.kick * 2.2 - warn * 0.5;
-    this.root.rotation.x = this.kick * 0.5 - warn * 0.25;
-    this.root.rotation.y = Math.sin(t * 0.8) * 0.12;
+    const Wr = (this._wr ||= { seed: Math.random() * 6, bank: new Spring3(30, 5), arm: [new Spring3(36, 5), new Spring3(36, 5)], cloak: new Spring3(20, 3), rear: new Spring(60, 6), x: 0 });
+    const sp = (swift ? 1.5 : 1) * 0.6;
+    const ox = Math.sin(t * 0.7 * sp + Wr.seed) * (swift ? 0.55 : 0.3), oz = Math.sin(t * 1.4 * sp + Wr.seed) * 0.18;
+    const vx = (ox - Wr.x) / Math.max(dt, 1e-3); Wr.x = ox;
+    // anticipation: it recoils up and back before the bite, then the kick throws it at the player
+    const coil = warn * warn * (3 - 2 * warn);
+    const rr = Wr.rear.step(coil, dt);
+    if (this.kickEdge()) { Wr.cloak.a[0].v -= 4; Wr.arm[0].a[0].v -= 8; Wr.arm[1].a[0].v -= 8; }
+    this.root.position.x = ox;
+    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5 + rr * 0.35;
+    this.root.position.z = this.kick * 2.2 - rr * 0.6 + oz;
+    const bk = Wr.bank.step([this.kick * 0.5 - rr * 0.35 - Math.cos(t * 1.4 * sp + Wr.seed) * 0.04, Math.sin(t * 0.8) * 0.12 - vx * 0.05, -vx * 0.18], dt);
+    this.root.rotation.set(bk[0], bk[1], bk[2]);
     this.bodyMat.opacity = 0.35 + 0.6 * ease(this.spawn);
-    this.arms[0].rotation.set(-0.3 - warn * 1.3 - this.kick, 0, -0.25 - Math.sin(t * 2) * 0.1);
-    this.arms[1].rotation.set(-0.3 - warn * 1.3 - this.kick, 0, 0.25 + Math.sin(t * 2.2) * 0.1);
+    // the shroud ripples as if in a slow current
+    const cl = Wr.cloak.step([Math.sin(t * 1.9 + Wr.seed) * 0.05 + vx * 0.02, 0, Math.sin(t * 1.3) * 0.05 - vx * 0.1], dt);
+    this.cloak.rotation.set(cl[0], cl[1], cl[2]);
+    this.cloak.scale.set(1 + Math.sin(t * 2.3) * 0.03, 1 + Math.sin(t * 1.7 + 1) * 0.025 - rr * 0.04, 1 + Math.sin(t * 2.3) * 0.03);
+    [0, 1].forEach((i) => {
+      const sg = i ? 1 : -1;
+      const a = Wr.arm[i].step([-0.3 - warn * 1.3 - this.kick - Math.sin(t * 1.7 + i) * 0.08, 0, sg * (0.25 + 0.1 * Math.sin(t * (2 + i * 0.2) + i)) + vx * -0.05 * sg], dt);
+      this.arms[i].rotation.set(a[0], a[1], a[2]);
+    });
     this.plates.visible = this.kind === 'armored' && (s.shield ?? 0) > 0;
     this.plates.rotation.y += dt * 0.9;
     this.glowS.material.opacity = 0.3 + warn * 0.5 + this.hurt * 0.5;
@@ -431,40 +566,91 @@ export class Beast extends Actor {
     root.add(this.aura);
   }
 
+  /** weighty prowl, breathing, coil -> pounce / rear -> slam, spring-chain tails that whip and drag */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     const tg = s.tg;
+    const key = tg?.key;
     const p = tg ? windup(tg.p) : 0;
-    const rear = tg ? (tg.key === 'roar' ? p * 0.95 : tg.key === 'descent' ? p * 0.6 : p * 0.35) : 0;
-    this.torso.rotation.x = damp(this.torso.rotation.x, -rear * 0.7 + this.kick * 0.3, 10, dt);
-    this.torso.rotation.z = tremble(tg, t) * 1.5;
-    this.torso.position.y = 1.35 + Math.sin(t * 2) * 0.05 + rear * 0.7;
-    this.root.position.z = this.kick * 2.6 + (tg ? -p * 0.4 : 0);
-    this.heads.rotation.z = Math.sin(t * 1.3) * 0.05;
-    this.heads.rotation.x = damp(this.heads.rotation.x, -rear * 0.3 + this.kick * 0.35, 10, dt);
-    const open = tg?.key === 'roar' ? p : this.kick * 0.8 + (tg ? p * 0.25 : 0);
-    this.jaw.rotation.x = damp(this.jaw.rotation.x, open * 0.75, 14, dt);
-    this.maw.material.color.setRGB(2 + open * 3, 0.6 + open, 0.2);
+    const sp = this.measureMotion(dt);
+    const edge = this.kickEdge();
+    const B = (this._m ||= {
+      pitch: new Spring(70, 8.5), lift: new Spring(80, 10), roll: new Spring(60, 9), yaw: new Spring(50, 8),
+      head: new Spring(90, 9), headYaw: new Spring(70, 9), jaw: new Spring(120, 12), legs: [0, 1, 2, 3].map(() => [new Spring(110, 11), new Spring(110, 11)]),
+      tails: [0, 1, 2, 3].map(() => new Chain(6, { k: 75, c: 7.5, taper: 0.9, follow: 0.86 })), gait: 0, stretch: new Spring(90, 9), ear: [new Spring(120, 7), new Spring(120, 7)],
+    });
+    // ---- stance targets by attack: rapture = coil low then pounce; descent = rear up then slam; roar = rear, chest out
+    let pitch = 0, lift = 0, headP = 0, jawT = 0.03, fRear = 0, hRear = 0, stretch = 1, tailUp = 0, roll = 0, yaw = 0;
+    if (key === 'rapture') { pitch = 0.2 * p; lift = -0.42 * p; headP = 0.3 * p; fRear = 0.25 * p; hRear = -0.5 * p; tailUp = p; yaw = Math.sin(t * 40) * 0.01 * p; }
+    else if (key === 'descent') { pitch = -0.62 * p; lift = 0.72 * p; headP = -0.25 * p; fRear = -1.25 * p; hRear = 0.2 * p; tailUp = -0.3 * p; jawT = 0.03 + p * 0.25; }
+    else if (key === 'roar') { pitch = -0.66 * p; lift = 0.75 * p; headP = -0.55 * p; fRear = -1.0 * p; hRear = 0.15 * p; jawT = 0.95 * p; stretch = 1 + 0.05 * p; tailUp = 0.5 * p; }
+    else if (key) { pitch = -0.2 * p; lift = 0.2 * p; fRear = -0.4 * p; }
+    const k = this.kick;
+    if (this._m2 === undefined) this._m2 = key;
+    if (edge) { B.tails.forEach((c, i) => c.kick(-7 - i, (i - 1.5) * 4)); B.pitch.v += (this._lastKey === 'descent' || this._lastKey === 'roar') ? 5 : -3.5; B.lift.v += this._lastKey === 'descent' ? -6 : 2.5; }
+    if (key) this._lastKey = key;
+    pitch += k * (this._lastKey === 'descent' ? 0.55 : -0.28);
+    jawT += k * 0.7;
+    fRear += k * (this._lastKey === 'descent' ? 1.45 : -0.95);
+    hRear += k * (this._lastKey === 'descent' ? 0 : 0.7);
+    stretch += k * 0.1;
+    // ---- prowl: diagonal pairs swing; breathing; weight rolls onto the planted side
+    const amp = 0.25 + Math.min(1, sp / 0.9) * 0.75;
+    B.gait += dt * (0.55 + Math.min(2.2, sp * 2.6)) * (key ? 0.2 : 1);
+    const g = B.gait;
+    const breath = Math.sin(t * 1.7);
+    const sway = Math.sin(g);
+    const ptc = B.pitch.step(pitch + Math.sin(g * 2) * 0.012 * amp, dt);
+    const lf = B.lift.step(lift + Math.abs(Math.sin(g)) * 0.035 * amp - 0.01, dt);
+    const rl = B.roll.step(roll + sway * 0.04 * amp, dt);
+    const yw = B.yaw.step(yaw + sway * 0.05 * amp + (this.vx || 0) * -0.05, dt);
+    this.torso.rotation.set(ptc, yw, rl + tremble(tg, t) * 1.5);
+    this.torso.position.y = 1.35 + lf + breath * 0.022;
+    const sx = B.stretch.step(stretch, dt);
+    this.torso.scale.set(1 + breath * 0.012, 1 + breath * 0.018, sx);
+    this.root.position.z = k * 2.6 + (tg ? -p * (key === 'rapture' ? 0.8 : 0.4) : 0);
+    // ---- legs
+    this.legs.forEach((l, i) => {
+      const { sx: lsx, sz } = l.userData;
+      const front = sz > 0;
+      const ph = (lsx * sz > 0 ? 0 : Math.PI);
+      const swing = Math.sin(g + ph);
+      const [rs, ls] = B.legs[i];
+      const rot = rs.step((front ? fRear : hRear) + swing * 0.34 * amp * (front ? 1 : 0.8), dt);
+      const lift2 = ls.step(Math.max(0, Math.cos(g + ph)) * 0.16 * amp + (front && key === 'descent' ? p * 0.35 : 0), dt);
+      l.rotation.x = rot;
+      l.position.y = 0.1 + lift2;
+    });
+    // ---- head: leads the weight, lags the torso; jaw pants
+    const hp = B.head.step(headP - ptc * 0.55 + Math.sin(t * 1.3) * 0.03 + (this.kick > 0.3 ? 0.2 : 0), dt);
+    const hy = B.headYaw.step(-yw * 0.7 + Math.sin(t * 0.43) * 0.1 + (this.vx || 0) * 0.08, dt);
+    this.heads.rotation.set(hp, hy, Math.sin(t * 1.3) * 0.05 - rl * 0.6);
+    const jw = B.jaw.step(jawT + (breath * 0.5 + 0.5) * 0.025, dt);
+    this.jaw.rotation.x = jw * 0.75;
+    this.maw.material.color.setRGB(2 + jw * 3, 0.6 + jw, 0.2);
     this.eyeMat.color.setRGB(3 + p * 2, 0.6, 0.5);
-    this.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 3 + i * 1.7) * 0.06 + rear * 0.35 * (l.userData.sz > 0 ? -1 : 0.3) + this.kick * 0.3 * (l.userData.sz > 0 ? -1 : 0); });
+    this.heads.scale.setScalar(1 + (key === 'roar' ? p * 0.18 : 0));
+    // ---- tails: spring chains; the root whips with the body, drags behind motion, raises when coiled
     const ph = s.phase || 1;
     this.tails.forEach((tl, i) => {
       tl.visible = i < 1 + ph;
-      tl.rotation.set(-0.9 + Math.sin(t * 1.4 + i) * 0.12, 0, (i - 1.5) * 0.35 + Math.sin(t * 1.9 + i * 2) * 0.18);
-      tl.userData.segs.forEach((sg, k) => { sg.rotation.z = Math.sin(t * 2.6 + i + k * 0.7) * 0.18; sg.rotation.x = 0.12 + Math.sin(t * 2.1 + k) * 0.06; });
+      const spread = (i - 1.5) * 0.34;
+      const base = [-0.9 - tailUp * 0.7 + Math.sin(t * 1.4 + i) * 0.12 - ptc * 0.5, spread + Math.sin(t * 1.9 + i * 2) * 0.16 + (this.vx || 0) * 0.25 + yw * 0.8];
+      const out = B.tails[i].step(base, (n) => [0.1 + Math.sin(t * 2.1 + n) * 0.05 + (n > 2 ? 0.05 : 0), (n % 2 ? 1 : -1) * 0.03], dt);
+      tl.rotation.set(out[0][0], 0, out[0][1]);
+      tl.userData.segs.forEach((sg, n) => { if (n > 0) { sg.rotation.x = out[n][0]; sg.rotation.z = out[n][1]; } });
     });
-    this.masks.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12; });
-    this.heads.scale.setScalar(1 + (tg?.key === 'roar' ? p * 0.18 : 0));
+    this.masks.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12 + rl * 0.5; m.position.z = 1.38 + ptc * 0.1; });
     this.aura.material.opacity = 0.2 + (ph - 1) * 0.12 + p * 0.4;
   }
 }
-
 
 // ---------------------------------------------------------------- KAGERO, THE SHADOW HEIR (rival)
 export class Rival extends Actor {
   constructor() {
     super();
+    this.manualRig = true;
     const metal = std(0xcfd3e4, { metalness: 0.9, roughness: 0.25 });
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.6);
@@ -473,6 +659,7 @@ export class Rival extends Actor {
     root.add(this.body);
     // sculpted body (src/render/sculpts.js): legs, open haori coat, sash, pauldrons, masked face and swept hair in one mesh
     const bodyMat = this.track(sculptMat({ roughness: 0.7 }));
+    this.bodyMat = bodyMat;
     this.body.add(new THREE.Mesh(sculptGeo('rival.body'), bodyMat));
     this.eyeMat = glow(0x4ab8ff, 3);
     this.eyeRings = [];
@@ -560,7 +747,25 @@ export class Rival extends Actor {
     const blade = weapon || this.blade;
     if (rig.attach(blade, 'handR')) {
       if (weapon) this.blade.visible = false;
-      else { blade.position.set(0, 0, 0); blade.rotation.set(Math.PI / 2, 0, 0); blade.scale.setScalar(1.6 / Math.max(1e-3, rig.scene.scale.x)); blade.traverse((o) => { o.visible = true; }); }
+      else { blade.position.set(0, 0, 0); blade.rotation.set(Math.PI / 2, 0, 0); { const k = 1.6 / Math.max(1e-3, rig.scene.scale.x); blade.scale.set(k * 0.55, k, k * 0.7); } blade.traverse((o) => { o.visible = true; }); }
+    }
+    // secondary motion: the scarf and two sash tails are cloth on spring chains, driven by his own movement
+    if (rig.anim) {
+      const neck = rig.scene.getObjectByName('Neck'), spine = rig.scene.getObjectByName('Spine');
+      if (neck && spine) {
+        this.scarfPivot = new THREE.Group();
+        this.scarfPivot.position.set(0, 0.03, -0.075);
+        const sc = new THREE.Mesh(sculptGeo('rival.scarf'), this.bodyMat);
+        sc.scale.setScalar(0.62);
+        this.scarfPivot.add(sc);
+        neck.add(this.scarfPivot);
+        const cloth = std(0x1b3a86, { roughness: 0.8, emissive: 0x06142e });
+        cloth.side = THREE.DoubleSide;
+        this.track(cloth);
+        this.sashes = [-1, 1].map((sx) => new Streamer(spine, { pos: [sx * 0.07, -0.03, -0.15], w: 0.075, seg: 0.15, n: 4, mat: cloth, yaw: 0 }));
+        this.lag = new Spring3(34, 5);
+      }
+      this.bladeTrail = new BladeTrail();
     }
     // afterimages become translucent copies of the real model
     this.ghosts = this.clones.children.map((c) => {
@@ -642,17 +847,83 @@ export class Rival extends Actor {
     this.cloneMat.opacity = show * (ex != null ? 0.45 : 0.3) * (0.75 + Math.sin(t * 23) * 0.25);
     this.clones.visible = show > 0.01;
     this.clones.children.forEach((c, i) => { c.position.x = [-3.3, -1.7, 1.7, 3.3][i] * (ex != null ? 1 - ex : 0.5 + 0.5 * show) + Math.sin(t * 5 + i) * 0.04; });
-    // GLB rig: animation follows the same state the procedural pose uses
+    // GLB rig: the animator turns the same state (telegraph progress, kick, hurt, stagger) into a full-body performance
     if (this.rig) {
-      const map = this.rig.def.telegraph || {};
-      const clip = s.execAnim || (stagger ? 'stagger' : key ? map[key] || 'charge' : rage >= 2 && this.rig.has('enrage') && !this.enraged ? 'enrage' : 'idle');
-      if (clip === 'enrage') this.enraged = true;
-      const once = !!s.execAnim || clip === 'stagger' || clip === 'enrage';
-      if (!this.rig.play(clip, { once })) this.rig.play('idle');
-      this.rig.root.position.set(this.offX * 1.6, -kneel * 0.2, this.body.position.z * 1.6);
-      this.rig.swordPose({ wind: p, strike: Math.max(0, Math.min(1, this.kick)), kind: key, kneel, dt });
-      if (this.ghosts && this.clones.visible) this.ghosts.forEach((g) => g.mixer.update(dt));
+      const an = this.rig.anim;
+      this.rig.root.position.set(this.offX * 1.6, an ? 0 : -kneel * 0.2, this.body.position.z * 1.6);
+      if (an) this.driveRig(dt, s, { key, rage, stagger });
+      else {
+        const map = this.rig.def.telegraph || {};
+        const clip = s.execAnim || (stagger ? 'stagger' : key ? map[key] || 'charge' : rage >= 2 && this.rig.has('enrage') && !this.enraged ? 'enrage' : 'idle');
+        if (clip === 'enrage') this.enraged = true;
+        const once = !!s.execAnim || clip === 'stagger' || clip === 'enrage';
+        if (!this.rig.play(clip, { once })) this.rig.play('idle');
+        this.rig.swordPose({ wind: p, strike: Math.max(0, Math.min(1, this.kick)), kind: key, kneel, dt });
+        this.rig.update(dt);
+      }
+      if (this.ghosts && this.clones.visible) this.ghosts.forEach((g) => (g.sync ? g.sync() : g.mixer.update(dt)));
     }
+  }
+
+  /** map the game's combat state onto the animator (wind-up scrubbed by telegraph progress, strike on the kick edge) */
+  driveRig(dt, s, { key, rage, stagger }) {
+    const an = this.rig.anim;
+    const tg = s.tg;
+    // locomotion: how fast he is actually travelling (circling footwork, lunges, side-steps), in his own frame
+    const ap = this._recoilApplied;
+    const X = this.offX * 1.6 + (ap?.x || 0), Z = this.body.position.z * 1.6 + (ap?.z || 0);
+    if (this._px !== undefined && dt > 1e-4) {
+      const vx = (X - this._px) / dt, vz = (Z - this._pz) / dt;
+      this._vx = damp(this._vx || 0, Math.max(-6, Math.min(6, vx)), 12, dt);
+      this._vz = damp(this._vz || 0, Math.max(-6, Math.min(6, vz)), 12, dt);
+    }
+    this._px = X; this._pz = Z;
+    this.vx = this._vx || 0; this.vz = this._vz || 0;
+    const busy = tg || this.kick > 0.05 || stagger || s.execAnim;
+    an.setVelocity(busy ? 0 : this._vz || 0, busy ? 0 : this._vx || 0);
+    // attack layer
+    if (tg && key) { an.wind(key, tg.p); this._lastKey = key; }
+    if (this.kick > 0.5 && !this._kickArmed) { this._kickArmed = true; an.strike(this._lastKey || 'default'); }
+    else if (this.kick < 0.12) this._kickArmed = false;
+    // flinch on the hit flash's rising edge
+    if (this.hurt > 0.9 && !this._hurtArmed) { this._hurtArmed = true; if (!stagger) an.play('hit', { side: this.hitSide || 1 }); }
+    else if (this.hurt < 0.3) this._hurtArmed = false;
+    // stagger / execution holds
+    if (stagger && !s.execAnim) { if (!an.isHeld('stagger')) an.play('stagger'); } else an.release('stagger');
+    if (s.execAnim !== this._execAnim) {
+      if (this._execAnim) an.release(this._execAnim);
+      this._execAnim = s.execAnim || null;
+      if (this._execAnim) an.play(this._execAnim);
+    }
+    if (rage >= 2 && !this.enraged && !tg) { this.enraged = true; an.play('enrage'); }
+    an.setLook(Math.sin(this.time * 0.31) * 0.08, 0.02);
+    this.rig.update(dt);
+    this.updateCloth(dt);
+  }
+
+  updateTrail(dt) {
+    const bt = this.bladeTrail;
+    if (!bt) return;
+    if (!bt.mesh.parent) { let top = this.group; while (top.parent) top = top.parent; top.add(bt.mesh); }
+    const an = this.rig.anim;
+    // sample while a blow is being delivered (strike window), so wind-up holds do not smear
+    const striking = an.atk.mode === 'strike' && an.atk.t > 0.02 && an.atk.t < 0.75;
+    bt.update(dt, this.blade, striking && this.group.visible);
+  }
+
+  updateCloth(dt) {
+    this.updateTrail(dt);
+    if (!this.lag) return;
+    const t = this.time;
+    const [tp, tr] = torsoAngles(this.rig);
+    // inertia: the cloth keeps its old orientation while the torso swings, then catches up
+    const L = this.lag.step([tp, 0, tr], dt);
+    const dp = L[0] - tp, dr = L[2] - tr;
+    const vz = this.vz || 0, vx = this.vx || 0, kick = this.kick;
+    const pitch = 0.16 + dp * 1.1 + Math.max(-0.5, Math.min(1.2, vz * 0.22)) + kick * 0.9;
+    const yaw = dr * 1.2 - vx * 0.18;
+    this.sashes.forEach((sh, i) => sh.update(dt, pitch + 0.02 * i, yaw + (i ? 0.08 : -0.08), t + i * 1.7));
+    this.scarfPivot.rotation.set(-0.5 + dp * 0.9 + Math.max(-0.4, Math.min(1, vz * 0.18)) * 0.7 + kick * 0.5 + Math.sin(t * 2.4) * 0.06 + Math.sin(t * 5.3) * 0.02, Math.sin(t * 1.9) * 0.08, yaw * 0.6);
   }
 }
 
@@ -725,40 +996,62 @@ export class Warden extends Actor {
     this.broken = false;
   }
 
+  /** a heavy iron guardian: everything has inertia. Slow weight shifts, a gathering pull-back before each swing,
+   *  overshoot on the follow-through, a stomp that rattles the lamps and cape, and a kneeling collapse. */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     const tg = s.tg;
+    const key = tg?.key;
     const p = tg ? windup(tg.p) : 0;
     const stagger = s.stagger || 0;
     const sr = s.shieldRatio ?? 1;
+    const W = (this._w ||= {
+      staffX: new Spring(38, 6.5), staffZ: new Spring(38, 6.5), yaw: new Spring(34, 7), lean: new Spring(46, 7), drop: new Spring(70, 8),
+      shield: new Spring3(50, 7), cape: new Spring3(26, 3.4), lamps: [0, 1, 2].map(() => new Spring(60, 2.4)), sway: new Spring(14, 5), head: new Spring(60, 9),
+    });
+    const edge = this.kickEdge();
     this.shield.visible = sr > 0.001;
     this.paperMat.color.setRGB(0.4 + 0.5 * sr, 0.7 + 1.1 * sr, 0.5 + 0.7 * sr);
     this.shieldGlow.material.opacity = 0.15 + 0.5 * sr;
-    this.shield.rotation.z += dt * 0.15;
     // kneeling when staggered
-    const kneel = damp(this.body.userData.kneel || 0, stagger ? 1 : 0, 8, dt);
+    const kneel = damp(this.body.userData.kneel || 0, stagger ? 1 : 0, 6, dt);
     this.body.userData.kneel = kneel;
-    this.body.position.y = -kneel * 0.7 + Math.sin(t * 1.5) * 0.03;
-    this.body.rotation.x = kneel * 0.35 + this.kick * 0.25;
-    this.body.rotation.z = tremble(tg, t) * 0.7;
-    this.root.position.z = this.kick * 1.8;
-    let staffX = 0.2, staffZ = -0.1;
-    if (tg) {
-      switch (tg.key) {
-        case 'sweep': staffX = 1.4 * p - 0.2; staffZ = -1.5 * p; this.body.rotation.y = -0.4 * p; break;
-        case 'cleave': staffX = -1.2 * p; staffZ = 0; break;
-        case 'descent': staffX = -2.4 * p; this.body.position.y += p * 0.6; break;
-        case 'rapture': staffZ = -p * 1.2; staffX = p * 0.6; break;
+    // a slow weight shift side to side (the armour creaks onto each hip) and a long, heavy breath
+    const shift = Math.sin(t * 0.62) * (1 - kneel);
+    const breath = Math.sin(t * 1.15);
+    let staffX = 0.2, staffZ = -0.1, yaw = 0, lean = 0, drop = 0;
+    if (key) {
+      // a "gather": the weapon first pulls the other way (first 25 %), then loads toward the real wind-up pose
+      const gather = Math.max(0, 1 - tg.p / 0.25) * Math.min(1, tg.p / 0.06);
+      switch (key) {
+        case 'sweep': staffX = 1.4 * p - 0.2 - gather * 0.35; staffZ = -1.5 * p + gather * 0.3; yaw = -0.4 * p + gather * 0.12; lean = 0.06 * p; break;
+        case 'cleave': staffX = -1.2 * p + gather * 0.3; lean = -0.08 * p; drop = -0.04 * p; break;
+        case 'descent': staffX = -2.4 * p + gather * 0.3; drop = p * 0.6; lean = -0.14 * p; break;
+        case 'rapture': staffZ = -p * 1.2; staffX = p * 0.6; yaw = 0.15 * p; break;
         default: break;
       }
-    } else this.body.rotation.y = damp(this.body.rotation.y, 0, 8, dt);
-    staffX += this.kick * 2.2;
-    this.staff.rotation.x = damp(this.staff.rotation.x, -staffX, 12, dt);
-    this.staff.rotation.z = damp(this.staff.rotation.z, staffZ, 12, dt);
-    this.shield.rotation.y = this.shieldBaseY + (tg?.key === 'sweep' ? -p * 0.5 : 0);
-    this.cape.rotation.y = Math.sin(t * 1.1) * 0.06;
-    this.beltLamps.forEach((l, i) => { l.rotation.z = Math.sin(t * 2.2 + i) * 0.25; });
+    }
+    const k = this.kick;
+    if (edge) { W.staffX.v -= 14; W.drop.v -= 6; W.lean.v += 2.2; W.cape.a[0].v -= 5; W.lamps.forEach((l, i) => { l.v += (i - 1) * 5 + 2; }); }
+    staffX += k * 2.2; lean += k * 0.22;
+    const sxv = W.staffX.step(staffX, dt), szv = W.staffZ.step(staffZ, dt);
+    const yw = W.yaw.step(yaw, dt), ln = W.lean.step(lean, dt), dp = W.drop.step(drop, dt);
+    this.body.position.y = -kneel * 0.7 + Math.sin(t * 1.5) * 0.03 + breath * 0.02 + dp;
+    this.body.rotation.x = kneel * 0.35 + ln;
+    this.body.rotation.z = tremble(tg, t) * 0.7 + shift * 0.025;
+    this.body.rotation.y = yw + W.sway.step(Math.sin(t * 0.31) * 0.05, dt);
+    this.root.position.z = k * 1.8;
+    this.root.position.x = shift * 0.06;
+    this.staff.rotation.x = -sxv; this.staff.rotation.z = szv;
+    // shield: drifts, tilts away on a sweep, jolts on a stomp
+    const sh = W.shield.step([Math.sin(t * 0.8) * 0.04, 0.55 + (key === 'sweep' ? -p * 0.5 : 0) + yw * 0.3, Math.sin(t * 0.5) * 0.05 + ln * 0.4], dt);
+    this.shield.rotation.x = sh[0]; this.shield.rotation.y = sh[1];
+    this.shield.rotation.z += dt * 0.15;
+    // cloth and lamps are pendulums driven by the body's motion
+    const cp = W.cape.step([-ln * 0.9 + Math.sin(t * 1.1) * 0.03, yw * 0.8 + Math.sin(t * 0.9) * 0.05, shift * 0.1], dt);
+    this.cape.rotation.x = cp[0] * 0.25; this.cape.rotation.y = cp[1]; this.cape.rotation.z = cp[2] * 0.3;
+    this.beltLamps.forEach((l, i) => { l.rotation.z = W.lamps[i].step(yw * 0.8 - shift * 0.15 + Math.sin(t * 1.3 + i) * 0.04, dt); });
     this.eyeMat.color.setRGB(0.6 + p * 1.5, 3, 1.4 - p * 0.6);
   }
 }
@@ -809,6 +1102,7 @@ export class Wisp extends Actor {
 export class Pilgrim extends Actor {
   constructor() {
     super();
+    this.manualRig = true;
     const red = std(0xb11e2a, { emissive: 0x300508 });
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.05);
@@ -830,7 +1124,25 @@ export class Pilgrim extends Actor {
   }
   update(dt) {
     this.tickCommon(dt);
-    this.rig?.play(this.cineMotion || 'idle');
+    if (this.rig?.anim) {
+      // Ren walks at the speed he is actually being carried at, so his feet plant instead of skating
+      const g = this.group, y = g.rotation.y;
+      const fx = Math.sin(y), fz = Math.cos(y);
+      if (this._gp && dt > 1e-4) {
+        const vx = (g.position.x - this._gp.x) / dt, vz = (g.position.z - this._gp.z) / dt;
+        const f = vx * fx + vz * fz, l = vx * fz - vz * fx;
+        const jump = Math.hypot(vx, vz) > 12; // a cut / teleport, not walking
+        this._pv = jump ? 0 : damp(this._pv || 0, f, 10, dt); this._pl = jump ? 0 : damp(this._pl || 0, l, 10, dt);
+      }
+      (this._gp ||= new THREE.Vector3()).copy(g.position);
+      const meas = Math.abs(this._pv || 0) > 0.15;
+      const want = this.cineMotion === 'walk' ? 1.45 : 0;
+      this.rig.anim.setVelocity(meas ? this._pv : want, meas ? this._pl : 0);
+      const cm = this.cineMotion;
+      if (cm && cm !== 'walk' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
+      this._cm = cm;
+      this.rig.update(dt);
+    } else this.rig?.play(this.cineMotion || 'idle');
     this.tail.rotation.x = Math.sin(this.time * 2) * 0.15 - 0.15;
     this.emblem.rotation.y += dt * 2;
     this.root.position.y = Math.sin(this.time * 1.4) * 0.015;
