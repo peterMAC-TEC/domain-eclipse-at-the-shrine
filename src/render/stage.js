@@ -634,8 +634,8 @@ export class Stage {
       }
       case 'summitWalk': {
         const z = lerp(-168, -176, ease(st / 2.1));
-        pos.set(0, camY(z), z);
-        look.set(0, 21, -190);
+        pos.set(1.6, camY(z), z);
+        look.set(0.4, 21, -190);
         rate = 99;
         break;
       }
