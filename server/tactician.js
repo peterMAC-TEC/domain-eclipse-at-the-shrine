@@ -24,9 +24,9 @@ export const FOCI = ['pressure', 'bait-shield', 'break-guard', 'punish-charge', 
 const TECHS = ['red', 'blue', 'slash', 'guard'];
 const OUTCOMES = ['hit', 'blocked', 'perfect', 'evaded'];
 import { profile, historyLine } from './progress.js';
-export const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5';
-// OpenRouter tries these in order when the first is unavailable or blocked by the account's guardrails
-export const FALLBACK_MODELS = ['google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash-lite'];
+export const DEFAULT_MODEL = 'openrouter/free';
+// Only the free router or explicitly free model variants are permitted.
+export const FALLBACK_MODELS = [DEFAULT_MODEL];
 
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -111,9 +111,12 @@ export async function plan(body, env, fetchImpl = fetch) {
   if (!env.OPENROUTER_API_KEY) return { status: 503, body: { ok: false, error: 'tactician offline: no OPENROUTER_API_KEY on the server' } };
   let req;
   try { req = parseRequest(body); } catch (e) { return { status: 400, body: { ok: false, error: e.message } }; }
-  const model = env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  const requestedModel = env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  const model = requestedModel === DEFAULT_MODEL || requestedModel.endsWith(':free') ? requestedModel : DEFAULT_MODEL;
   // a returning player's history from Supabase (≤0.7 s, skipped when tracking is off)
   const history = historyLine(await profile(req.player, env, fetchImpl), req.boss);
+  const messages = buildMessages(req, history);
+  messages[0].content += ' Respond with a JSON object matching this schema: ' + JSON.stringify(schemaFor(BOSSES[req.boss].moves));
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4000);
   const t0 = Date.now();
@@ -122,9 +125,8 @@ export async function plan(body, env, fetchImpl = fetch) {
       method: 'POST', signal: ctrl.signal,
       headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'DOMAIN: Eclipse at the Shrine' },
       body: JSON.stringify({
-        model, models: [model, ...FALLBACK_MODELS.filter((m) => m !== model)].slice(0, 3), messages: buildMessages(req, history), max_tokens: 220, temperature: 0.8,
-        reasoning: { effort: 'none' },
-        response_format: { type: 'json_schema', json_schema: { name: 'boss_plan', strict: true, schema: schemaFor(BOSSES[req.boss].moves) } },
+        model, models: [model, ...FALLBACK_MODELS.filter((m) => m !== model)].slice(0, 3), messages, max_tokens: 220, temperature: 0.55,
+        response_format: { type: 'json_object' },
       }),
     });
     if (!r.ok) {
@@ -150,3 +152,4 @@ export function allow(ip, now = Date.now()) {
   if (hits.size > 5000) hits.clear();
   return true;
 }
+

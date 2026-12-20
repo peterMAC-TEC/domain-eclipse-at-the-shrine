@@ -20,6 +20,12 @@ ok(off.status === 503, 'no key -> offline 503');
 const fake = async () => ({ ok: true, json: async () => ({ model: 'm', usage: { total_tokens: 300 }, choices: [{ message: { content: JSON.stringify({ weights: { dash: 0.9, splitter: 0, stormfall: 0.4, mirage: -1 }, focus: 'bait-shield', insight: 'you guard on rhythm', taunt: 'I have seen this dance.' }) } }] }) });
 const on = await plan({ boss: 'rival', phase: 2 }, { OPENROUTER_API_KEY: 'test' }, fake);
 ok(on.status === 200 && on.body.plan.focus === 'bait-shield' && on.body.tokens === 300, 'plan round trip');
+let sentModel;
+await plan({ boss: 'rival' }, { OPENROUTER_API_KEY: 'test', OPENROUTER_MODEL: 'anthropic/claude-haiku-5.5' }, async (_url, options) => {
+  sentModel = JSON.parse(options.body);
+  return fake();
+});
+ok(sentModel.model === 'openrouter/free' && sentModel.models.every((m) => m === 'openrouter/free' || m.endsWith(':free')), 'paid model configurations are ignored');
 const slow = (_u, o) => new Promise((_r, rej) => o.signal.addEventListener('abort', () => rej(Object.assign(new Error('x'), { name: 'AbortError' }))));
 const t0 = Date.now(); const to = await plan({ boss: 'beast' }, { OPENROUTER_API_KEY: 'test' }, slow);
 ok(to.status === 504 && Date.now() - t0 < 4600, 'times out fast');
@@ -32,3 +38,4 @@ const picks = {}; for (let i = 0; i < 40; i++) { const d = g.tactic(); picks[d.a
 ok((picks.stormfall || 0) >= 15, 'plan steers the brain: ' + JSON.stringify(picks));
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
+
