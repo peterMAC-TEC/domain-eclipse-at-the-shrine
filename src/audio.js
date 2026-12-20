@@ -307,6 +307,18 @@ export class GameAudio {
     p.setTargetAtTime(1, t + hold, release / 3);
   }
 
+  /** Music sits under the storyteller while a line is spoken, and breathes back up between lines. */
+  voiceBed(on) {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime, p = this.musicDuck.gain;
+    p.cancelScheduledValues(t);
+    p.setTargetAtTime(on ? 0.2 : 0.55, t, on ? 0.25 : 0.6);
+    if (!on) p.setTargetAtTime(1, t + 1.6, 0.8); // no further line: the music returns
+  }
+
+  /** A held breath: the music drops almost to nothing for `hold` seconds, then returns slowly. */
+  hush(depth = 0.05, hold = 1.2, release = 2.2) { this.duck(depth, hold, release); }
+
   buildDrone() {
     const ctx = this.ctx;
     this.droneGain = ctx.createGain();
@@ -1105,9 +1117,29 @@ export class GameAudio {
         this.caption('The bell tolls');
         break;
       case 'chapter':
+        if (arg === 'boss') { // boss intro: a held breath of near-silence, a rising dread, then the gong lands as the name appears
+          this.hush(0.04, 1.5, 2.6);
+          this.tone({ type: 'sawtooth', f: 55, f2: 110, dur: 1.5, gain: 0.07, attack: 1.3, lp: 420, send: 0.5, at: t });
+          this.hiss({ dur: 1.4, f: 300, f2: 3200, q: 2, gain: 0.08, attack: 1.2, at: t });
+          this.thump(70, 28, 0.9, 0.55, t + 1.4, 0.4);
+          this.gong(65.4, 5, 0.3, t + 1.45);
+          this.shaku(D4 * 0.5, 2.8, 0.07, t + 1.9, 0, 'sfx');
+          break;
+        }
+        if (arg === 'story') { this.gong(98, 3.5, 0.1, t); this.tone({ f: 196, dur: 3, gain: 0.03, attack: 0.8, send: 0.9 }); break; } // quieter: the narration carries the scene
         this.gong(98, 3.5, 0.2, t);
         this.shaku(D4, 2.4, 0.07, t + 0.15, 0, 'sfx');
         this.tone({ f: 196, dur: 2.2, gain: 0.04, attack: 0.4, send: 0.8 });
+        break;
+      case 'choiceHush': // the choice at the bell: everything stops, one heartbeat, one far bell
+        this.hush(0.03, 6, 3);
+        this.thump(60, 30, 0.7, 0.4, t + 0.3, 0.3);
+        this.thump(60, 30, 0.7, 0.3, t + 0.9, 0.3);
+        this.bell(98, 0.35, 3.5, t + 1.6);
+        break;
+      case 'ending': // payoff, layered under the 'dawn' stinger: alone = one clear bell tolling into silence; together = two bells in unison
+        if (arg === 'mercy') { this.bell(196, 0.9, 2.6, t + 0.1); this.bell(294, 0.7, 2.6, t + 0.1); this.sparkle(5, 0.03, t + 0.8, 1.2); }
+        else { this.bell(130, 1.3, 4, t + 0.1); this.gong(65.4, 6, 0.2, t + 0.1); }
         break;
       case 'retry':
         this.duck(0.3, 1.0);
