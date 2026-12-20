@@ -93,3 +93,4 @@ body.contrast .dialogue.sub { background: #000; color: #fff; }
   #ai.ai-proof { top: 44px; max-height: 70vh; width: min(300px, 46vw); left: auto; }
   body.has-sub #game::before, body.has-sub #game::after { height: 4vh; }
 }
+@media (max-width: 480px) { .demo-kicker { letter-spacing: .16em; font-size: .6rem; white-space: nowrap; } .demo-dots li { width: 8px; } .demo-dots li.on { width: 16px; } }
