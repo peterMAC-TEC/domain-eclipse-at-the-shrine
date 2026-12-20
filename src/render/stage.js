@@ -8,7 +8,7 @@ import { ExecFX } from './execution.js';
 import { Post } from './post.js';
 import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive, glowSprite } from './util.js';
 import { CHAPTERS } from '../data/content.js';
-import { sceneFrame, sceneExists, sceneGround, sceneActors, dueCues, poseOffsets, risePose } from './cinema.js';
+import { sceneFrame, sceneExists, sceneGround, sceneActors, lineStartT, dueCues, poseOffsets, risePose } from './cinema.js';
 
 const AK = (k) => (k === 'ren' ? 'pilgrim' : k === 'kagero' ? 'rival' : k);
 const RAD = Math.PI / 180;
@@ -708,7 +708,7 @@ export class Stage {
     }]));
     const used = new Set(sceneActors(name).map(AK));
     for (const [key, actor] of Object.entries(this.actors)) if (!used.has(key)) actor.group.visible = false;
-    this.cine = { name, t: 0, dur, saved, fired: new Set() };
+    this.cine = { name, t: 0, dur, saved, fired: new Set(), line: -1, text: '' };
     this.snapCamera = true;
     if (name === 'dawn') this.abbotGone = true;
   }
@@ -885,7 +885,22 @@ export class Stage {
   }
 
   update(dt, game) {
-    if (this.cine) this.cine.t += dt;
+    if (this.cine) {
+      this.cine.t += dt;
+      // keep the shots locked to the real narration: when the storyteller moves to the next line, jump to that line's start
+      const el = typeof document !== 'undefined' ? document.getElementById('il-text') : null;
+      const txt = el ? el.textContent.trim() : '';
+      if (txt && txt !== this.cine.text) {
+        this.cine.text = txt; this.cine.line++;
+        const st = lineStartT(this.cine.name, this.cine.line);
+        if (st != null) this.cine.t = st;
+      }
+      else if (el && !document.getElementById('interlude')?.hidden) {
+        // never run ahead of the narrator: hold the end of this line's shots until the next line is actually spoken
+        const nx = lineStartT(this.cine.name, this.cine.line + 1);
+        if (nx != null && this.cine.t > nx - 0.03) this.cine.t = nx - 0.03;
+      }
+    }
     if (this.chargeLevel || this.fx.charge) {
       const key = this.chargeKey || 'red';
       this.fx.chargeOrb(this.chargePoint(key), this.chargeLevel || 0, dt, key, this.camera.quaternion);

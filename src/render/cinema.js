@@ -42,7 +42,7 @@ export const SCENES = {
         a: { ren: { pose: 'rise', u: [0, 0.06] } } }),
       // L2: he wakes. Close on the face, then he props himself up and sits
       L(2, 0, 0.38, { cam: [[1.5, 0.75, -0.9], [1.2, 0.7, -1.2]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
-        a: { ren: { pose: 'none', u: 0 } }, cues: [{ k: 0.0, do: 'move', name: 'wake', speed: 1.03 }] }),
+        a: { ren: { pose: 'none', u: 0 } }, cues: [{ k: 0.0, do: 'move', name: 'wake', speed: 0.95 }] }),
       L(2, 0.38, 1, { cam: [[-4.2, 1.2, -1.5], [-3.5, 1.3, -1.3]], look: [[0, 0.5, -1.55], [0, 0.7, -1.5]], lens: [38, 44], sway: 0.012,
         a: { ren: { pose: 'none', u: 0 } } }),
       // L3: he stands. Low angle from the road side, then from behind as he faces the mountain
@@ -365,6 +365,14 @@ export function dueCues(frame) {
   const out = [];
   (frame.shot.cues || []).forEach((c, j) => { if (frame.k >= c.k) out.push([`${frame.shot.idx}.${j}`, c]); });
   return out;
+}
+
+/** When (scene seconds) narrated line i is predicted to start; the stage re-syncs its clock to this when the real line appears. */
+export function lineStartT(name, i) {
+  const l = layout(name);
+  if (!l) return null;
+  const sh = l.shots.find((x) => x.w && x.w[0] === i && x.w[1] === 0);
+  return sh ? sh.t0 : null;
 }
 
 export const STORY_CINEMA = SCENES; // older name
