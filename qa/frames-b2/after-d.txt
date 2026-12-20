@@ -1,0 +1,10 @@
+file:///C:/Users/AKASH%20GORPHADE/Documents/Codex/2026-12-11/act-as-my-lead-game-developer/work/wt-hands/tests/cdp.mjs:44
+      if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
+                                      ^
+
+Error: SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.
+    at <anonymous>:1:233
+    at Object.eval (file:///C:/Users/AKASH%20GORPHADE/Documents/Codex/2026-12-11/act-as-my-lead-game-developer/work/wt-hands/tests/cdp.mjs:44:39)
+    at async file:///C:/Users/AKASH%20GORPHADE/AppData/Local/Temp/claude/s/034103015450/scratchpad/q/cover.mjs:10:1
+
+Node.js v24.16.0
