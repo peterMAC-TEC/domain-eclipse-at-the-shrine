@@ -2,13 +2,13 @@
 // and the "place" shown on the chapter card. Text of the dialogue itself lives in content.js.
 
 export const SPEAKERS = {
-  REN:     { name: 'REN',     color: '#e8d5b0', kanji: '蓮', role: 'quiet, resolute' },
-  KAGERO:  { name: 'KAGERO',  color: '#5ac8ff', kanji: '雷', role: 'proud, conflicted' },
-  BEAST:   { name: 'FOURFOLD', color: '#ff6a30', kanji: '炎', role: 'four souls' },
-  FLAME:   { name: 'FLAME',   color: '#ffb060', kanji: '火', role: 'the spirit in the seal' },
-  WARDEN:  { name: 'WARDEN',  color: '#40ff9a', kanji: '翠', role: 'duty-bound' },
-  SORAI:   { name: 'SORAI',   color: '#b878ff', kanji: '虚', role: 'calm, chilling' },
-  ABBOT:   { name: 'SORAI',   color: '#b878ff', kanji: '虚', role: 'calm, chilling' },
+  REN:     { name: 'REN',     color: '#e8d5b0', emb: 'seal', kanji: '蓮', role: 'quiet, resolute' },
+  KAGERO:  { name: 'KAGERO',  color: '#5ac8ff', emb: 'bolt', kanji: '雷', role: 'proud, conflicted' },
+  BEAST:   { name: 'FOURFOLD', color: '#ff6a30', emb: 'flame', kanji: '炎', role: 'four souls' },
+  FLAME:   { name: 'FLAME',   color: '#ffb060', emb: 'ember', kanji: '火', role: 'the spirit in the seal' },
+  WARDEN:  { name: 'WARDEN',  color: '#40ff9a', emb: 'lantern', kanji: '翠', role: 'duty-bound' },
+  SORAI:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'calm, chilling' },
+  ABBOT:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'calm, chilling' },
   NARRATOR:{ name: '',        color: '#cfc3b8', kanji: '', role: '' },
 };
 export const speakerOf = (who) => SPEAKERS[String(who || '').toUpperCase()] || null;
@@ -41,3 +41,15 @@ export const MARKS = [[0.3, '雷', '#5ac8ff', 'rival'], [0.42, '炎', '#ff6a30',
 export const readTime = (text) => 1.4 + String(text || '').length * 0.05;
 // words wrapped in *asterisks* are emphasised
 export const emphasis = (s) => String(s).replace(/\*([^*]+)\*/g, '$1');
+
+// Inline SVG emblems: they replace the kanji glyphs so nothing depends on a CJK font being installed (no tofu boxes).
+const P = {
+  bolt: '<path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.8z"/>',
+  flame: '<path d="M12 2c.8 4.2 6 6.2 6 12.2a6 6 0 0 1-12 0c0-3 1.8-4.6 3-7.2.9 1 1.6 2 1.8 3.2C11.6 8.6 12 5.6 12 2z"/>',
+  ember: '<path d="M12 5c.6 3 4 4.4 4 8.4a4 4 0 0 1-8 0c0-2.2 1.3-3.2 2-5 .6.6 1 1.3 1.2 2.1C11.5 9.5 11.9 7.4 12 5z"/>',
+  lantern: '<path d="M9 2.5h6v2h2.2v2.2H6.8V4.5H9zM7.5 8h9v9h-9zM9 18.5h6v2.5H9z"/>',
+  void: '<path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.2a5.8 5.8 0 1 1 0 11.6 5.8 5.8 0 0 1 0-11.6z"/><circle cx="12" cy="12" r="2.4"/>',
+  bell: '<path d="M12 2.5a1.4 1.4 0 0 1 1.4 1.4v.7c2.6.7 4.1 2.8 4.1 5.6v4l1.9 2.4v1H4.6v-1l1.9-2.4v-4c0-2.8 1.5-4.9 4.1-5.6v-.7A1.4 1.4 0 0 1 12 2.5zM10 20h4a2 2 0 0 1-4 0z"/>',
+  seal: '<path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><circle cx="12" cy="12" r="3.2" fill="#0b0608"/>',
+};
+export const emblem = (key) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${P[key] || P.seal}</svg>`;
