@@ -56,7 +56,6 @@ body.has-sub #game::before, body.has-sub #game::after { height: min(7vh, 64px); 
 .dialogue.sub { width: max-content; pointer-events: auto; cursor: pointer; padding: .8em 1.6em .7em; max-width: min(720px, 92vw); background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .9) 12%, rgba(6, 4, 8, .9) 88%, transparent); border-top: 0; font-size: 1.08em; letter-spacing: .02em; text-shadow: 0 1px 0 #000, 0 0 14px #000; color: #f6efe8; animation: sub-in .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes sub-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 .dialogue.sub .who { display: table; margin: 0 auto 5px; padding: 2px 12px 2px 14px; font: 700 .62em var(--hud); letter-spacing: .34em; color: #1a0f0a; background: linear-gradient(90deg, var(--gold), #c98f3a); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); text-shadow: none; }
-.dialogue.sub.typing::after { content: "tap to skip"; display: block; margin-top: 4px; font: 600 .5em var(--hud); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); opacity: .8; }
 body.has-sub .dialogue.sub { bottom: calc(min(7vh, 64px) + 14px); }
 body.contrast .dialogue.sub { background: #000; color: #fff; }
 
@@ -158,3 +157,16 @@ body.demo-open #tracking { z-index: 61; }
   .demo-actions .primary, .demo-actions .secondary { min-height: 34px; } .demo-who { display: none; }
 }
 @media (max-height: 460px) and (orientation: landscape) { #ai.ai-proof { top: 40px; right: 6px; width: min(280px, 38vw); max-height: 34vh; } #ai.ai-proof .ai-foot { display: none; } .ai-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---------- QA1 HUD fixes: boss card, fight dialogue, charge ring ---------- */
+.title-card { max-width: 100vw; overflow: hidden; z-index: 3; }              /* never wider than the viewport */
+.title-card.boss { top: 26%; padding: 0 4vw; }
+.title-card.boss.show { animation-duration: 2.2s; }                          /* gone before the player acts; matches the intro */
+body.running:not(.has-sub):not(.cinematic):not(.storytime) .title-card.boss { top: 18%; transform: scale(.9); }
+.dodge-btn { z-index: 7; }
+/* in a live fight, taunts and story lines sit under the boss bar, never on the ability bar or the dodge arrows */
+body.running:not(.has-sub):not(.cinematic):not(.storytime) .dialogue.sub { top: 21%; bottom: auto !important; max-width: min(520px, 70vw); font-size: .86em; background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .72) 14%, rgba(6, 4, 8, .72) 86%, transparent); animation: none; }
+/* charge ring: small, off the enemy's face (right of centre, mid height) */
+.charge-ring { left: auto; right: 7%; top: 58%; translate: 0 -50%; width: 84px; height: 84px; opacity: .9; }
+.charge-ring b { font-size: 1rem; margin-top: -4px; } .charge-ring small { display: none; }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .charge-ring { right: 5%; top: 64%; width: 64px; height: 64px; } body.running:not(.has-sub) .dialogue.sub { top: 26%; } }
