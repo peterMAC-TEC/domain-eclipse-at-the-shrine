@@ -34,7 +34,7 @@
   :root { --bottom-h: 84px; } .ability { height: 52px !important; } .ability small { display: none; }
   .bottom, #combat-ui { padding-bottom: 4px; } .boss-ui { transform: scale(.72); }
   .vitals { max-width: 210px; }
-  body.running .cue, body.running .cue.has-sign { top: 56px !important; }
+  body.running .cue, body.running .cue.has-sign { top: 94px !important; }
 }
 /* title/menu/demo: fewer words on phones */
 @media (max-width: 560px) {
