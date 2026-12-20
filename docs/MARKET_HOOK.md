@@ -27,6 +27,9 @@ Duty (save my teacher) -> Doubt (my brother says he caused this) -> Betrayal (th
 3. **The close:** a real player raises an open palm to a webcam, a fireball answers on screen, then cut to Ren and Sorai, hands on one rope.
    Text: *Five signs. One bell. One night.* Title: DOMAIN.
 
+## Cold open (as built)
+Before training, a 5-line narrated flyover: the sun is black, the village forgets its names at dawn, only the bell can stop it, Sorai never rang it, Ren remembers. Closes on the tagline. Quotables: Kagero "I would rather be your wall than your blade"; Sorai "Every name is a wound, child. Tonight I close them all." The choice card states the cost of both options (Sorai fades vs. Sorai lives to face the morning) before the pick.
+
 ## 60-second first-play hook (as built)
 0:00 Training teaches the signs. 0:20 the sun dies and the village hollows. 0:40 Ren whispers "No one else is coming" and takes the cedar path. The goal, the deadline and the stakes are stated before the first fight.
 
