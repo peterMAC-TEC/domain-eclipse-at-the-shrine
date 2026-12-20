@@ -38,9 +38,9 @@ export const groundY = (x, z) => {
 // grow: how far the eclipse has progressed (the black moon swells and its corona flares act by act); shaft / rain / ember scale the
 // weather layers per act: warm and quiet in the village, cold wet forest, then a hot crimson sky and rising ash on the summit.
 const MOODS = {
-  1: { fog: 0x1c1626, density: 0.0094, amb: 0x2a3252, hemiSky: 0x4b5a8c, hemiGround: 0x2a1519, key: 0xc2433c, fill: 0x7f93d8, horizon: [0.3, 0.07, 0.11], zenith: [0.018, 0.02, 0.06], grow: 0.0, shaft: 0.8, rain: 0.7, ember: 0.9 },
-  2: { fog: 0x111a24, density: 0.0102, amb: 0x243a52, hemiSky: 0x3c5a86, hemiGround: 0x1a1a1c, key: 0xbf3a46, fill: 0x6f9ad0, horizon: [0.25, 0.07, 0.13], zenith: [0.012, 0.022, 0.07], grow: 0.5, shaft: 1.0, rain: 1.0, ember: 0.7 },
-  3: { fog: 0x1a0f1f, density: 0.0084, amb: 0x34285a, hemiSky: 0x56449a, hemiGround: 0x2a1018, key: 0xe03a4a, fill: 0x9482e6, horizon: [0.36, 0.06, 0.13], zenith: [0.02, 0.012, 0.08], grow: 1.0, shaft: 0.9, rain: 0.55, ember: 1.3 },
+  1: { fog: 0x261a28, density: 0.0094, amb: 0x2e3558, hemiSky: 0x4b5a8c, hemiGround: 0x2a1519, key: 0xc2433c, fill: 0x7f93d8, horizon: [0.3, 0.07, 0.11], zenith: [0.018, 0.02, 0.06], grow: 0.0, shaft: 0.8, rain: 0.7, ember: 0.9, wisp: [1.0, 0.62, 0.28], wispAmt: 0.5 },
+  2: { fog: 0x0f2230, density: 0.0108, amb: 0x243a52, hemiSky: 0x3c5a86, hemiGround: 0x1a1a1c, key: 0xbf3a46, fill: 0x6f9ad0, horizon: [0.25, 0.07, 0.13], zenith: [0.012, 0.022, 0.07], grow: 0.5, shaft: 1.0, rain: 1.0, ember: 0.7, wisp: [0.3, 0.95, 0.85], wispAmt: 1.0 },
+  3: { fog: 0x1a0f1f, density: 0.0084, amb: 0x34285a, hemiSky: 0x56449a, hemiGround: 0x2a1018, key: 0xe03a4a, fill: 0x9482e6, horizon: [0.36, 0.06, 0.13], zenith: [0.02, 0.012, 0.08], grow: 1.0, shaft: 0.9, rain: 0.55, ember: 1.3, wisp: [0.75, 0.45, 1.0], wispAmt: 0.8 },
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -593,6 +593,7 @@ export class World {
     this.buildGlows();
     this.buildEmbers();
     this.buildAsh();
+    this.buildWisps();
     this.buildRain();
     this.buildLeaves();
     this.mergeStatic();
@@ -1184,6 +1185,10 @@ export class World {
       steps.setMatrixAt(i, m);
     }
     this.root.add(steps);
+    // a warm lamp-lit nosing on every tread, so the flight reads as steps and pulls the eye up toward the eclipse
+    const nose = new THREE.InstancedMesh(new THREE.BoxGeometry(5.5, 0.035, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.55, 0.25), fog: true }), n);
+    for (let i = 0; i < n; i++) { const z = -132 - i - 0.05; m.makeTranslation(0, terrainY(z) + 0.2, z); nose.setMatrixAt(i, m); }
+    this.root.add(nose);
     // stone retaining walls and posts follow the slope on both sides
     const ang = Math.atan2(13, 40);
     for (const s of [-1, 1]) {
@@ -1456,6 +1461,43 @@ export class World {
     this.scene.add(this.ash);
   }
 
+
+  /** low spirit-lights drifting at knee height: a different colour each act, they give the ground depth and parallax */
+  buildWisps() {
+    const N = Math.round(150 * this.density);
+    const base = new Float32Array(N * 3), seed = new Float32Array(N), r = rng(313);
+    for (let i = 0; i < N; i++) { base[i * 3] = r() * 56; base[i * 3 + 1] = r(); base[i * 3 + 2] = r() * 56; seed[i] = r(); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
+    geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.wispMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      uniforms: { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uTint: { value: new THREE.Color(0.3, 0.95, 0.85) }, uAmt: { value: 1 } },
+      vertexShader: /* glsl */ `
+        attribute float seed; uniform float uTime; uniform vec3 uCam; varying float vA;
+        void main(){
+          vec3 p = position;
+          p.x += sin(uTime*.23 + seed*40.)*2.2 + uTime*.12; p.z += cos(uTime*.19 + seed*27.)*2.2;
+          vec3 size = vec3(56.,1.,56.);
+          p.xz = mod(p.xz - uCam.xz + size.xz*.5, size.xz) - size.xz*.5 + uCam.xz;
+          p.y = uCam.y - 1.5 + 0.2 + seed*3.4 + sin(uTime*.8 + seed*60.)*.35;
+          vec4 mv = modelViewMatrix * vec4(p,1.);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = (9. + seed*12.) * (22. / -mv.z);
+          float tw = .55 + .45*sin(uTime*(1.1+seed*1.7) + seed*80.);
+          vA = smoothstep(1.5, 5., -mv.z) * (1. - smoothstep(22., 30., -mv.z)) * tw * (.35 + seed*.65);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTint; uniform float uAmt; varying float vA;
+        void main(){ float d = length(gl_PointCoord-.5); float core = 1. - smoothstep(0., .14, d); float halo = 1. - smoothstep(0., .5, d);
+          gl_FragColor = vec4(uTint * (halo*halo*1.3 + core*2.2), (halo*halo*.8 + core) * vA * uAmt); }`,
+    });
+    this.wisps = new THREE.Points(geo, this.wispMat);
+    this.wisps.frustumCulled = false;
+    this.wisps.visible = this.quality !== 'low';
+    this.scene.add(this.wisps);
+  }
+
   /** thin slanting rain-mist streaks around the camera (the soundscape already has rain on stone) */
   buildRain() {
     const N = Math.round(420 * this.density);
@@ -1546,6 +1588,12 @@ export class World {
     this.emberMat.uniforms.uScale.value = lerp(this.emberMat.uniforms.uScale.value, (mt.ember ?? 1) * (1 + pk * 0.6), Math.min(1, dt * 1.5));
     this.ashMat.uniforms.uTime.value = time;
     this.ashMat.uniforms.uCam.value.copy(cam);
+    if (this.wispMat) {
+      const wu = this.wispMat.uniforms, wc = mt.wisp || [0.3, 0.95, 0.85];
+      wu.uTime.value = time; wu.uCam.value.copy(cam);
+      wu.uTint.value.lerp(this._t.c2.setRGB(wc[0], wc[1], wc[2]), Math.min(1, dt * 1.2));
+      wu.uAmt.value = lerp(wu.uAmt.value, (mt.wispAmt ?? 1) * (1 - dawn * 0.7) * (1 - domain) * (1 + pk * 0.5), Math.min(1, dt * 1.5));
+    }
     this.rainMat.uniforms.uTime.value = time;
     this.rainMat.uniforms.uCam.value.copy(cam);
     this.rainMat.uniforms.uAmt.value = (1 - dawn * 0.9) * (1 - domain) * (mt.rain ?? 1) * (1 + pk * 0.5);

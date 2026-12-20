@@ -40,7 +40,9 @@ const GradeShader = {
       col = mix(col, col * vec3(.86,.97,1.14) + vec3(.004,.008,.016), sh * .55);
       col = mix(col, col * vec3(1.06,.97,.93), hi * .4);
       col = max(col, vec3(0.));
-      col = col * (1.0 + .06 * (1. - lum)) + vec3(.006,.006,.012);
+      col = col * (1.0 + .06 * (1. - lum)) + vec3(.011,.010,.016); // lifted blacks: shadows keep colour and depth instead of crushing
+      // soft halation: bright areas bleed a warm tint into their surroundings, like film
+      col += vec3(1.,.55,.3) * smoothstep(.9, 2.2, lum) * .035;
       // radial speed lines when an attack is about to land
       float ang = atan(c.y, c.x);
       float sl = step(.9, hash(vec2(floor(ang*40.), floor(uTime*9.))));
