@@ -167,7 +167,7 @@ footer.bottom > * { pointer-events: auto; }
 .ability strong { display: block; font: 700 .78em var(--serif); margin-top: auto; letter-spacing: .05em; text-align: center; }
 .ability small { display: block; text-align: center; font-size: .64em; color: var(--dim); letter-spacing: .1em; margin-top: 3px; min-height: 1.2em; font-variant-numeric: tabular-nums; font-weight: 600; }
 .ability small[data-m="cost"]::before { content: "\25C6  "; color: var(--violet); font-size: .8em; }
-.ability i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(4, 2, 6, .72); transform-origin: bottom; transform: scaleY(0); pointer-events: none; border-top: 1px solid rgba(255, 255, 255, .35); }
+.ability i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(4, 2, 6, .72); transform-origin: bottom; transform: scaleY(0); pointer-events: none; transition: transform .12s linear; border-top: 1px solid rgba(255, 255, 255, .35); }
 .ability.ready { border-color: color-mix(in srgb, var(--hue) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent), 0 0 20px -4px var(--hue); }
 .ability.ready small { color: var(--ink); }
 .ability:not(.locked):hover { transform: translateY(-2px); }
@@ -393,7 +393,7 @@ body.reduced .title-card.show { animation: none; opacity: 1; }
 @keyframes hitflash { from { opacity: 1; } to { opacity: 0; } }
 .claw { position: absolute; width: 130%; height: 7px; border-radius: 4px; background: linear-gradient(90deg, transparent, #fff 18%, #ff4a5a 62%, transparent); box-shadow: 0 0 18px 4px rgba(255, 40, 60, .85); transform-origin: left center; transform: rotate(var(--r, 30deg)) scaleX(0); opacity: 0; animation: claw .5s cubic-bezier(.2, .8, .2, 1) forwards; }
 @keyframes claw { 0% { transform: rotate(var(--r)) scaleX(0); opacity: 1; } 35% { transform: rotate(var(--r)) scaleX(1); opacity: 1; } 100% { transform: rotate(var(--r)) scaleX(1); opacity: 0; } }
-.dmg { position: absolute; left: 50%; top: 52%; font: 900 clamp(2.6rem, 8vw, 4.6rem)/1 var(--serif); color: #ff4a5a; text-shadow: 0 0 22px rgba(255, 30, 50, .9), 0 3px 0 #000; transform: translate(-50%, 0); animation: dmg 1s ease-out forwards; }
+.dmg { position: absolute; left: 50%; top: 52%; font: 900 clamp(2.6rem, 8vw, 4.6rem)/1 var(--serif); color: #ff4a5a; text-shadow: 0 0 22px rgba(255, 30, 50, .9), 0 3px 0 #000; transform: translate(-50%, 0); animation: dmg 1s cubic-bezier(.2, .7, .2, 1) forwards; }
 @keyframes dmg { 0% { transform: translate(-50%, 20px) scale(1.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-50%, -70px) scale(1); opacity: 0; } }
 .shield-ring { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 4px solid #91e3e3; box-shadow: 0 0 30px #91e3e3, inset 0 0 30px rgba(145, 227, 227, .5); animation: ring .7s ease-out forwards; }
 .shield-ring.perfect { border-color: #ffe9a0; box-shadow: 0 0 44px #ffe27a, inset 0 0 40px rgba(255, 226, 122, .6); }
