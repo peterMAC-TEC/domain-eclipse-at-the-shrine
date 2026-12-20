@@ -163,7 +163,7 @@ export class Skel {
       const off = new V3(...(s === 'L' ? p.fL : p.fR));
       const T = this.ankle[s].clone().add(off);
       const pole = new V3(...(s === 'L' ? p.kL : p.kR));
-      const { qU, qF } = this.twoBone(hipJ, T, pole, rp[`LowerLeg_${s}`], rp[`Foot_${s}`], this.thLen, this.shLen);
+      const { qU, qF } = this.twoBone(hipJ, T, pole, rp[`LowerLeg_${s}`], rp[`Foot_${s}`], this.thLen, this.shLen, 1.15);
       b[`UpperLeg_${s}`].position.copy(rp[`UpperLeg_${s}`]);
       b[`UpperLeg_${s}`].quaternion.copy(qHip.clone().invert().multiply(qU));
       b[`LowerLeg_${s}`].position.copy(rp[`LowerLeg_${s}`]);
@@ -176,7 +176,7 @@ export class Skel {
   }
 
   /** Two-bone IK: root S, target T, pole hint; returns world quats for upper+lower bones. */
-  twoBone(S, T, pole, offMid, offEnd, a, bl) {
+  twoBone(S, T, pole, offMid, offEnd, a, bl, maxAng = 0) {
     const d = T.clone().sub(S);
     let dist = d.length();
     const u = d.divideScalar(Math.max(dist, 1e-5));
@@ -190,6 +190,13 @@ export class Skel {
     const E = S.clone().addScaledVector(u, a * cosA).addScaledVector(perp, a * sinA);
     const hand = S.clone().addScaledVector(u, dist);
     const qU = new Q().setFromUnitVectors(offMid.clone().normalize(), E.clone().sub(S).normalize());
+    // skirt-aware limit: a thigh swung past ~65 degrees folds the hakama panels flat, so cap it and re-aim the shin
+    if (maxAng > 0) {
+      const rest = new V3(0, -1, 0);
+      const cur = offMid.clone().normalize().applyQuaternion(qU);
+      const ang = rest.angleTo(cur);
+      if (ang > maxAng) { const k = maxAng / ang; const lim = new Q().setFromUnitVectors(rest, cur); const id = new Q(); qU.copy(new Q().slerpQuaternions(id, lim, k).multiply(new Q().setFromUnitVectors(offMid.clone().normalize(), rest))); E.copy(S).addScaledVector(offMid.clone().applyQuaternion(qU), 1); }
+    }
     const qF = new Q().setFromUnitVectors(offEnd.clone().normalize(), hand.clone().sub(E).normalize());
     return { qU, qF, E, hand };
   }

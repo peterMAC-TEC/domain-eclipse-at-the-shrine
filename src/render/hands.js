@@ -185,7 +185,7 @@ export class Hands {
       default: break;
     }
   }
-  play(key) { this.active = key; this.t = 0; this.kick = 1; this.impulse(key); if (this.rig?.play(key, { once: true, fade: 0.08 })) this.rigBusy = 1.1; }
+  play(key) { globalThis.__rigs?.ren?.anim?.play(key === 'red' ? 'sign_red' : key === 'blue' ? 'sign_blue' : key === 'guard' ? 'sign_guard' : key === 'slash' ? 'sign_slash' : key === 'domain' ? 'sign_domain' : key === 'finisher' ? 'finisher' : key); this.active = key; this.t = 0; this.kick = 1; this.impulse(key); if (this.rig?.play(key, { once: true, fade: 0.08 })) this.rigBusy = 1.1; }
 
   /** Supplied first-person arms GLB (CHR_001_FP) replaces the TEMPORARY procedural hands. */
   attachRig(rig) {
