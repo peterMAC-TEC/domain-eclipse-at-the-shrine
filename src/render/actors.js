@@ -1041,6 +1041,19 @@ export class Warden extends Actor {
     this.shieldGlow.position.z = -0.1;
     this.shield.add(this.shieldGlow);
     this.body.add(this.shield);
+    // the holding arm: an armoured upper arm and forearm from the left shoulder to a grip bar on the shield's back,
+    // with a gauntlet fist and a strap across the frame, re-aimed every frame so the shield is visibly held, not floating
+    this.holdArm = new THREE.Group();
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 1, 10), iron), fore = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 1, 10), iron);
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), iron);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 8), iron);
+    bar.rotation.z = Math.PI / 2;
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 20), iron);
+    this.shield.add(bar, strap);
+    bar.position.set(0, -0.15, -0.22); strap.position.set(0, -0.15, -0.2);
+    this.holdArm.add(upper, fore, fist);
+    this.holdParts = { upper, fore, fist };
+    this.body.add(this.holdArm);
 
     // staff with blade
     this.staff = new THREE.Group();
@@ -1114,6 +1127,16 @@ export class Warden extends Actor {
     const sh = W.shield.step([Math.sin(t * 0.8) * 0.04, 0.55 + (key === 'sweep' ? -p * 0.5 : 0) + yw * 0.3, Math.sin(t * 0.5) * 0.05 + ln * 0.4], dt);
     this.shield.rotation.x = sh[0]; this.shield.rotation.y = sh[1];
     this.shield.rotation.z += dt * 0.15;
+    {
+      // hand on the grip bar (shield space -> body space), elbow dropped and out, shoulder fixed on the torso
+      const g = this._hg || (this._hg = new THREE.Vector3()), sh = this._hs || (this._hs = new THREE.Vector3(-0.72, 2.38, 0.12)), el = this._he || (this._he = new THREE.Vector3());
+      this.shield.updateMatrix();
+      g.set(0, -0.15, -0.22).applyMatrix4(this.shield.matrix);
+      el.copy(sh).lerp(g, 0.5).add(this._hd || (this._hd = new THREE.Vector3(-0.22, -0.32, -0.08)));
+      const seg = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(this._up || (this._up = new THREE.Vector3(0, 1, 0)), this._dv || (this._dv = new THREE.Vector3()).copy(b).sub(a).normalize()); };
+      seg(this.holdParts.upper, sh, el); seg(this.holdParts.fore, el, g);
+      this.holdParts.fist.position.copy(g);
+    }
     // cloth and lamps are pendulums driven by the body's motion
     const cp = W.cape.step([-ln * 0.9 + Math.sin(t * 1.1) * 0.03, yw * 0.8 + Math.sin(t * 0.9) * 0.05, shift * 0.1], dt);
     this.cape.rotation.x = cp[0] * 0.25; this.cape.rotation.y = cp[1]; this.cape.rotation.z = cp[2] * 0.3;
