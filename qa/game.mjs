@@ -17,7 +17,7 @@ await sleep(1500);
 await b.eval(`(() => { __vt.stopPump(); const real = (window.__vt.base + window.__vt.now); window.__T = real + 50; window.__step = (n) => { for (let i = 0; i < n; i++) { window.__T += 1000 / 60; __vt.advance(1000 / 60); window.__domain.tick(window.__T); } }; window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; return 1; })()`);
 await sleep(300);
 await b.eval(`(() => { const g = window.__domain.game; window.__hp = setInterval(() => { g.health = 100; }, 50); 1 })()`);
-const st = () => b.eval(`(() => { const g = window.__domain.game, s = window.__domain.stage; return JSON.stringify({ st: g.status, ch: g.chapter?.id, intro: !!g.bossIntro, cine: !!s.cine, t: +g.t.toFixed(2), foe: g.foe && { hp: g.foe.hp } }); })()`);
+const st = () => b.eval(`(() => { const g = window.__domain.game, s = window.__domain.stage; return JSON.stringify({ st: g.status, ch: g.chapter?.id, intro: (g.introUntil || 0) > g.t, cine: !!s.cine, t: +g.t.toFixed(2), foe: g.foe && { hp: g.foe.hp } }); })()`);
 // advance until fight is live
 let n = 0; const INTRO = +(process.env.INTRO || 0); let ii = 0;
 for (let i = 0; i < 400; i++) {
@@ -32,6 +32,7 @@ if (+pre) await b.eval(`__step(${+pre})`);
 const list = keys ? keys.split(',') : [''];
 let idx = 0;
 for (const key of list) {
+  if (process.env.ACT) await b.eval(`window.__domain.act('${process.env.ACT}', 'qa')`);
   if (key) await b.eval(`(() => { const g = window.__domain.game; g.telegraph = { key: '${key}', resist: 'none', source: 'force', start: g.t, end: g.t + 1.5 }; g.foe && (g.foe.nextAt = g.t + 99); })()`);
   for (let f = 0; f * +every < +total; f++) {
     await b.eval(`__step(${+every})`);
