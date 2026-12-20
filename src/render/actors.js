@@ -787,6 +787,15 @@ export class Rival extends Actor {
       this.blade = kat.held; this.katana = kat;
       this.edge.parent?.remove(this.edge); this.edge.scale.set(0.5, 0.62, 1); this.edge.position.set(0, 0.5, 0.0045); kat.held.add(this.edge);
       rig.anim?.setArmed(false, true);
+      if (rig.anim) {
+        const tip = new THREE.Vector3(), base = new THREE.Vector3();
+        rig.anim.tipFn = () => { // tip height above the foe's ground plane
+          rig.scene.updateMatrixWorld(true);
+          kat.held.localToWorld(tip.set(0, 0.86, 0));
+          this.group.getWorldPosition(base);
+          return tip.y - base.y;
+        };
+      }
     }
     const blade = weapon || this.blade;
     if (!kat && rig.attach(blade, 'handR')) {
@@ -876,6 +885,7 @@ export class Rival extends Actor {
         b.scale.y = 0.5 + Math.random() * 1.2;
       });
     }
+    this.trail.visible = !this.rig?.anim; // the legacy ring slab was filling the upper third of the frame; BladeTrail carries the cut
     this.trailMat.opacity = damp(this.trailMat.opacity, this.kick > 0.4 ? 0.85 : 0, this.kick > 0.4 ? 40 : 9, dt);
     this.trail.rotation.z = key === 'cleave' ? 1.1 : key === 'dash' ? -0.2 : 0.5 + Math.sin(t * 9) * 0.5;
     this.trail.scale.setScalar(1 + (1 - this.kick) * 0.5);

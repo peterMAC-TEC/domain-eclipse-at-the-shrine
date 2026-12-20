@@ -49,7 +49,7 @@ const twoHand = (hR, bd, o = {}) => ({ hR, bd, bw: 1, th: 1, ...o });
 const ATTACKS = {
   cleave: {
     wind: [K(0), K(0.4, { ...twoHand([-0.12, 0.1, 0.3], [0, 0.6, 0.8]), ch: [-0.05, 0, 0], hip: [0, -0.14, -0.02] }, 'io'),
-      K(1, { ...twoHand([-0.09, 0.42, 0.0], [0, 0.95, -0.3]), ch: [-0.3, 0, 0], sp: [-0.12, 0, 0], hd: [-0.18, 0, 0], hip: [0, -0.1, -0.07], hipR: [-0.05, 0.12, 0], fR: [-0.07, 0, 0.0], fL: [0.12, 0, -0.2] }, 'in')],
+      K(1, { ...twoHand([-0.3, 0.4, -0.06], [-0.22, 0.88, -0.42]), ch: [-0.3, 0.12, 0], sp: [-0.12, 0, 0], hd: [-0.18, 0, 0], hip: [0, -0.1, -0.07], hipR: [-0.05, 0.12, 0], fR: [-0.07, 0, 0.0], fL: [0.12, 0, -0.2] }, 'in')],
     strike: [K(0.0), K(0.09, { ...twoHand([-0.07, 0.0, 0.5], [0, -0.3, 0.95]), ch: [0.6, 0, 0], sp: [0.3, 0, 0], hd: [0.18, 0, 0], hip: [0, -0.24, 0.2], fR: [-0.05, 0, 0.55], fL: [0.13, 0, -0.3] }, 'out5'),
       K(0.26, { ...twoHand([-0.07, -0.03, 0.52], [0, -0.35, 0.94]), ch: [0.64, 0, 0], sp: [0.32, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.26, 0.22], fR: [-0.05, 0, 0.55], fL: [0.13, 0, -0.3] }, 'io'),
       K(0.6, { ...twoHand([-0.1, -0.32, 0.38], [0, -0.85, 0.5]), ch: [0.5, 0, 0], sp: [0.25, 0, 0], hip: [0, -0.22, 0.14], fR: [-0.05, 0, 0.5], fL: [0.13, 0, -0.28] }, 'io'),
@@ -87,8 +87,8 @@ const ATTACKS = {
       K(1.2, {}, 'io5')],
   },
   stormfall: {
-    wind: [K(0), K(0.45, { ...twoHand([-0.06, 0.42, 0.12], [0, 1, 0.05]), ch: [-0.2, 0, 0], hip: [0, -0.1, 0] }, 'out'),
-      K(1, { ...twoHand([-0.05, 0.47, 0.1], [0, 1, 0.0]), ch: [-0.34, 0, 0], sp: [-0.15, 0, 0], hd: [-0.45, 0, 0], hip: [0, -0.06, -0.05], eL: [0.8, 0.3, -0.5], eR: [-0.8, 0.3, -0.5] }, 'io')],
+    wind: [K(0), K(0.45, { ...twoHand([-0.2, 0.38, 0.05], [-0.15, 0.95, -0.2]), ch: [-0.2, 0.06, 0], hip: [0, -0.1, 0] }, 'out'),
+      K(1, { ...twoHand([-0.32, 0.46, -0.05], [-0.25, 0.9, -0.38]), ch: [-0.34, 0.14, 0], sp: [-0.15, 0.06, 0], hd: [-0.2, -0.1, 0], hip: [0, -0.06, -0.05], eL: [0.8, 0.3, -0.5], eR: [-0.8, 0.3, -0.5] }, 'io')],
     strike: [K(0), K(0.12, { ...twoHand([-0.02, -0.18, 0.48], [0, -0.75, 0.65]), ch: [0.8, 0, 0], sp: [0.35, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.44, 0.25], fR: [-0.05, 0, 0.62], fL: [0.13, 0.0, -0.35] }, 'out5'),
       K(0.5, { ...twoHand([-0.02, -0.2, 0.46], [0, -0.78, 0.62]), ch: [0.8, 0, 0], hip: [0, -0.46, 0.25], fR: [-0.05, 0, 0.62], fL: [0.13, 0, -0.35] }, 'io'),
       K(1.5, {}, 'io5')],
@@ -102,6 +102,19 @@ for (const a of Object.values(ATTACKS)) {
     if (k.pose.ch) k.pose.ch = [Math.min(k.pose.ch[0], 0.3), k.pose.ch[1], k.pose.ch[2]];
     if (k.pose.sp) k.pose.sp = [Math.min(k.pose.sp[0], 0.1), k.pose.sp[1], k.pose.sp[2]];
     if (k.pose.hd) k.pose.hd = [Math.max(k.pose.hd[0], -0.3), k.pose.hd[1], k.pose.hd[2]];
+  }
+}
+
+// Smooth strikes: the first segment from the held wind-up to the first strike pose takes at least ~0.16 s and starts and
+// ends softly, so the blade travels as a visible arc over ~8 frames instead of teleporting overhead -> slam in 3.
+for (const a of Object.values(ATTACKS)) {
+  if (a.__smoothed) continue;
+  a.__smoothed = true;
+  const k1 = a.strike[1], want = 0.17;
+  if (k1 && k1.t < want) {
+    const shift = want - k1.t;
+    for (let i = 1; i < a.strike.length; i++) a.strike[i] = { ...a.strike[i], t: a.strike[i].t + shift };
+    a.strike[1].ease = 'io';
   }
 }
 
@@ -189,6 +202,7 @@ MOVES.wake = () => ({ dur: 7.4, fadeIn: 0.01, fadeOut: 0.7, keys: [K(0, LYING, '
   K(6.9, { hd: [-0.2, 0.3, 0], ch: [-0.02, 0.1, 0] }, 'io'), K(7.4, {}, 'io')] });
 MOVES.victory = MOVES.victory;
 
+const LIMB_BONES = ['UpperArm_L', 'UpperArm_R', 'LowerArm_L', 'LowerArm_R', 'Hand_L', 'Hand_R'];
 export const MOVE_NAMES = Object.keys(MOVES);
 
 // ------------------------------------------------------------------ the animator
@@ -399,6 +413,37 @@ export class Animator {
     for (const f of [out.fL, out.fR]) { f[2] = Math.max(-0.34, Math.min(0.42, f[2])); f[0] = Math.max(-0.4, Math.min(0.4, f[0])); }
     this.pose = out;
     this.skel.apply(out);
+    // the blade never goes through the floor: measure the tip after the solve and lift the hands by any deficit
+    if (this.tipFn && this.atk.w > 0.05) {
+      for (let it = 0; it < 2; it++) {
+        const y = this.tipFn();
+        if (y == null || y > 0.03) break;
+        const up = (0.03 - y) / Math.max(1e-3, this.rig.scene.scale.x) * 1.15;
+        out.hR[1] += up; out.hL[1] += up * out.th;
+        this.skel.apply(out);
+      }
+    }
+    this.limitSpin(dt);
+  }
+
+  /**
+   * Last line of defence against a pop: no limb bone may turn faster than ~2400 deg/s (40 deg per frame at 60 fps).
+   * IK elbow-plane flips and keyframe jumps that would snap a forearm in one frame are spread over a few frames instead.
+   */
+  limitSpin(dt) {
+    if (dt < 1e-4) return;
+    const maxA = (2400 * Math.PI / 180) * Math.max(dt, 1 / 90);
+    const prev = this._lq || (this._lq = {});
+    for (const n of LIMB_BONES) {
+      const b = this.skel.b[n];
+      if (!b) continue;
+      const q = prev[n];
+      if (q) {
+        const ang = q.angleTo(b.quaternion);
+        if (ang > maxA && ang < 3.0) b.quaternion.copy(q.clone().rotateTowards(b.quaternion, maxA));
+        q.copy(b.quaternion);
+      } else prev[n] = b.quaternion.clone();
+    }
   }
 
   updateAttack(dt, out, rdt = dt) {
@@ -415,7 +460,7 @@ export class Animator {
       if (a.t >= dur) { a.mode = 'none'; a.w = 0; return; }
     } else if (a.mode === 'release') target = 0;
     else if (a.mode === 'none') return;
-    a.w = damp(a.w, target, a.mode === 'strike' && target === 1 ? 40 : a.mode === 'wind' ? 12 : 6, rdt);
+    a.w = damp(a.w, target, a.mode === 'strike' && target === 1 ? 16 : a.mode === 'wind' ? 12 : 6, rdt);
     if (a.mode === 'release' && a.w < 0.01) { a.mode = 'none'; a.w = 0; return; }
     let sm;
     if (a.mode === 'strike') {
