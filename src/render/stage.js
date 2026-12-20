@@ -6,7 +6,7 @@ import { FX } from './fx.js';
 import { Seal } from './seal.js';
 import { ExecFX } from './execution.js';
 import { Post } from './post.js';
-import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from './util.js';
+import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive, glowSprite } from './util.js';
 import { CHAPTERS } from '../data/content.js';
 import { sceneFrame, sceneExists, sceneGround, sceneActors, dueCues, poseOffsets, risePose } from './cinema.js';
 
@@ -67,6 +67,13 @@ export class Stage {
       abbot: new Abbot(), rival: new Rival(), wraith: new Wraith(), beast: new Beast(), warden: new Warden(), wisp: new Wisp(), pilgrim: new Pilgrim(),
     };
     Object.entries(this.actors).forEach(([k, a]) => { if (k !== 'wisp') addOutline(a.group, 0.018); this.scene.add(a.group); });
+    // BOSS READABILITY RIG: a cold moonlit rim light behind/above the boss plus a soft backlight halo, both driven by
+    // bossLook(): the boss always separates from the dark scene (they fade out on death / outside duels).
+    this.bossRim = new THREE.PointLight(0x9cc0ff, 0, 18, 1.4);
+    this.bossHalo = glowSprite(0x7fa8ff, 1, 0);
+    this.bossHalo.renderOrder = -1; this.bossHalo.visible = false;
+    this.scene.add(this.bossRim, this.bossHalo);
+    this._bossLook = 0;
     this.RIM = { abbot: 0xa050ff, rival: 0x4ab8ff, wraith: 0x60d0ff, beast: 0xff4a1a, warden: 0x40ff9a, pilgrim: 0xffd0a0 };
     const HURT = { rival: [0.3, 0.8, 1.6], beast: [1.6, 0.5, 0.15], warden: [0.25, 1.4, 0.7], abbot: [1.0, 0.35, 1.6] };
     Object.entries(HURT).forEach(([k, c]) => { if (this.actors[k]) this.actors[k].hurtColor = c; });
@@ -204,6 +211,21 @@ export class Stage {
     this.world.swingBell?.(0.35);
     this.flashScreen(0xffe0b0, 0.18);
     this.kickShake(0.12);
+  }
+
+  /** Fade the cold rim light + backlight halo in behind the boss for the whole duel (and out otherwise). */
+  bossLook(game, dt) {
+    const on = !!this.foe && this.foe.group.visible && game.chapter?.kind === 'boss' && (game.status === 'fight' || game.status === 'execution');
+    this._bossLook = damp(this._bossLook, on ? 1 : 0, 3, dt);
+    const k = this._bossLook, h = AIM[this.foeKey] || 2, p = this.foePos;
+    this.bossRim.intensity = 40 * k;
+    this.bossHalo.visible = k > 0.01;
+    if (!this.bossHalo.visible) return;
+    this.bossRim.position.set(p.x - 2.5, p.y + h * 1.9, p.z - 3.2);
+    this.bossHalo.position.set(p.x, p.y + h * 0.95, p.z - 2.2);
+    this.bossHalo.scale.setScalar(h * 5.2);
+    this.bossHalo.material.color.set(FOE_TINT[this.foeKey] || 0x7fa8ff).lerp(this._haloCold ||= new THREE.Color(0x8fb4ff), 0.8);
+    this.bossHalo.material.opacity = 0.62 * k * (this.reduced ? 0.7 : 1);
   }
 
   /**
@@ -996,6 +1018,7 @@ export class Stage {
       } else a.update(dt, {});
     }
     this.guardBoss(game);
+    this.bossLook(game, dt);
     if (game.status === 'idle' && !this.sceneTouched?.abbot) { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
 
     for (let i = this.arcs.length - 1; i >= 0; i--) {
