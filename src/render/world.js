@@ -43,6 +43,38 @@ const MOODS = {
   3: { fog: 0x1a0f1f, density: 0.0084, amb: 0x34285a, hemiSky: 0x56449a, hemiGround: 0x2a1018, key: 0xe03a4a, fill: 0x9482e6, horizon: [0.36, 0.06, 0.13], zenith: [0.02, 0.012, 0.08], grow: 1.0, shaft: 0.9, rain: 0.55, ember: 1.3, wisp: [0.75, 0.45, 1.0], wispAmt: 0.8 },
 };
 
+
+// Per-chapter colour grade + atmosphere (ROUND 2 look pass). Layered over the three act MOODS so every chapter has its own palette:
+// tint/shade/hi split-tone the grade, rays drives screen-space god rays, expo lifts the scene lights, fogMul thickens or clears the volume.
+const GRADE_BASE = { sat: 0.94, tint: [1, 1, 1], shade: [0.86, 0.97, 1.14], hi: [1.06, 0.97, 0.93], lift: 0, contrast: 1, rays: 0.28, rayCol: [1, 0.7, 0.5], bloom: 0, thr: 1.0, vig: 0, expo: 1, fogMul: 1, shaft: 1, domTint: [0.78, 0.55, 1.3], domCol: [0.03, 0, 0.06], fogCol: null };
+const GRADE_KEYS = ['tint', 'shade', 'hi', 'rayCol', 'domTint', 'domCol'];
+const GRADES = {
+  forestGate: { sat: 0.92, tint: [0.96, 1.03, 1.0], shade: [0.72, 1.05, 1.12], lift: 0.004, contrast: 1.05, rays: 0.5, rayCol: [0.55, 0.9, 0.85], bloom: 0.1, thr: 0.9, expo: 1.1, fogMul: 1.3, shaft: 1.6 },
+  forestRun: { sat: 0.9, tint: [0.94, 1.05, 1.0], shade: [0.68, 1.06, 1.14], hi: [1.0, 1.0, 0.9], lift: 0.005, contrast: 1.07, rays: 0.62, rayCol: [0.55, 0.92, 0.85], bloom: 0.14, thr: 0.85, expo: 1.12, fogMul: 1.4, shaft: 1.9 },
+  rival: { sat: 0.96, tint: [1.08, 0.96, 0.93], shade: [0.9, 0.9, 1.1], contrast: 1.08, rays: 0.45, rayCol: [1, 0.5, 0.35], bloom: 0.12, thr: 0.9, expo: 1.12, fogMul: 1.1, shaft: 1.3 },
+  boon0: { tint: [1.05, 1.0, 0.94], rays: 0.4, rayCol: [1, 0.7, 0.45], expo: 1.12 },
+  // the Beast used to read as mud: lifted scene lights, a warm haze instead of near-black teal fog, clearer air so the far torii shows
+  beast: { sat: 0.98, tint: [1.1, 0.99, 0.9], shade: [0.85, 0.95, 1.2], hi: [1.16, 0.95, 0.84], lift: 0.013, contrast: 1.1, rays: 0.7, rayCol: [1, 0.55, 0.3], bloom: 0.16, thr: 0.8, expo: 1.5, fogMul: 0.78, shaft: 1.4, fogCol: 0x40262e },
+  boon1: { tint: [1.04, 1.0, 0.94], rays: 0.45, rayCol: [1, 0.72, 0.45], expo: 1.2, lift: 0.006 },
+  stairGate: { sat: 0.98, tint: [1.07, 1.0, 0.9], shade: [0.8, 0.95, 1.15], hi: [1.15, 1.0, 0.85], lift: 0.01, contrast: 1.08, rays: 0.85, rayCol: [1, 0.76, 0.46], bloom: 0.15, thr: 0.85, expo: 1.35, fogMul: 0.9, shaft: 1.5, fogCol: 0x3c2a32 },
+  approach: { sat: 0.98, tint: [1.07, 1.0, 0.9], shade: [0.78, 0.95, 1.18], hi: [1.15, 1.0, 0.85], lift: 0.011, contrast: 1.09, rays: 0.9, rayCol: [1, 0.74, 0.44], bloom: 0.16, thr: 0.82, expo: 1.4, fogMul: 0.88, shaft: 1.5, fogCol: 0x3c2a32 },
+  reveal: { sat: 1.0, tint: [1.05, 0.98, 0.94], hi: [1.2, 1.0, 0.85], lift: 0.008, contrast: 1.1, rays: 1.0, rayCol: [1, 0.75, 0.5], bloom: 0.18, thr: 0.8, expo: 1.3, fogMul: 0.85, shaft: 1.2 },
+  warden: { sat: 0.92, tint: [0.92, 1.07, 0.98], shade: [0.68, 1.1, 1.0], hi: [1.05, 1.1, 0.88], lift: 0.009, contrast: 1.09, rays: 0.5, rayCol: [0.6, 1, 0.75], bloom: 0.13, thr: 0.85, expo: 1.3, fogMul: 0.9, shaft: 1.2, fogCol: 0x1d3a36 },
+  boon2: { tint: [1.0, 1.02, 0.96], rays: 0.5, rayCol: [0.8, 1, 0.8], expo: 1.2 },
+  stairs: { ovr: { amb: 0x3a4478, hemiSky: 0x6a78b8, hemiGround: 0x3a2030 }, sat: 0.97, tint: [0.96, 1.0, 1.08], shade: [0.7, 0.9, 1.3], hi: [1.15, 0.9, 0.86], lift: 0.02, contrast: 1.1, rays: 1.0, rayCol: [1, 0.6, 0.55], bloom: 0.16, thr: 0.82, expo: 1.4, fogMul: 0.85, shaft: 1.6, fogCol: 0x2a2640 },
+  summitWalk: { sat: 0.95, tint: [1.04, 1.0, 0.94], hi: [1.2, 1.05, 0.88], lift: 0.01, rays: 0.9, rayCol: [1, 0.82, 0.55], bloom: 0.16, expo: 1.3, fogMul: 0.8 },
+  meditate: { sat: 0.85, tint: [1.0, 1.0, 1.0], shade: [0.8, 1.0, 1.1], hi: [1.25, 1.1, 0.88], lift: 0.01, contrast: 1.06, rays: 0.8, rayCol: [1, 0.86, 0.6], bloom: 0.2, thr: 0.8, expo: 1.25, fogMul: 0.8 },
+  // the finale is NOT the neon-purple of the Warden's summit: a bleached gold-white eclipse over charcoal-teal ash and bone-pale shrine stone
+  final: { ovr: { amb: 0x4a4c58, hemiSky: 0x9aa2b4, hemiGround: 0x3a2e22, key: 0xffd8a0, fill: 0xc4d2e4, horizon: [0.56, 0.36, 0.17], zenith: [0.008, 0.03, 0.05] }, sat: 0.74, tint: [1.04, 1.02, 0.93], shade: [0.66, 0.98, 1.1], hi: [1.28, 1.12, 0.84], lift: 0.008, contrast: 1.13, rays: 1.15, rayCol: [1, 0.88, 0.6], bloom: 0.22, thr: 0.75, expo: 1.2, fogMul: 0.95, shaft: 0.6, fogCol: 0x2c2b32, domTint: [1.02, 0.93, 0.8], domCol: [0.05, 0.045, 0.04] },
+  epilogue: { sat: 1.0, rays: 0.5, rayCol: [1, 0.85, 0.65], bloom: 0.1, lift: 0.006 },
+};
+const makeGrade = (id) => {
+  const g = { ...GRADE_BASE, ...(GRADES[id] || {}) };
+  GRADE_KEYS.forEach((k) => { g[k] = new THREE.Color(...g[k]); });
+  g.fogColT = g.fogCol != null ? new THREE.Color(g.fogCol) : null;
+  return g;
+};
+
 // ---------------------------------------------------------------------------------------------------------------
 // Height-aware fog: the mist sits in the valley and thins as the pilgrim climbs above it. Patched into three's fog
 // chunks so every material (terrain, trees, characters) shares the same atmosphere. Uses only mvPosition/viewMatrix.
@@ -561,6 +593,7 @@ export class World {
     scene.add(this.root);
     scene.fog = new THREE.FogExp2(MOODS[1].fog, MOODS[1].density);
     this.mood = { ...MOODS[1] };
+    this.grade = makeGrade(null); this.gradeT = this.grade;
     this.level = 1;
     this.fogColor = new THREE.Color(MOODS[1].fog);
     this.dawn = 0;
@@ -1532,18 +1565,28 @@ export class World {
     this.scene.add(this.rain);
   }
 
-  setMood(level, snap = false) {
+  setMood(level, snap = false, id = null) {
     this.level = level;
+    this.gradeT = makeGrade(id); if (snap) this.grade = makeGrade(id);
     this.moodTarget = MOODS[level] || MOODS[1];
     const t = this.moodTarget;
-    this.tgt = { fog: new THREE.Color(t.fog), amb: new THREE.Color(t.amb), hemiSky: new THREE.Color(t.hemiSky), hemiGround: new THREE.Color(t.hemiGround), key: new THREE.Color(t.key), fill: new THREE.Color(t.fill), hz: new THREE.Vector3(...t.horizon), zn: new THREE.Vector3(...t.zenith) };
+    this.tgt = { fog: this.gradeT.fogColT || new THREE.Color(t.fog), amb: new THREE.Color(t.amb), hemiSky: new THREE.Color(t.hemiSky), hemiGround: new THREE.Color(t.hemiGround), key: new THREE.Color(t.key), fill: new THREE.Color(t.fill), hz: new THREE.Vector3(...t.horizon), zn: new THREE.Vector3(...t.zenith) };
+    const o = this.gradeT.ovr; // chapter-specific light palette over the act mood (the finale is gold/bone, not the Warden's violet)
+    if (o) {
+      ['amb', 'hemiSky', 'hemiGround', 'key', 'fill'].forEach((n) => { if (o[n] != null) this.tgt[n] = new THREE.Color(o[n]); });
+      if (o.horizon) this.tgt.hz = new THREE.Vector3(...o.horizon);
+      if (o.zenith) this.tgt.zn = new THREE.Vector3(...o.zenith);
+    }
     if (snap) { this.applyMood(1); this.grow = t.grow ?? 0; }
   }
 
   applyMood(k) {
     const t = this.moodTarget;
     const m = this.mood;
-    m.density = lerp(m.density, t.density, k);
+    m.density = lerp(m.density, t.density * this.gradeT.fogMul, k);
+    const G = this.grade, GT = this.gradeT;
+    ['sat', 'lift', 'contrast', 'rays', 'bloom', 'thr', 'vig', 'expo', 'shaft'].forEach((n) => { G[n] = lerp(G[n], GT[n], k); });
+    GRADE_KEYS.forEach((n) => G[n].lerp(GT[n], k));
     const g = this.tgt;
     this.fogColor.lerp(g.fog, k);
     this.ambient.color.lerp(g.amb, k);
@@ -1611,12 +1654,12 @@ export class World {
     SURF_U.uEclipseK.value = 1 - dawn * 0.4 + pulse * 0.5;
 
     const fog = this.scene.fog;
-    fog.color.copy(this.fogColor).lerp(this._t.dawnCol, dawn * 0.85).lerp(this._t.domCol, domain * 0.92);
+    fog.color.copy(this.fogColor).lerp(this._t.dawnCol, dawn * 0.85).lerp(this.grade.domCol, domain * 0.92);
     fog.density = this.mood.density * (1 - dawn * 0.4) * (1 + domain * 0.5) * (1 + pk * 0.18);
     const sky = this.skyFlash || 0; // lightning in the clouds lights the whole scene for a moment
-    this.ambient.intensity = (0.85 + dawn * 1.0 + sky * 0.8) * (1 + smooth(-100, -176, cam.z) * 0.12);
-    this.hemi.intensity = 1.0 + dawn * 1.1 - domain * 0.35 + sky * 1.5;
-    this.key.intensity = (1.25 + dawn * 1.3 - domain * 0.8) * (1 + pk * 0.55 + this.grow * 0.12);
+    this.ambient.intensity = this.grade.expo * (0.85 + dawn * 1.0 + sky * 0.8) * (1 + smooth(-100, -176, cam.z) * 0.12);
+    this.hemi.intensity = this.grade.expo * (1.0 + dawn * 1.1 - domain * 0.35) + sky * 1.5;
+    this.key.intensity = (1.25 + dawn * 1.3 - domain * 0.8) * (0.7 + this.grade.expo * 0.3) * (1 + pk * 0.55 + this.grow * 0.12);
     this.fill.intensity = (0.95 + sky * 0.8) * (1 - domain * 0.7) + dawn * 0.5;
 
     // mist banks thin out when close, so they never wall the camera in
@@ -1633,7 +1676,7 @@ export class World {
     this.mist.material.uniforms.uTime.value = time;
     this.glows.material.uniforms.uTime.value = time;
     this.shafts.material.uniforms.uTime.value = time;
-    this.shafts.material.uniforms.uAmt.value = 0.7 * (mt.shaft ?? 1) * (1 - dawn * 0.8) * (1 - domain) * (1 + pk * 0.8);
+    this.shafts.material.uniforms.uAmt.value = 0.7 * this.grade.shaft * (mt.shaft ?? 1) * (1 - dawn * 0.8) * (1 - domain) * (1 + pk * 0.8);
     // zone culling along the road: higher up the mist is thinner, so the view distance grows with altitude
     const rk = (1 + smooth(2, 16, cam.y) * 1.3) * (this.quality === 'low' ? 0.72 : 1);
     for (let i = 0, n = this.zones.length; i < n; i++) {
