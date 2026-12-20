@@ -421,6 +421,7 @@ export class Stage {
       }
       case 'phase': {
         this.pulse = 1;
+        this.world.surge(1);
         this.kickShake(0.8);
         this.flashScreen(0xff3a5a, 0.18);
         this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xff4a6a, 18, 0.9);
@@ -429,6 +430,7 @@ export class Stage {
       }
       case 'hollowed': this.fx.ring(aim, 0xc27aff, 10, 1.0, { faceCamera: true }); this.flashScreen(0xc27aff, 0.2); break;
       case 'bossDown': {
+        this.world.surge(0.7);
         if (payload === 'final') break;
         this.charmed = false; this.portal = null; this.charmKey = this.foeKey;
         if (game.executedBoss) { this.deathDone = true; this.charmSample = this.foe ? this.seal.sample(this.foe.group, FOE_TINT[this.foeKey] || 0xffffff) : null; break; } // the execution already played the death

@@ -35,10 +35,12 @@ export const groundY = (x, z) => {
   return y;
 };
 
+// grow: how far the eclipse has progressed (the black moon swells and its corona flares act by act); shaft / rain / ember scale the
+// weather layers per act: warm and quiet in the village, cold wet forest, then a hot crimson sky and rising ash on the summit.
 const MOODS = {
-  1: { fog: 0x1c1626, density: 0.0094, amb: 0x2a3252, hemiSky: 0x4b5a8c, hemiGround: 0x2a1519, key: 0xc2433c, fill: 0x7f93d8, horizon: [0.3, 0.07, 0.11], zenith: [0.018, 0.02, 0.06] },
-  2: { fog: 0x171220, density: 0.0094, amb: 0x2a2c52, hemiSky: 0x484f88, hemiGround: 0x241216, key: 0xc83a3e, fill: 0x7a88d4, horizon: [0.27, 0.06, 0.12], zenith: [0.015, 0.018, 0.065] },
-  3: { fog: 0x130f1f, density: 0.0088, amb: 0x2b2a58, hemiSky: 0x4a4a92, hemiGround: 0x1d1018, key: 0xcc3a52, fill: 0x8a86e0, horizon: [0.24, 0.06, 0.15], zenith: [0.014, 0.015, 0.07] },
+  1: { fog: 0x1c1626, density: 0.0094, amb: 0x2a3252, hemiSky: 0x4b5a8c, hemiGround: 0x2a1519, key: 0xc2433c, fill: 0x7f93d8, horizon: [0.3, 0.07, 0.11], zenith: [0.018, 0.02, 0.06], grow: 0.0, shaft: 0.8, rain: 0.7, ember: 0.9 },
+  2: { fog: 0x111a24, density: 0.0102, amb: 0x243a52, hemiSky: 0x3c5a86, hemiGround: 0x1a1a1c, key: 0xbf3a46, fill: 0x6f9ad0, horizon: [0.25, 0.07, 0.13], zenith: [0.012, 0.022, 0.07], grow: 0.5, shaft: 1.0, rain: 1.0, ember: 0.7 },
+  3: { fog: 0x1a0f1f, density: 0.0084, amb: 0x34285a, hemiSky: 0x56449a, hemiGround: 0x2a1018, key: 0xe03a4a, fill: 0x9482e6, horizon: [0.36, 0.06, 0.13], zenith: [0.02, 0.012, 0.08], grow: 1.0, shaft: 0.9, rain: 0.55, ember: 1.3 },
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -68,7 +70,7 @@ patchFog();
 const SKY_VERT = 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 const SKY_FRAG = /* glsl */ `
 varying vec3 vDir;
-uniform float uTime, uEclipse, uDomain, uDawn, uPulse;
+uniform float uTime, uEclipse, uDomain, uDawn, uPulse, uGrow;
 uniform vec3 uHorizon, uZenith;
   uniform sampler2D uNightPlate, uDawnPlate; uniform float uPlateReady, uDawnPlateReady;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
@@ -91,7 +93,7 @@ void main(){
   col += vec3(.75,.8,1.) * st * tw * smoothstep(.06,.5,h) * (1.-uDawn) * .7;
   vec3 E = normalize(vec3(0.0,0.46,-1.0));
   float ang = acos(clamp(dot(d,E),-1.,1.));
-  float R = 0.19;
+  float R = 0.185 + uGrow * 0.022 + uPulse * 0.006;
   float corona = exp(-max(ang-R,0.)*9.5);
   vec2 cp=vec2(atan(d.x,-d.z)*6.5, d.y*5.4) + vec2(uTime*.014, -.1);
   float clouds=cloud(cp+vec2(cloud(cp*.52)*2.2,0.));
@@ -105,10 +107,13 @@ void main(){
   float ring = exp(-abs(ang-R*1.03-irregular)*140.);
   float body = 1. - smoothstep(R-0.006, R, ang);
   vec3 coronaCol = mix(vec3(.9,.2,.16), vec3(1.0,.8,.7), ring);
-  float flick = 1. + .1*sin(uTime*1.7) + uPulse*.9;
+  float flick = 1. + .1*sin(uTime*1.7) + .05*sin(uTime*5.3) + uPulse*.9 + uGrow*.18;
   float rayA = atan(d.y-E.y, d.x);
   float rays = pow(abs(sin(rayA*9. + uTime*.03 + sin(rayA*23.)*.6)), 14.) * exp(-max(ang-R,0.)*4.2) * smoothstep(R, R+.02, ang);
-  col += vec3(.75,.22,.2) * rays * .55 * uEclipse * (1.-uDawn);
+  col += vec3(.75,.22,.2) * rays * (.55 + uGrow*.35 + uPulse*.5) * uEclipse * (1.-uDawn);
+  // slow breathing crepuscular fan sweeping out of the corona
+  float fan = pow(abs(sin(rayA*5. - uTime*.05)), 6.) * exp(-max(ang-R,0.)*2.4) * smoothstep(R, R+.05, ang);
+  col += vec3(.5,.12,.1) * fan * (.18 + uGrow*.2 + uPulse*.25) * uEclipse * (1.-uDawn);
   // slow clouds catch the red rim from below the corona
   col += vec3(.5,.07,.06) * bands * corona * 1.1 * uEclipse * (1.-uDawn);
   col += coronaCol * (corona*0.42 + ring*2.1) * uEclipse * flick;
@@ -561,6 +566,9 @@ export class World {
     this.dawn = 0;
     this.domain = 0;
     this.pulse = 0;
+    this.phaseK = 0; // smoothed boss-phase surge (0..1): drives sky, light and weather reactions
+    this.grow = 0;
+    this.gust = 0;
     this.quality = detectQuality();
     this.phone = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820));
     this.density = this.phone ? 0.6 : 1; // build once; setQuality() trims instance counts afterwards
@@ -713,7 +721,7 @@ export class World {
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: {
-        uTime: { value: 0 }, uEclipse: { value: 1 }, uDomain: { value: 0 }, uDawn: { value: 0 }, uPulse: { value: 0 },
+        uTime: { value: 0 }, uEclipse: { value: 1 }, uDomain: { value: 0 }, uDawn: { value: 0 }, uPulse: { value: 0 }, uGrow: { value: 0 },
         uNightPlate: { value: null }, uDawnPlate: { value: null }, uPlateReady: { value: 0 }, uDawnPlateReady: { value: 0 },
         uHorizon: { value: new THREE.Vector3(...MOODS[1].horizon) }, uZenith: { value: new THREE.Vector3(...MOODS[1].zenith) },
       },
@@ -1487,7 +1495,7 @@ export class World {
     this.moodTarget = MOODS[level] || MOODS[1];
     const t = this.moodTarget;
     this.tgt = { fog: new THREE.Color(t.fog), amb: new THREE.Color(t.amb), hemiSky: new THREE.Color(t.hemiSky), hemiGround: new THREE.Color(t.hemiGround), key: new THREE.Color(t.key), fill: new THREE.Color(t.fill), hz: new THREE.Vector3(...t.horizon), zn: new THREE.Vector3(...t.zenith) };
-    if (snap) this.applyMood(1);
+    if (snap) { this.applyMood(1); this.grow = t.grow ?? 0; }
   }
 
   applyMood(k) {
@@ -1503,7 +1511,12 @@ export class World {
     this.fill.color.lerp(g.fill, k);
     this.skyMat.uniforms.uHorizon.value.lerp(g.hz, k);
     this.skyMat.uniforms.uZenith.value.lerp(g.zn, k);
+    const tg = t.grow ?? 0;
+    this.grow += (tg - this.grow) * Math.min(1, k * 0.5); // the eclipse deepens slowly between chapters
   }
+
+  /** a boss phase change / big beat: weather and light surge, then settle (damped each frame in update) */
+  surge(a = 1) { this.phaseK = Math.max(this.phaseK, a); this.gust = Math.max(this.gust, a); }
 
   swingBell(amount) { this.bellPivot.rotation.z = amount; this.bellGlow.material.opacity = clamp(Math.abs(amount) * 2.5); }
 
@@ -1511,6 +1524,8 @@ export class World {
   update(dt, time, cam, { dawn = 0, domain = 0, eclipse = 1, pulse = 0, foePos = null, foeColor = 0xff3a3a, foePower = 0 } = {}) {
     this.time = time;
     this.applyMood(Math.min(1, dt * 1.4));
+    this.phaseK *= Math.exp(-dt * 0.7); this.gust *= Math.exp(-dt * 1.6);
+    const pk = Math.min(1, this.phaseK), mt = this.moodTarget || MOODS[1];
     this.dawn = dawn;
     this.domain = domain;
     const u = this.skyMat.uniforms;
@@ -1518,7 +1533,8 @@ export class World {
     u.uDawn.value = dawn;
     u.uDomain.value = domain;
     u.uEclipse.value = eclipse;
-    u.uPulse.value = pulse;
+    u.uPulse.value = pulse + pk * 0.8;
+    u.uGrow.value = this.grow;
     this.sky.position.copy(cam);
     const zone = cam.z > -62 ? 0 : cam.z > -126 ? 0.6 : 1.8;
     this.leafMat.uniforms.uTime.value = time;
@@ -1527,11 +1543,12 @@ export class World {
     this.leafMat.uniforms.uZone.value = lerp(this.leafMat.uniforms.uZone.value, zone, Math.min(1, dt * 0.8));
     this.emberMat.uniforms.uTime.value = time;
     this.emberMat.uniforms.uCam.value.copy(cam);
+    this.emberMat.uniforms.uScale.value = lerp(this.emberMat.uniforms.uScale.value, (mt.ember ?? 1) * (1 + pk * 0.6), Math.min(1, dt * 1.5));
     this.ashMat.uniforms.uTime.value = time;
     this.ashMat.uniforms.uCam.value.copy(cam);
     this.rainMat.uniforms.uTime.value = time;
     this.rainMat.uniforms.uCam.value.copy(cam);
-    this.rainMat.uniforms.uAmt.value = (1 - dawn * 0.9) * (1 - domain);
+    this.rainMat.uniforms.uAmt.value = (1 - dawn * 0.9) * (1 - domain) * (mt.rain ?? 1) * (1 + pk * 0.5);
     WIND.uWind.value = time;
     if (this.clearEmbers) {
       this.clearEmbers.material.uniforms.uTime.value = time;
@@ -1547,11 +1564,11 @@ export class World {
 
     const fog = this.scene.fog;
     fog.color.copy(this.fogColor).lerp(this._t.dawnCol, dawn * 0.85).lerp(this._t.domCol, domain * 0.92);
-    fog.density = this.mood.density * (1 - dawn * 0.4) * (1 + domain * 0.5);
+    fog.density = this.mood.density * (1 - dawn * 0.4) * (1 + domain * 0.5) * (1 + pk * 0.18);
     const sky = this.skyFlash || 0; // lightning in the clouds lights the whole scene for a moment
     this.ambient.intensity = (0.85 + dawn * 1.0 + sky * 0.8) * (1 + smooth(-100, -176, cam.z) * 0.12);
     this.hemi.intensity = 1.0 + dawn * 1.1 - domain * 0.35 + sky * 1.5;
-    this.key.intensity = 1.25 + dawn * 1.3 - domain * 0.8;
+    this.key.intensity = (1.25 + dawn * 1.3 - domain * 0.8) * (1 + pk * 0.55 + this.grow * 0.12);
     this.fill.intensity = (0.95 + sky * 0.8) * (1 - domain * 0.7) + dawn * 0.5;
 
     // mist banks thin out when close, so they never wall the camera in
@@ -1568,7 +1585,7 @@ export class World {
     this.mist.material.uniforms.uTime.value = time;
     this.glows.material.uniforms.uTime.value = time;
     this.shafts.material.uniforms.uTime.value = time;
-    this.shafts.material.uniforms.uAmt.value = 0.7 * (1 - dawn * 0.8) * (1 - domain);
+    this.shafts.material.uniforms.uAmt.value = 0.7 * (mt.shaft ?? 1) * (1 - dawn * 0.8) * (1 - domain) * (1 + pk * 0.8);
     // zone culling along the road: higher up the mist is thinner, so the view distance grows with altitude
     const rk = (1 + smooth(2, 16, cam.y) * 1.3) * (this.quality === 'low' ? 0.72 : 1);
     for (let i = 0, n = this.zones.length; i < n; i++) {
@@ -1592,7 +1609,9 @@ export class World {
         this.lampLights[k].position.copy(this.lanterns[best]);
       }
     }
-    this.lampLights.forEach((l, i) => { l.intensity = (6 + Math.sin(time * 7 + i * 2.1) * 0.9 + Math.sin(time * 13 + i) * 0.5) * (1 - domain * 0.8); });
+    this.lampLights.forEach((l, i) => { const gut = 1 - this.gust * (0.35 + 0.25 * Math.sin(time * 23 + i * 3.7)); // wind gusts and boss surges gutter the flames
+      l.intensity = (6 + Math.sin(time * 7 + i * 2.1) * 0.9 + Math.sin(time * 13 + i) * 0.5 + Math.sin(time * 31 + i * 5.3) * 0.25) * gut * (1 - domain * 0.8);
+    });
     if (foePos) {
       // above and slightly in front: it tints the boss's top and edges instead of flooding the whole body in one colour
       // (at 8 + 22x it turned the Warden radioactive green and Kagero into a pale ghost on every wind-up and hit)
