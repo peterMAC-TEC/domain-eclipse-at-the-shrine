@@ -10,7 +10,7 @@ import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from '.
 import { CHAPTERS } from '../data/content.js';
 import { sceneFrame, sceneExists, sceneGround, sceneActors, dueCues, poseOffsets, risePose } from './cinema.js';
 
-const AK = (k) => (k === 'ren' ? 'pilgrim' : k);
+const AK = (k) => (k === 'ren' ? 'pilgrim' : k === 'kagero' ? 'rival' : k);
 const RAD = Math.PI / 180;
 
 const camY = (z) => terrainY(z) + 1.65;
