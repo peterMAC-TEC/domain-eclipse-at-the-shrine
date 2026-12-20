@@ -1024,3 +1024,9 @@ body.fell #title-card { opacity: 0 !important; transition: opacity .2s; }
 .defeat { top: 35%; }
 .defeat strong, .defeat em { display: table; margin-left: auto; margin-right: auto; padding: .25em .9em; background: radial-gradient(ellipse at center, rgba(8, 6, 10, .72), rgba(8, 6, 10, .38) 70%, transparent); border-radius: 4px; }
 @media (max-width: 700px) { .defeat { top: 38%; } .defeat b { font-size: clamp(4rem, 18vw, 6rem); } .defeat strong { letter-spacing: .32em; } }
+
+/* wind-up cue: a white-gold frame snaps on 0.4 s before a boss strike lands. Red = slow danger build, white = "now". */
+.fx-layer::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 4px rgba(255, 250, 225, .95), inset 0 0 90px 14px rgba(255, 236, 170, .5); }
+body.windup .fx-layer::after { animation: windup-cue .42s ease-out both; }
+@keyframes windup-cue { 0% { opacity: 1; } 55% { opacity: .55; } 100% { opacity: 0; } }
+body.reduced.windup .fx-layer::after { animation: none; opacity: .5; }

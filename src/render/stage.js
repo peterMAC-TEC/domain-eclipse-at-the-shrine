@@ -348,12 +348,25 @@ export class Stage {
         this.fovKick = Math.max(this.fovKick, -5 - payload.dmg * 0.1);
         break;
       }
+      case 'strikeNear': {
+        // 0.4 s wind-up cue: a white-hot flash + a ring snapping inward on the boss. White/gold on purpose, so it never
+        // hides in the Abbot's neon reds and purples (the red vignette is the slow danger build, this is the "now" cue).
+        if (!this.foe) break;
+        const wp = this.foePos.clone().setY(this.foePos.y + 1.3);
+        this.fx.ring(wp, 0xffffff, 3.2, 0.4);
+        this.fx.flash?.(wp, 0xffffff, 3.2, 0.3);
+        this.flashScreen(0xfff6dc, 0.14);
+        this.kickShake(0.12);
+        this.pulse = 0.8;
+        break;
+      }
       case 'block': {
         if (this.foe) this.foe.kick = payload.perfect ? 0.2 : 0.7;
         this.fx.guardHit(payload.perfect);
         this.spawnArc(this.camera.position.clone().addScaledVector(this.v.set(0, 0, -1).applyQuaternion(this.camera.quaternion), 1.6), payload.perfect ? 0xffe9a0 : 0x91e3e3, 1.6);
         this.kickShake(payload.perfect ? 0.45 : 0.22);
-        this.hitstop = payload.perfect ? 0.1 : 0.04;
+        this.hitstop = payload.perfect ? 0.12 : 0.04;
+        if (payload.perfect) this.fx.sparks(this.camera.position.clone().addScaledVector(this.v.set(0, -0.2, -1.6).applyQuaternion(this.camera.quaternion), 1), 0xffe27a, 34);
         this.punchV += payload.perfect ? 1.2 : 2.2;
         if (this.foe && payload.perfect) this.foe.knock?.(0.9);
         if (payload.perfect) { this.flashScreen(0xfff0a0, 0.18); this.fovKick = 6; this.impact = 0.06; this.slowMo(0.4, 0.4); }
@@ -453,6 +466,8 @@ export class Stage {
         this.fx.crossedSeal(aim);
         this.pulse = 1;
         this.fovKick = -8;
+        this.kickShake(0.55); this.hitstop = Math.max(this.hitstop, 0.12); // the finisher lands with weight
+        this.fx.sparks(aim, 0xffd36a, 40);
         break;
       }
       case 'shatter': {
@@ -461,6 +476,7 @@ export class Stage {
         this.flashScreen(0xffffff, 0.95);
         this.kickShake(1);
         this.hitstop = 0.2;
+        this.fx.sparks(aim, 0xffffff, 60);
         this.fx.domainClose();
         this.charmed = false; this.charmKey = this.foeKey; // the final guardian is sealed by the Domain, not by bossDown
         if (this.foe && this.foe.group.visible) this.sealAway(this.seal.sample(this.foe.group, FOE_TINT[this.foeKey] || 0xa040ff), this.foeKey);
@@ -511,7 +527,7 @@ export class Stage {
       case 'beat': this.exec.beat(payload.beat, game); break;
       case 'execInput': {
         this.flashScreen(payload.quality === 'perfect' ? 0xffe7a0 : 0xffffff, 0.3);
-        if (payload.quality === 'perfect') this.fx.ring(aim, 0xffd36a, 9, 0.7, { faceCamera: true });
+        if (payload.quality === 'perfect') { this.fx.ring(aim, 0xffd36a, 9, 0.7, { faceCamera: true }); this.fx.sparks(aim, 0xffd36a, 30); this.kickShake(0.4); this.hitstop = Math.max(this.hitstop, 0.09); }
         break;
       }
       case 'execFail': this.exec.fail(); break;
