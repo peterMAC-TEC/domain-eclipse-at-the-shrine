@@ -50,6 +50,22 @@ export function simulate(diff, boss, p, seedBase, runs = 200) {
   return { first: +(attempts.win1 / n).toFixed(2), within2: +((attempts.win1 + attempts.win2) / n).toFixed(2), within3: +(1 - attempts.lose / n).toFixed(2), secs: Math.round(secs / n) };
 }
 if (process.argv[1].endsWith('firstboss.mjs')) {
+  if (process.argv[2] === 'all') {
+    const out = {};
+    for (const [boss, label] of [['rival', 'Kagero'], ['beast', 'Beast'], ['warden', 'Warden'], ['final', 'Abbot']]) for (const [name, p] of Object.entries(PLAYERS)) out[`${label.padEnd(6)} ${name}`] = simulate((process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'mid'), boss, p, 4242, 100);
+    console.table(out);
+    if (process.argv.includes('--assert')) {
+      const names = ['Kagero', 'Beast ', 'Warden', 'Abbot '];
+      const avg = names.map((n) => out[`${n} average`]), weak = names.map((n) => out[`${n} weak`]);
+      const errs = [];
+      avg.forEach((r, i) => { if (r.within2 < 0.95) errs.push(`${names[i]} average within2 ${r.within2}`); if (r.secs < 45 || r.secs > 130) errs.push(`${names[i]} average fight ${r.secs}s outside 45-130s`); });
+      weak.forEach((r, i) => { if (r.within3 < 0.8) errs.push(`${names[i]} weak within3 ${r.within3}`); });
+      if (!(avg[0].secs <= avg[1].secs + 8 && avg[1].secs < avg[2].secs && avg[2].secs < avg[3].secs)) errs.push('fight length should rise Kagero -> Beast -> Warden -> Abbot');
+      if (!(weak[0].first >= weak[3].first)) errs.push('weak players should find the Abbot harder than Kagero');
+      if (errs.length) { console.log('FAIL', errs.join('; ')); process.exit(1); }
+    }
+    process.exit(0);
+  }
   const diffs = process.argv[2] && !process.argv[2].startsWith('--') ? [process.argv[2]] : ['peace', 'mid', 'lapse'];
   const out = {};
   for (const d of diffs) for (const [name, p] of Object.entries(PLAYERS)) out[`${d.padEnd(5)} ${name}`] = simulate(d, 'rival', p, 4242);
