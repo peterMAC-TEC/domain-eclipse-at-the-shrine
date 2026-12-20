@@ -184,9 +184,19 @@ export class FX {
     }
   }
 
+  /** Factor (<=1) that keeps an effect of world `radius` at `pos` within `frac` of the screen's half-height.
+   *  Effects born in Ren's hands sit ~0.5 m from the lens, where a "1.3 unit" glow is bigger than the screen. */
+  capNear(pos, radius, frac = 0.4) {
+    const d = pos.distanceTo(this.camera.position);
+    if (d > 4) return 1;
+    return Math.min(1, (d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * frac) / Math.max(1e-4, radius));
+  }
+
   flash(pos, color, scale = 4, dur = 0.35, k = 1) {
     // kept smaller and dimmer than before: big white blooms used to swallow the boss on every hit
     scale *= 0.55; k *= 0.6;
+    // a flash born at the hand stays a soft glow on the hand, never a screen wash
+    { const cap = this.capNear(pos, scale * 1.05, 0.28); scale *= cap; if (cap < 1) k *= 0.8; }
     const s = glowSprite(color, scale, 1);
     s.position.copy(pos);
     this.scene.add(s);
@@ -258,11 +268,13 @@ export class FX {
     for (const o of [core, halo, ring, ring2]) o.position.copy(pos);
     if (quat) { ring.quaternion.copy(quat); ring2.quaternion.copy(quat); }
     ring.rotateZ(c.spin); ring2.rotateZ(-c.spin * 1.4);
-    core.scale.setScalar((key === 'slash' ? 0.015 : 0.03 + 0.06 * level) * flick * (key === 'domain' ? 1.4 : 1));
-    if (key === 'slash') core.scale.set(0.012, 0.05 + 0.12 * level, 0.012);
-    halo.scale.setScalar((0.3 + 0.6 * level) * flick * big * (key === 'slash' ? 0.6 : 1));
-    halo.material.opacity = 0.5; // soft glow in the palm, never a screen-wide wash
-    const rs = key === 'guard' ? 0.06 + 0.16 * level : key === 'domain' ? 0.05 + 0.24 * level : 0.05 + 0.08 * level;
+    // the orb sits in the hand ~0.5 m from the lens: keep the whole thing small and soft, hand-sized, with the enemy in the clear
+    const hhN = this.capNear(pos, 1, 1); // half-height of the view at the hand, in world units (capNear with radius 1)
+    core.scale.setScalar(Math.min((key === 'slash' ? 0.015 : 0.02 + 0.035 * level) * flick * (key === 'domain' ? 1.2 : 1), hhN * 0.14));
+    if (key === 'slash') core.scale.set(0.01, Math.min(0.04 + 0.08 * level, hhN * 0.3), 0.01);
+    halo.scale.setScalar(Math.min((0.14 + 0.2 * level) * flick * big * (key === 'slash' ? 0.6 : 1), hhN * 0.6));
+    halo.material.opacity = 0.42 + 0.1 * level; // soft glow in the palm, never a screen-wide wash
+    const rs = Math.min(key === 'guard' ? 0.05 + 0.1 * level : key === 'domain' ? 0.05 + 0.12 * level : 0.04 + 0.05 * level, hhN * 0.5);
     ring.scale.setScalar(rs); ring2.scale.setScalar(rs * 0.72);
     ring.material.opacity = 0.35 + 0.65 * level; ring2.material.opacity = 0.25 + 0.5 * level;
     const col = level > 0.95 ? LOOK.hot : LOOK.part;
@@ -344,8 +356,9 @@ export class FX {
   handFlare(pos, key) {
     const color = { red: 0xff7a2a, blue: 0x5aa8ff, guard: 0x6fe8ff, slash: 0xffb8ff, domain: 0xb06aff }[key];
     if (!color) return;
-    this.flash(pos, color, key === 'domain' ? 3 : 1.2, 0.25);
-    this.burst(pos, color, key === 'domain' ? 40 : 18, key === 'domain' ? 2.5 : 1.4, 0.35, 0.06, 0);
+    // 80 ms, soft and centred on the hand (the old 250 ms bloom whited out the middle of the screen for ~3 frames)
+    this.flash(pos, color, key === 'domain' ? 1.6 : 0.8, 0.08, 0.9);
+    this.burst(pos, color, key === 'domain' ? 22 : 12, key === 'domain' ? 0.9 : 0.6, 0.35, 0.014, 0);
   }
 
   red(from, to, color, charge = 0) {
@@ -373,14 +386,16 @@ export class FX {
       orb.visible = halo.visible = streak.visible = it.t >= delay && k < 1;
       orb.position.lerpVectors(start, end, e);
       halo.position.copy(orb.position);
-      orb.scale.setScalar((0.12 + 0.2 * e) * big * sc);
+      // born in the hand 0.5 m from the lens: cap every part's apparent size, so the ball grows out of the palm as it flies away
+      const nc = this.capNear(orb.position, (1.3 + e * 1.6) * big * sc * 0.5, 0.34);
+      orb.scale.setScalar((0.12 + 0.2 * e) * big * sc * nc);
       const os = orb.scale.x, sl = os * (2.5 + 3 * (1 - e)); // long while it is fast, shorter as it arrives
       streak.scale.set(os * 0.7, os * 0.7, sl);
       streak.position.copy(orb.position).addScaledVector(dir, -sl * 0.8);
-      halo.scale.setScalar((1.3 + e * 1.6) * big * sc);
-      halo.material.opacity = 0.9 - e * 0.35;
+      halo.scale.setScalar((1.3 + e * 1.6) * big * sc * nc);
+      halo.material.opacity = (0.9 - e * 0.35) * (0.45 + 0.55 * nc);
       // fire trail: embers rise as the ball flies
-      if (orb.visible) for (let i = 0; i < 3 + charge * 4; i++) this.parts.emit(orb.position.x + rand(-0.05, 0.05) * big, orb.position.y + rand(-0.05, 0.05) * big, orb.position.z, rand(-0.5, 0.5), rand(0.2, 1.2), rand(-0.5, 0.5), 0.45, 0.13 * big, i % 2 ? color : 0xffc060, 0);
+      if (orb.visible) for (let i = 0; i < 3 + charge * 4; i++) this.parts.emit(orb.position.x + rand(-0.05, 0.05) * big * nc, orb.position.y + rand(-0.05, 0.05) * big * nc, orb.position.z, rand(-0.5, 0.5) * nc, rand(0.2, 1.2) * nc, rand(-0.5, 0.5), 0.45, 0.13 * big * nc, i % 2 ? color : 0xffc060, 0);
       if (!it.hit && k >= 1) {
         it.hit = true;
         const f = this.fit(end, 4.5 * big, 0.75);
