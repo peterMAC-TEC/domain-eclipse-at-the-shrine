@@ -4,7 +4,7 @@
 const PI = Math.PI;
 
 // ---- palette
-const FUR = 0x43241a, FUR_D = 0x1d1012, EMBER = 0xd8541e, EMBER_D = 0x8a2a12, BONE = 0xeee2cf, CLAW = 0x0c0709, BELLY = 0x4a2418;
+const FUR = 0x7a4430, FUR_D = 0x3c1e1e, EMBER = 0xd8541e, EMBER_D = 0x8a2a12, BONE = 0xeee2cf, CLAW = 0x0c0709, BELLY = 0x4a2418;
 
 export const SCULPTS = {
   // ================================================================ THE FOURFOLD BEAST
