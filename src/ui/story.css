@@ -1,0 +1,41 @@
+/* Story presentation: speaker plate, ascent bar, objective. Loaded before phone.css. */
+.il-plate { display: flex; width: max-content; max-width: 100%; align-items: center; gap: .7em; margin: 0 auto .7em; padding: .28em 1.1em .28em .3em; background: rgba(6, 4, 8, .82); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 3px solid var(--c);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 28%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.il-plate .kj { display: grid; place-items: center; width: 2.1em; height: 2.1em; font: 700 1.15rem 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; color: #0b0608; background: var(--c); }
+.il-plate .nm { font: 700 .74rem var(--hud, sans-serif); letter-spacing: .34em; color: var(--c); }
+.interlude #il-text em { font-style: normal; color: #ffd9a0; text-shadow: 0 0 12px rgba(255, 190, 110, .45), 0 2px 10px #000; }
+.interlude #il-text.speech { font-style: normal; font-weight: 500; letter-spacing: .01em; }
+/* ascent: a thin line up the screen's top edge. Fill = how far up the mountain; marks = the four guardians */
+.ascent { position: fixed; left: 50%; top: 6px; translate: -50% 0; width: min(46vw, 420px); height: 14px; z-index: 6; pointer-events: none; opacity: .88; transition: opacity .5s; }
+.ascent[hidden] { display: none; }
+.ascent::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: rgba(241, 232, 226, .16); }
+.ascent .as-fill { position: absolute; left: 0; top: 6px; height: 2px; width: calc(var(--alt, 0) * 100%); background: linear-gradient(90deg, #7a2a22, #e4503a 60%, #ffd9a0); box-shadow: 0 0 8px #e4503a; transition: width 1.4s cubic-bezier(.2, .8, .2, 1); }
+.ascent .as-glow { position: absolute; left: 0; right: 0; top: 3px; height: 8px; opacity: calc(var(--alt, 0) * .9); background: radial-gradient(ellipse at calc(var(--alt, 0) * 100%) 50%, rgba(255, 190, 110, .55), transparent 55%); transition: opacity 1.4s; }
+.ascent .as-ren { position: absolute; top: 3px; left: calc(var(--alt, 0) * 100%); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff2dc; box-shadow: 0 0 10px #ffd9a0; transition: left 1.4s cubic-bezier(.2, .8, .2, 1); }
+.ascent .as-mark { position: absolute; top: -4px; left: var(--a); translate: -50% 0; font: 700 .58rem 'Hiragino Mincho ProN', 'Yu Mincho', serif; color: var(--h); opacity: .55; text-shadow: 0 0 6px #000; }
+.ascent .as-mark.done { opacity: .25; text-decoration: line-through; }
+.ascent .as-bell { position: absolute; right: -16px; top: 0; font: 700 .7rem 'Hiragino Mincho ProN', 'Yu Mincho', serif; color: #ffd9a0; }
+.ascent .as-place { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font: 600 .56rem var(--hud, sans-serif); letter-spacing: .3em; text-transform: uppercase; color: rgba(241, 232, 226, .55); text-shadow: 0 1px 4px #000; }
+body:not(.running) .ascent, body:not(.running) .story-obj { display: none !important; }
+body.storytime .ascent, body.cinematic .ascent, body.menu-open .ascent { opacity: 0; }
+/* one-line objective, centred under the ascent bar; read in a glance, gone after six seconds */
+.story-obj { position: fixed; left: 50%; top: 40px; translate: -50% 0; z-index: 6; pointer-events: none; display: flex; align-items: baseline; gap: .8em; max-width: 88vw; padding: .35em 1.2em; background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .78) 14%, rgba(6, 4, 8, .78) 86%, transparent); opacity: 0; }
+.story-obj[hidden] { display: none; }
+.story-obj.show { animation: so 6.2s ease both; }
+.story-obj small { font: 700 .54rem var(--hud, sans-serif); letter-spacing: .36em; color: var(--gold, #e7c27a); }
+.story-obj span { font: 500 .92rem var(--serif); letter-spacing: .04em; color: #f3ebe2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes so { 0% { opacity: 0; transform: translateY(-6px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+body.storytime .story-obj, body.cinematic .story-obj { display: none; }
+@media (prefers-reduced-motion: reduce) { .story-obj.show { animation: none; opacity: 1; } .ascent .as-fill, .ascent .as-ren { transition: none; } }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) {
+  .ascent { width: 56vw; top: 4px; opacity: .7; } .ascent .as-place, .ascent .as-mark { display: none; } .ascent .as-bell { font-size: .6rem; right: -13px; }
+  .story-obj { top: 22px; padding: .2em 1em; } .story-obj small { display: none; } .story-obj span { font-size: .74rem; }
+  .il-plate .nm { font-size: .62rem; letter-spacing: .24em; }
+  .interlude #il-text { font-size: .98rem; left: 5vw; right: 5vw; }
+}
+/* in-fight and chapter subtitles: character-colour name plate with a kanji emblem */
+.dialogue.sub[style*="--c"] .who { clip-path: none; display: flex; align-items: center; gap: .6em; width: max-content; max-width: 100%; margin: 0 auto 5px; padding: 0 12px 0 0; color: var(--c); background: rgba(6, 4, 8, .88); border-left: 3px solid var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 30%, transparent); }
+.dialogue.sub .who .kj { display: grid; place-items: center; width: 1.9em; height: 1.9em; font: 700 1.5em 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; letter-spacing: 0; font-style: normal; color: #0b0608; background: var(--c); }
+.dialogue.sub em { font-style: normal; color: #ffd9a0; }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .dialogue.sub .who .kj { width: 1.6em; height: 1.6em; } }
+body.sub-bars.has-sub .dialogue.sub { bottom: calc(11vh + 20px) !important; }

@@ -42,21 +42,24 @@ export class Narrator {
   static estimate(text) { return 0.9 + text.split(/\s+/).length * 0.4; }
 
   /** Speak one line; resolves when it has been said (or its subtitle time has passed). */
-  say(text) {
+  say(text, opts = {}) {
     const token = ++this.token;
     const est = Narrator.estimate(text);
     return new Promise((resolve) => {
       let done = false;
+      const t0 = performance.now();
+      const minMs = (1.4 + text.length * 0.05) * 1000; // a line is never on screen for less than this, even if speech fails or ends at once
       const finish = () => { if (done) return; done = true; clearTimeout(guard); resolve(token === this.token); };
+      const soon = () => { const left = minMs - (performance.now() - t0); if (left <= 30) finish(); else { clearTimeout(guard); guard = setTimeout(finish, left); } };
       const speaking = this.ok && this.enabled && this.voice && this.volume > 0.01;
-      const guard = setTimeout(finish, (speaking ? est * 1.9 + 2 : est) * 1000);
+      let guard = setTimeout(finish, (speaking ? est * 1.9 + 2 : est) * 1000);
       if (!speaking) return;
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.voice = this.voice; u.lang = this.voice.lang;
-        u.rate = 0.9; u.pitch = 0.82; u.volume = Math.min(1, this.volume);
-        u.onend = finish; u.onerror = finish;
+        u.rate = opts.rate ?? 0.9; u.pitch = opts.pitch ?? 0.82; u.volume = Math.min(1, this.volume);
+        u.onend = soon; u.onerror = () => { clearTimeout(guard); guard = setTimeout(finish, Math.max(minMs, est * 1000)); };
         speechSynthesis.speak(u);
       } catch (_) { /* fall back to the subtitle timer */ }
     });

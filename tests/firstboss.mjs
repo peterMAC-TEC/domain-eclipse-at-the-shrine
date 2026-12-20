@@ -19,7 +19,7 @@ export function simulate(diff, boss, p, seedBase, runs = 200) {
     let bad = false, plan = null, nextOff = 0, hp0 = g.health, won = false, execAt = 0;
     for (let i = 0; i < 30 * 420; i++) {
       if (g.status === 'defeat') break;
-      if (g.chapter.id !== ch0 || ['won', 'choice'].includes(g.status)) { won = true; break; }
+      if (g.chapter.id !== ch0 || ['won', 'choice', 'down'].includes(g.status)) { won = true; break; }
       if (g.status === 'execution') { if (g.exec?.wait) { if (!execAt) execAt = g.t + 0.5 + rnd() * 0.5; if (g.t >= execAt) { if (rnd() < p.execOk) g.cast(g.exec.wait.sign); execAt = 0; } } }
       else if (g.status === 'fight') {
         const tg = g.telegraph, fu = g.followUp;

@@ -1,24 +1,40 @@
 // Cinematic subtitle presentation. The HUD writes "WHO · line" into #dialogue; this adds the film treatment on top:
 // speaker name plate, typewriter reveal, a tap/click/Enter skip, and thin letterbox bars outside of fights.
 // It only decorates the existing element, so story timing and the HUD queue are unchanged.
+import { speakerOf } from '../data/story.js';
+import { emphasise } from './story.js';
 const CPS = 62; // characters per second
 export function initSubtitles({ getStatus = () => '', reduced = () => false } = {}) {
   const el = document.getElementById('dialogue');
   if (!el) return;
   el.classList.add('sub');
   el.setAttribute('role', 'status');
-  let timer = 0; let full = ''; let node = null;
+  let timer = 0; let full = ''; let node = null; let busy = false;
 
-  const reveal = () => { clearInterval(timer); timer = 0; if (node) node.textContent = full; el.classList.remove('typing'); };
+  // finished line: the story words get their emphasis colour (guarded so our own edit does not retrigger the observer)
+  const finish = () => {
+    if (!node || !node.parentNode) return;
+    busy = true;
+    const span = document.createElement('span'); span.className = 'tx'; span.innerHTML = emphasise(full);
+    node.replaceWith(span); node = null;
+    setTimeout(() => { busy = false; }, 0);
+  };
+  const reveal = () => { clearInterval(timer); timer = 0; if (node) node.textContent = full; el.classList.remove('typing'); finish(); };
   const apply = () => {
+    if (busy) return;
     if (el.hidden) { clearInterval(timer); el.classList.remove('typing'); document.body.classList.remove('has-sub'); return; }
     const textNode = [...el.childNodes].reverse().find((n) => n.nodeType === 3);
     document.body.classList.toggle('has-sub', getStatus() !== 'fight');
-    el.classList.toggle('plated', !!el.querySelector('.who'));
+    document.body.classList.toggle('sub-bars', ['down', 'execution', 'story'].includes(getStatus())); // letterbox bars are up: sit above them
+    const who = el.querySelector('.who');
+    el.classList.toggle('plated', !!who);
+    const sp = who && speakerOf(who.textContent);
+    if (sp && !who.querySelector('.kj')) { el.style.setProperty('--c', sp.color); const k = document.createElement('i'); k.className = 'kj'; k.textContent = sp.kanji; who.prepend(k); }
+    else if (!sp) el.style.removeProperty('--c');
     clearInterval(timer);
     if (!textNode) return;
     full = textNode.textContent; node = textNode;
-    if (reduced() || full.length < 3) return;
+    if (reduced() || full.length < 3) { finish(); return; }
     let n = 0; textNode.textContent = ''; // text edits do not retrigger the observer (childList + hidden only)
     el.classList.add('typing');
     timer = setInterval(() => {

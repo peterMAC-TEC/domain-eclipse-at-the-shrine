@@ -17,9 +17,11 @@ import { initBoot, dismissBoot, initHero } from './ui/title.js';
 import { initMotion } from './ui/motion.js';
 import { initDemo } from './ui/demo.js';
 import { initSubtitles } from './ui/subtitles.js';
+import { initStory, showLine, plain, chapterProgress, hideStoryHud } from './ui/story.js';
 import { initProof } from './ui/proof.js';
 import './ui/ux.css';
 import './ui/title-min.css';
+import './ui/story.css';
 import './ui/phone.css'; // last, so these win over the other sheets
 
 // ------------------------------------------------------------------ settings
@@ -249,6 +251,7 @@ function onChapter(id) {
   const opening = act && act !== shownAct && !game.demo ? act : null;
   if (act) shownAct = act;
   const beats = () => {
+    chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
     if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
     if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
@@ -266,6 +269,8 @@ function onChapter(id) {
 // at the bottom, letterboxed). Game time is frozen behind it, so nothing attacks. Tap or press a key to skip.
 const narrator = new Narrator();
 let shownAct = null, interlude = null;
+// distinct voices for speakers (pitch / rate of the device voice)
+const VOICE = { REN: { pitch: 0.95, rate: 0.88 }, KAGERO: { pitch: 1.15, rate: 1.0 }, BEAST: { pitch: 0.2, rate: 0.78 }, WARDEN: { pitch: 0.55, rate: 0.82 }, SORAI: { pitch: 0.7, rate: 0.8 } };
 const SPOKEN_KICKER = { PROLOGUE: 'Prologue', 'CHAPTER I': 'Chapter one', 'CHAPTER II': 'Chapter two', 'CHAPTER III': 'Chapter three', 'FINAL CHAPTER': 'The final chapter', EPILOGUE: 'Epilogue' };
 // pause-aware waiting for the story interludes: Esc freezes the narration timers and the voice too
 const wait = (ms) => new Promise((r) => { let left = ms; const t = setInterval(() => { if (!paused) left -= 100; if (left <= 0) { clearInterval(t); r(); } }, 100); });
@@ -281,7 +286,7 @@ async function showInterlude(a, then) {
   $('il-kicker').textContent = a.kicker; $('il-title').textContent = a.title; $('il-text').textContent = '';
   el.hidden = false; el.classList.remove('out', 'in', 'lines'); void el.offsetWidth; el.classList.add('in');
   document.body.classList.add('storytime');
-  const est = a.lines.reduce((t, l) => t + Narrator.estimate(l) + 0.5, 3.2);
+  const est = a.lines.reduce((t, l) => t + Narrator.estimate(plain(l)) + 0.5, 3.2);
   stage.playCine?.(a.shot, est);
   narrator.enabled = settings.narrator && !audio.muted;
   narrator.volume = settings.master;
@@ -292,9 +297,8 @@ async function showInterlude(a, then) {
   if (!live()) return;
   el.classList.add('lines');
   for (const line of a.lines) {
-    const t = $('il-text');
-    t.classList.remove('show'); void t.offsetWidth; t.textContent = line; t.classList.add('show');
-    await narrator.say(line);
+    showLine(line);
+    await narrator.say(plain(line), typeof line === 'string' ? {} : (VOICE[line.who] || {}));
     await whilePaused();
     if (!live()) return;
     await wait(300);
@@ -657,6 +661,7 @@ const offerDemo = (go) => { if (!demo.seen() && !navigator.webdriver) { demoThen
 $('start-camera').addEventListener('click', () => offerDemo(() => begin({ camera: true })));
 $('start-keyboard').addEventListener('click', () => offerDemo(() => begin({})));
 $('open-demo')?.addEventListener('click', () => { audio.unlock(); demoThen = null; demo.open(); });
+initStory();
 initSubtitles({ getStatus: () => game.status, reduced: () => settings.reduced });
 proof = initProof({ getGame: () => game, getTactician: () => tactician });
 $('ai-chip')?.addEventListener('click', () => proof.toggle());
