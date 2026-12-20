@@ -1,0 +1,2414 @@
+{
+ "name": "m-perfect",
+ "bot": {
+  "from": "train",
+  "attack": "combo",
+  "defend": "perfect",
+  "stopAfter": "",
+  "afterDefeat": "stop",
+  "demo": false,
+  "ending": "mercy",
+  "pace": 330
+ },
+ "durationSec": 751,
+ "rows": 9558,
+ "bot_result": {
+  "result": "won",
+  "secs": 747,
+  "defeats": 0,
+  "retries": 0,
+  "lives": 3,
+  "stalls": [],
+  "chapters": [
+   {
+    "id": "train",
+    "secs": 15.4,
+    "lives": 3
+   },
+   {
+    "id": "wake",
+    "secs": 9.9,
+    "lives": 3
+   },
+   {
+    "id": "forestGate",
+    "secs": 0,
+    "lives": 3
+   },
+   {
+    "id": "forestRun",
+    "secs": 13.7,
+    "lives": 3
+   },
+   {
+    "id": "rival",
+    "secs": 78.8,
+    "lives": 3
+   },
+   {
+    "id": "boon0",
+    "secs": 0,
+    "lives": 3
+   },
+   {
+    "id": "beast",
+    "secs": 249.9,
+    "lives": 3
+   },
+   {
+    "id": "boon1",
+    "secs": 0,
+    "lives": 3
+   },
+   {
+    "id": "stairGate",
+    "secs": 0.8,
+    "lives": 3
+   },
+   {
+    "id": "approach",
+    "secs": 4.5,
+    "lives": 3
+   },
+   {
+    "id": "reveal",
+    "secs": 6.6,
+    "lives": 3
+   },
+   {
+    "id": "warden",
+    "secs": 136.8,
+    "lives": 3
+   },
+   {
+    "id": "boon2",
+    "secs": 0,
+    "lives": 3
+   },
+   {
+    "id": "stairs",
+    "secs": 16,
+    "lives": 3
+   },
+   {
+    "id": "summitWalk",
+    "secs": 3.6,
+    "lives": 3
+   },
+   {
+    "id": "meditate",
+    "secs": 9.9,
+    "lives": 3
+   },
+   {
+    "id": "final",
+    "secs": 188.8,
+    "lives": 3
+   },
+   {
+    "id": "epilogue",
+    "secs": 9.7,
+    "lives": 3
+   }
+  ],
+  "log": [],
+  "finalStatus": "won",
+  "finalChapter": "epilogue"
+ },
+ "invisibleEnemyRuns": [
+  {
+   "why": "occluded-by-BufferGeometry",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": true,
+   "ms": 399,
+   "frames": 4,
+   "gameTime": 23.438,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 2975,
+   "ndc": [
+    -0.46,
+    0.005
+   ],
+   "dist": 20.79,
+   "meshes": "34/199",
+   "op": 1,
+   "events": [
+    "335ms wraithSpawn\"swift\"",
+    "681ms cast\"guard\"",
+    "1268ms cast\"red\"",
+    "1269ms damage{\"key\":\"red\",\"target\":\"wraith\",\"amount\":130.45963636441664}",
+    "1269ms wraithDown",
+    "1270ms chapter\"rival\""
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 388,
+   "frames": 3,
+   "gameTime": 71.525,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 4210,
+   "ndc": [
+    0.031,
+    -0.115
+   ],
+   "dist": 12.01,
+   "meshes": "49/67",
+   "op": 1,
+   "events": [
+    "1397ms cast\"guard\"",
+    "1414ms cast\"blue\"",
+    "1417ms damage{\"key\":\"blue\",\"target\":\"boss\",\"amount\":184}",
+    "1417ms poise{\"amount\":14}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 486,
+   "frames": 3,
+   "gameTime": 79.84,
+   "stagger": 1,
+   "broken": 1,
+   "shield": 0,
+   "hp": 2476,
+   "ndc": [
+    0.031,
+    -0.115
+   ],
+   "dist": 12.05,
+   "meshes": "58/67",
+   "op": 1,
+   "events": [
+    "1130ms cast\"guard\"",
+    "1912ms cast\"slash\"",
+    "1916ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":117}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 407,
+   "frames": 3,
+   "gameTime": 85.849,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1949,
+   "ndc": [
+    -0.011,
+    -0.111
+   ],
+   "dist": 12.01,
+   "meshes": "58/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 361,
+   "frames": 3,
+   "gameTime": 90.7,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1900,
+   "ndc": [
+    0.005,
+    -0.111
+   ],
+   "dist": 12.06,
+   "meshes": "58/67",
+   "op": 1,
+   "events": [
+    "362ms cast\"guard\"",
+    "485ms block{\"attack\":\"ward\",\"perfect\":true}",
+    "488ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "488ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 370,
+   "frames": 3,
+   "gameTime": 90.91,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1900,
+   "ndc": [
+    0,
+    -0.115
+   ],
+   "dist": 12,
+   "meshes": "58/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 326,
+   "frames": 3,
+   "gameTime": 91.143,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1900,
+   "ndc": [
+    -0.005,
+    -0.113
+   ],
+   "dist": 12,
+   "meshes": "58/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 310,
+   "frames": 3,
+   "gameTime": 91.369,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1900,
+   "ndc": [
+    -0.011,
+    -0.112
+   ],
+   "dist": 12.01,
+   "meshes": "58/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 320,
+   "frames": 3,
+   "gameTime": 96.192,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1852,
+   "ndc": [
+    0.012,
+    -0.109
+   ],
+   "dist": 12.18,
+   "meshes": "58/67",
+   "op": 1,
+   "events": [
+    "869ms cast\"guard\"",
+    "995ms block{\"attack\":\"rapture\",\"perfect\":true}",
+    "997ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "997ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 378,
+   "frames": 3,
+   "gameTime": 96.812,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1852,
+   "ndc": [
+    0.026,
+    -0.115
+   ],
+   "dist": 12.01,
+   "meshes": "58/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 468,
+   "frames": 3,
+   "gameTime": 117.072,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 196,
+   "ndc": [
+    0.011,
+    -0.108
+   ],
+   "dist": 12.12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "425ms cast\"guard\"",
+    "870ms block{\"attack\":\"descent\",\"perfect\":true}",
+    "887ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "887ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 335,
+   "frames": 3,
+   "gameTime": 117.282,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 196,
+   "ndc": [
+    0.006,
+    -0.111
+   ],
+   "dist": 12.01,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "126ms block{\"attack\":\"descent\",\"perfect\":true}",
+    "143ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "143ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 402,
+   "frames": 3,
+   "gameTime": 117.515,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 196,
+   "ndc": [
+    0,
+    -0.115
+   ],
+   "dist": 12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 422,
+   "frames": 3,
+   "gameTime": 117.748,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 196,
+   "ndc": [
+    -0.005,
+    -0.112
+   ],
+   "dist": 12.01,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 361,
+   "frames": 3,
+   "gameTime": 121.693,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 148,
+   "ndc": [
+    -0.008,
+    -0.109
+   ],
+   "dist": 12.06,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "409ms cast\"guard\"",
+    "411ms block{\"attack\":\"cleave\",\"perfect\":true}",
+    "415ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "415ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 359,
+   "frames": 3,
+   "gameTime": 122.137,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 148,
+   "ndc": [
+    0.003,
+    -0.113
+   ],
+   "dist": 12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 456,
+   "frames": 3,
+   "gameTime": 122.37,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 148,
+   "ndc": [
+    0.008,
+    -0.111
+   ],
+   "dist": 12.01,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 484,
+   "frames": 3,
+   "gameTime": 126.383,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 100,
+   "ndc": [
+    0.012,
+    -0.113
+   ],
+   "dist": 11.74,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "1149ms cast\"guard\"",
+    "1486ms block{\"attack\":\"ward\",\"perfect\":true}",
+    "1489ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "1489ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 332,
+   "frames": 3,
+   "gameTime": 126.443,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 100,
+   "ndc": [
+    0.004,
+    -0.11
+   ],
+   "dist": 12.13,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "255ms cast\"guard\"",
+    "592ms block{\"attack\":\"ward\",\"perfect\":true}",
+    "595ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "595ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 302,
+   "frames": 2,
+   "gameTime": 126.893,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 100,
+   "ndc": [
+    -0.008,
+    -0.111
+   ],
+   "dist": 12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 408,
+   "frames": 3,
+   "gameTime": 131.282,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 51,
+   "ndc": [
+    0.002,
+    -0.111
+   ],
+   "dist": 12.15,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "468ms cast\"guard\"",
+    "683ms block{\"attack\":\"rapture\",\"perfect\":true}",
+    "685ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "685ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 418,
+   "frames": 3,
+   "gameTime": 131.442,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 51,
+   "ndc": [
+    0.007,
+    -0.11
+   ],
+   "dist": 12.02,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 309,
+   "frames": 3,
+   "gameTime": 131.667,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 51,
+   "ndc": [
+    0.012,
+    -0.111
+   ],
+   "dist": 12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 341,
+   "frames": 3,
+   "gameTime": 131.892,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 51,
+   "ndc": [
+    0.017,
+    -0.112
+   ],
+   "dist": 12,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 335,
+   "frames": 3,
+   "gameTime": 137.418,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3,
+   "ndc": [
+    -0.027,
+    -0.114
+   ],
+   "dist": 12.01,
+   "meshes": "67/67",
+   "op": 1,
+   "events": [
+    "229ms block{\"attack\":\"roar\",\"perfect\":true}",
+    "233ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "233ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 377,
+   "frames": 3,
+   "gameTime": 137.843,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3,
+   "ndc": [
+    -0.031,
+    -0.116
+   ],
+   "dist": 12.01,
+   "meshes": "67/67",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 309,
+   "frames": 3,
+   "gameTime": 158.006,
+   "stagger": 1,
+   "broken": 0,
+   "shield": 0,
+   "hp": 4845,
+   "ndc": [
+    -0.004,
+    -0.215
+   ],
+   "dist": 9.99,
+   "meshes": "14/29",
+   "op": 1,
+   "events": [
+    "240ms cast\"slash\"",
+    "242ms combo{\"id\":\"inferno\"}",
+    "255ms damage{\"key\":\"guard\",\"target\":\"shield\"}",
+    "255ms damage{\"key\":\"slash\",\"target\":\"shield\"}",
+    "255ms shieldBreak\"boss\"",
+    "1197ms cast\"guard\""
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 300,
+   "frames": 3,
+   "gameTime": 163.969,
+   "tg": "sweep",
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3765,
+   "ndc": [
+    0.003,
+    -0.22
+   ],
+   "dist": 10,
+   "meshes": "14/29",
+   "op": 1,
+   "events": [
+    "1482ms cast\"guard\"",
+    "1546ms block{\"attack\":\"sweep\",\"perfect\":true}",
+    "1560ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "1560ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 565,
+   "frames": 6,
+   "gameTime": 164.34,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3717,
+   "ndc": [
+    0.03,
+    -0.219
+   ],
+   "dist": 10,
+   "meshes": "14/29",
+   "op": 1,
+   "events": [
+    "133ms cast\"guard\"",
+    "196ms block{\"attack\":\"sweep\",\"perfect\":true}",
+    "210ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "211ms poise{\"amount\":30}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 360,
+   "frames": 3,
+   "gameTime": 166.405,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3717,
+   "ndc": [
+    0,
+    -0.196
+   ],
+   "dist": 10,
+   "meshes": "14/29",
+   "op": 1,
+   "events": [
+    "1136ms cast\"domain\"",
+    "1488ms cast\"guard\"",
+    "1822ms cast\"slash\"",
+    "1824ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":78}",
+    "1824ms poise{\"amount\":22}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 344,
+   "frames": 3,
+   "gameTime": 179.901,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 2058,
+   "ndc": [
+    0.014,
+    -0.218
+   ],
+   "dist": 9.98,
+   "meshes": "14/29",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 369,
+   "frames": 3,
+   "gameTime": 180.134,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 2058,
+   "ndc": [
+    0.017,
+    -0.216
+   ],
+   "dist": 10.01,
+   "meshes": "14/29",
+   "op": 1,
+   "events": []
+  },
+  {
+   "why": "washed-out",
+   "chapter": "warden",
+   "enemy": "warden",
+   "intro": false,
+   "ms": 462,
+   "frames": 3,
+   "gameTime": 194.721,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 1961,
+   "ndc": [
+    -0.02,
+    -0.214
+   ],
+   "dist": 10.09,
+   "meshes": "14/29",
+   "op": 1,
+   "events": [
+    "926ms cast\"guard\"",
+    "928ms block{\"attack\":\"rapture\",\"perfect\":true}",
+    "933ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":48}",
+    "933ms poise{\"amount\":30}"
+   ]
+  }
+ ],
+ "flickersUnder300ms": {
+  "train:hidden-chain": 1
+ },
+ "presence": {
+  "train/wisp": {
+   "frames": 139,
+   "visible": 137
+  },
+  "forestRun/wraith": {
+   "frames": 74,
+   "visible": 73
+  },
+  "rival/rival": {
+   "frames": 399,
+   "visible": 381
+  },
+  "beast/beast": {
+   "frames": 1972,
+   "visible": 1773
+  },
+  "approach/wraith": {
+   "frames": 24,
+   "visible": 24
+  },
+  "warden/warden": {
+   "frames": 1255,
+   "visible": 1156
+  },
+  "stairs/wraith": {
+   "frames": 57,
+   "visible": 56
+  },
+  "final/abbot": {
+   "frames": 1701,
+   "visible": 1655
+  }
+ },
+ "teleports": [
+  {
+   "chapter": "rival",
+   "enemy": "rival",
+   "st": "fight",
+   "dWorld": 0,
+   "dNdc": 0.55,
+   "gt": 23.447,
+   "ev": [
+    "51ms cast\"red\"",
+    "52ms damage{\"key\":\"red\",\"target\":\"wraith\",\"amount\":130.45963636441664}",
+    "52ms wraithDown",
+    "53ms chapter\"rival\""
+   ]
+  },
+  {
+   "chapter": "rival",
+   "enemy": "rival",
+   "st": "execution",
+   "dWorld": 0,
+   "dNdc": 0.5,
+   "gt": 48.913,
+   "ev": [
+    "787ms beat{}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 0.01,
+   "dNdc": 0.98,
+   "gt": 60.999,
+   "ev": []
+  }
+ ],
+ "teleportCount": 3,
+ "cameraJumps": [
+  {
+   "chapter": "wake",
+   "st": "story",
+   "d": 2.32,
+   "gt": 8.094,
+   "ev": []
+  },
+  {
+   "chapter": "wake",
+   "st": "story",
+   "d": 3.81,
+   "gt": 10.665,
+   "ev": []
+  },
+  {
+   "chapter": "wake",
+   "st": "story",
+   "d": 4.51,
+   "gt": 12.57,
+   "ev": []
+  },
+  {
+   "chapter": "forestRun",
+   "st": "fight",
+   "d": 1.77,
+   "gt": 14.792,
+   "ev": [
+    "470ms chapter\"forestGate\"",
+    "527ms chapter\"forestRun\""
+   ]
+  },
+  {
+   "chapter": "forestRun",
+   "st": "fight",
+   "d": 1.74,
+   "gt": 14.85,
+   "ev": [
+    "416ms chapter\"forestGate\"",
+    "474ms chapter\"forestRun\""
+   ]
+  },
+  {
+   "chapter": "rival",
+   "st": "fight",
+   "d": 13.24,
+   "gt": 23.447,
+   "ev": []
+  },
+  {
+   "chapter": "rival",
+   "st": "execution",
+   "d": 2.16,
+   "gt": 44.113,
+   "ev": [
+    "578ms beat{}"
+   ]
+  },
+  {
+   "chapter": "rival",
+   "st": "execution",
+   "d": 2.06,
+   "gt": 46.421,
+   "ev": [
+    "583ms beat{}"
+   ]
+  },
+  {
+   "chapter": "rival",
+   "st": "execution",
+   "d": 3.04,
+   "gt": 48.913,
+   "ev": [
+    "587ms beat{}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "st": "fight",
+   "d": 8.61,
+   "gt": 60.999,
+   "ev": []
+  },
+  {
+   "chapter": "beast",
+   "st": "down",
+   "d": 2.82,
+   "gt": 138.227,
+   "ev": [
+    "532ms cast\"domain\"",
+    "553ms cast\"slash\"",
+    "555ms combo{\"id\":\"counterslash\"}",
+    "571ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":195}",
+    "572ms bossDown\"beast\""
+   ]
+  },
+  {
+   "chapter": "approach",
+   "st": "fight",
+   "d": 1.76,
+   "gt": 145.51,
+   "ev": [
+    "538ms chapter\"approach\""
+   ]
+  },
+  {
+   "chapter": "reveal",
+   "st": "story",
+   "d": 2.69,
+   "gt": 148.523,
+   "ev": []
+  },
+  {
+   "chapter": "reveal",
+   "st": "story",
+   "d": 16.87,
+   "gt": 150.928,
+   "ev": []
+  },
+  {
+   "chapter": "reveal",
+   "st": "story",
+   "d": 7.93,
+   "gt": 152.724,
+   "ev": []
+  },
+  {
+   "chapter": "warden",
+   "st": "down",
+   "d": 1.8,
+   "gt": 201.036,
+   "ev": [
+    "567ms sealReady",
+    "568ms cast\"slash\"",
+    "568ms combo{\"id\":\"inferno\"}",
+    "572ms damage{\"key\":\"guard\",\"target\":\"boss\",\"amount\":328}",
+    "572ms bossDown\"warden\""
+   ]
+  },
+  {
+   "chapter": "summitWalk",
+   "st": "story",
+   "d": 23.27,
+   "gt": 215.084,
+   "ev": []
+  },
+  {
+   "chapter": "meditate",
+   "st": "story",
+   "d": 7.2,
+   "gt": 222.505,
+   "ev": []
+  },
+  {
+   "chapter": "meditate",
+   "st": "story",
+   "d": 8.44,
+   "gt": 224.11,
+   "ev": []
+  },
+  {
+   "chapter": "final",
+   "st": "finisher",
+   "d": 5.93,
+   "gt": 291.372,
+   "ev": []
+  }
+ ],
+ "cameraJumpCount": 24,
+ "nanFrames": 0,
+ "cameraIssues": {},
+ "frameStats": {
+  "train": {
+   "frames": 111,
+   "p50": 96.5,
+   "p95": 244,
+   "p99": 337.8,
+   "over100": 55,
+   "over250": 4,
+   "max": 460
+  },
+  "wake": {
+   "frames": 335,
+   "p50": 26.6,
+   "p95": 52.6,
+   "p99": 101,
+   "over100": 4,
+   "over250": 1,
+   "max": 321
+  },
+  "forestGate": {
+   "frames": 2,
+   "p50": 36.3,
+   "p95": 36.3,
+   "p99": 36.3,
+   "over100": 0,
+   "over250": 0,
+   "max": 36
+  },
+  "forestRun": {
+   "frames": 287,
+   "p50": 32,
+   "p95": 120.6,
+   "p99": 213.1,
+   "over100": 33,
+   "over250": 2,
+   "max": 410
+  },
+  "rival": {
+   "frames": 1241,
+   "p50": 26.2,
+   "p95": 157.7,
+   "p99": 239.4,
+   "over100": 390,
+   "over250": 11,
+   "max": 1133
+  },
+  "boon0": {
+   "frames": 2,
+   "p50": 136.1,
+   "p95": 136.1,
+   "p99": 136.1,
+   "over100": 1,
+   "over250": 0,
+   "max": 136
+  },
+  "beast": {
+   "frames": 2329,
+   "p50": 104.2,
+   "p95": 281.1,
+   "p99": 376,
+   "over100": 1197,
+   "over250": 177,
+   "max": 733
+  },
+  "boon1": {
+   "frames": 1,
+   "p50": 161.3,
+   "p95": 161.3,
+   "p99": 161.3,
+   "over100": 1,
+   "over250": 0,
+   "max": 161
+  },
+  "stairGate": {
+   "frames": 29,
+   "p50": 24.5,
+   "p95": 50.3,
+   "p99": 97.9,
+   "over100": 0,
+   "over250": 0,
+   "max": 98
+  },
+  "approach": {
+   "frames": 117,
+   "p50": 21.9,
+   "p95": 147.7,
+   "p99": 206.8,
+   "over100": 9,
+   "over250": 0,
+   "max": 245
+  },
+  "reveal": {
+   "frames": 353,
+   "p50": 16,
+   "p95": 32.8,
+   "p99": 43.7,
+   "over100": 1,
+   "over250": 0,
+   "max": 199
+  },
+  "warden": {
+   "frames": 1626,
+   "p50": 55.4,
+   "p95": 223,
+   "p99": 287.7,
+   "over100": 661,
+   "over250": 46,
+   "max": 726
+  },
+  "boon2": {
+   "frames": 1,
+   "p50": 19.8,
+   "p95": 19.8,
+   "p99": 19.8,
+   "over100": 0,
+   "over250": 0,
+   "max": 20
+  },
+  "stairs": {
+   "frames": 248,
+   "p50": 26.5,
+   "p95": 190.9,
+   "p99": 226.5,
+   "over100": 66,
+   "over250": 2,
+   "max": 505
+  },
+  "summitWalk": {
+   "frames": 111,
+   "p50": 26,
+   "p95": 59.9,
+   "p99": 140,
+   "over100": 2,
+   "over250": 1,
+   "max": 348
+  },
+  "meditate": {
+   "frames": 210,
+   "p50": 43.5,
+   "p95": 83.9,
+   "p99": 100.7,
+   "over100": 5,
+   "over250": 0,
+   "max": 111
+  },
+  "final": {
+   "frames": 1932,
+   "p50": 72,
+   "p95": 265,
+   "p99": 384,
+   "over100": 848,
+   "over250": 120,
+   "max": 1344
+  },
+  "epilogue": {
+   "frames": 595,
+   "p50": 14.8,
+   "p95": 33.1,
+   "p99": 96.7,
+   "over100": 4,
+   "over250": 3,
+   "max": 373
+  }
+ },
+ "longFrames": [
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 337.8,
+   "gt": 1.158
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 116.1,
+   "gt": 1.208
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 204.8,
+   "gt": 1.325
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 173,
+   "gt": 1.475
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 205.3,
+   "gt": 1.525
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 238.4,
+   "gt": 1.6
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 122.9,
+   "gt": 1.667
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 139.7,
+   "gt": 1.717
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 159.1,
+   "gt": 1.842
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 128.6,
+   "gt": 1.908
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 120.4,
+   "gt": 1.958
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 115.1,
+   "gt": 2.008
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 232,
+   "gt": 2.074
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 110.3,
+   "gt": 2.141
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 128,
+   "gt": 2.191
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 139.2,
+   "gt": 2.241
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 229.5,
+   "gt": 2.316
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 128,
+   "gt": 2.383
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 128.6,
+   "gt": 2.433
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 161.1,
+   "gt": 2.549
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 143.2,
+   "gt": 2.666
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 206.2,
+   "gt": 2.782
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 100.2,
+   "gt": 2.857
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 138,
+   "gt": 2.907
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 211.1,
+   "gt": 3.04
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 127.9,
+   "gt": 3.165
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 211.7,
+   "gt": 3.282
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 128.2,
+   "gt": 3.407
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 206.5,
+   "gt": 3.524
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 113.7,
+   "gt": 3.59
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 184,
+   "gt": 3.64
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 249.7,
+   "gt": 3.774
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 114.5,
+   "gt": 3.84
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 131.1,
+   "gt": 3.89
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 113.4,
+   "gt": 3.94
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 260,
+   "gt": 4.023
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 459.5,
+   "gt": 4.047
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 196.7,
+   "gt": 4.069
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 235.6,
+   "gt": 4.093
+  },
+  {
+   "ch": "train",
+   "st": "fight",
+   "dt": 251.6,
+   "gt": 4.131
+  }
+ ],
+ "longFrameCount": 3277,
+ "deathSequences": [
+  {
+   "chapter": "rival",
+   "enemy": "rival",
+   "lengthMs": 20995,
+   "firstHiddenAtMs": 0,
+   "hiddenFrames": 336,
+   "frames": 336,
+   "nonFinite": 0
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "lengthMs": 15347,
+   "firstHiddenAtMs": 8622,
+   "hiddenFrames": 129,
+   "frames": 277,
+   "nonFinite": 0
+  },
+  {
+   "chapter": "warden",
+   "enemy": "warden",
+   "lengthMs": 17156,
+   "firstHiddenAtMs": 9631,
+   "hiddenFrames": 122,
+   "frames": 289,
+   "nonFinite": 0
+  }
+ ],
+ "beastCastsVsVisibility": {
+  "guard": {
+   "casts": 19,
+   "withHidden": 17,
+   "reasons": {
+    "washed-out": 17
+   }
+  },
+  "slash": {
+   "casts": 12,
+   "withHidden": 11,
+   "reasons": {
+    "washed-out": 11
+   }
+  },
+  "red": {
+   "casts": 7,
+   "withHidden": 1,
+   "reasons": {
+    "washed-out": 1
+   }
+  },
+  "blue": {
+   "casts": 3,
+   "withHidden": 2,
+   "reasons": {
+    "washed-out": 2
+   }
+  },
+  "domain": {
+   "casts": 3,
+   "withHidden": 2,
+   "reasons": {
+    "washed-out": 2
+   }
+  }
+ },
+ "hudIssues": [
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#combat-ui",
+   "area": 34179,
+   "st": "fight",
+   "ch": "forestRun",
+   "shot": "qa/out/m-perfect/hud-1-forestRun-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#abilities",
+   "area": 28609,
+   "st": "fight",
+   "ch": "forestRun",
+   "shot": "qa/out/m-perfect/hud-2-forestRun-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 3036,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-perfect/hud-3-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 3036,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-perfect/hud-4-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 3153,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-perfect/hud-5-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-perfect/hud-6-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#combat-ui",
+   "area": 26164,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-7-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#abilities",
+   "area": 26164,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-8-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 3028,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-9-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 3028,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-10-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 2461,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-11-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-12-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#toasts",
+   "area": 4226,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-perfect/hud-13-beast-fight.png"
+  },
+  {
+   "kind": "offscreen",
+   "a": "#move-button",
+   "rect": [
+    -22,
+    -166,
+    97,
+    -111
+   ],
+   "st": "gate",
+   "ch": "stairGate"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#combat-ui",
+   "area": 8803,
+   "st": "gate",
+   "ch": "stairGate"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#abilities",
+   "area": 8803,
+   "st": "gate",
+   "ch": "stairGate"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#combat-ui",
+   "area": 25718,
+   "st": "fight",
+   "ch": "approach"
+  },
+  {
+   "kind": "overlap",
+   "a": "#dialogue",
+   "b": "#abilities",
+   "area": 25718,
+   "st": "fight",
+   "ch": "approach"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 2920,
+   "st": "fight",
+   "ch": "warden"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 2920,
+   "st": "fight",
+   "ch": "warden"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 2461,
+   "st": "fight",
+   "ch": "warden"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#toasts",
+   "area": 2991,
+   "st": "fight",
+   "ch": "warden"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "warden"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 3153,
+   "st": "fight",
+   "ch": "final"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "final"
+  },
+  {
+   "kind": "overlap",
+   "a": "#boss-ui",
+   "b": "#cue",
+   "area": 8941,
+   "st": "finisher",
+   "ch": "final"
+  }
+ ],
+ "pageErrors": [],
+ "consoleErrors": [
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(65,10-22): warning X3577: value cannot be NaN, isnan() may not be necessary.  /Gis may force isnan() to be performed\n\n\n\u0000",
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(378,1): warning X4000: use of potentially uninitialized variable (f_ApplyFXAA)\n\n\n\u0000",
+  "LOG-ERROR Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://127.0.0.1:4231/api/track",
+  "WARNING [sculpt] baked pack missing; sculpting live (run `npm run bake`). RangeError: Invalid typed array length: 1868833084\n    at new Uint8Array (<anonymous>)\n    at decodePack (http://127.0.0.1:4231/src/render/sculpt.js:330:52)\n    at loadSculptPack (http://127.0.0.1:4231/src/render/sculpt.js:372:12)\n    at async Promise.all (index 0)",
+  "WARNING WARNING: Multiple instances of Three.js being imported.",
+  "WARNING [audio] 73 of 106 audio assets are not supplied yet; the procedural synth stands in (TEMPORARY). Vertical-slice files still needed:\n  MUS_003_BASE: music/MUS_003_torii_passage_base_loop.ogg\n  MUS_003_PERC: music/MUS_003_torii_passage_combat_perc_loop.ogg\n  MUS_004_BASE: music/MUS_004_kagero_base_loop.ogg\n  MUS_004_PERC: music/MUS_004_kagero_perc_loop.ogg\n  MUS_004_INTENSITY: music/MUS_004_kagero_intensity_loop.ogg\n  MUS_004_ENRAGE: music/MUS_004_kagero_enrage_loop.ogg\n  MUS_009_TENSION: music/MUS_009_last_thunder_tension.ogg\n  MUS_009_IMPACT: music/MUS_009_last_thunder_impact.ogg\n  MUS_009_RELEASE: music/MUS_009_last_thunder_release.ogg\n  AMB_RAIN: ambience/AMB_rain_on_stone_loop.ogg\n  AMB_FOREST_WIND: ambience/AMB_cedar_forest_wind_loop.ogg\n  AMB_THUNDER: ambience/AMB_distant_thunder_01.ogg, ambience/AMB_distant_thunder_02.ogg, ambience/AMB_distant_thunder_03.ogg\n  SFX_PLAYER_PERFECT_DODGE: sfx/player/SFX_PLAYER_PERFECT_DODGE.ogg\n  SFX_FIREBALL_CHARGE: sfx/abilities/SFX_FIREBALL_CHARGE_loop.ogg\n  SFX_FORBIDDEN_SEAL_ACTIVATE: sfx/abilities/SFX_FORBIDDEN_SEAL_ACTIVATE.ogg\n  SFX_LIGHTNING_CHARGE: sfx/lightning/SFX_LIGHTNING_CHARGE.ogg\n  SFX_LIGHTNING_THUNDER_CRACK: sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_01.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_02.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_03.ogg\n  SFX_LIGHTNING_SHORT_ARC: sfx/lightning/SFX_LIGHTNING_SHORT_ARC_01.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_02.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_03.ogg\n  SFX_LIGHTNING_LONG_ARC: sfx/lightning/SFX_LIGHTNING_LONG_ARC.ogg\n  SFX_LIGHTNING_SWORD: sfx/lightning/SFX_LIGHTNING_SWORD.ogg\n  SFX_LIGHTNING_DISINTEGRATE: sfx/lightning/SFX_LIGHTNING_DISINTEGRATE.ogg\n  SFX_BOSS_PHASE: sfx/combat/SFX_BOSS_PHASE.ogg\n  SFX_EXEC_READY: sfx/combat/SFX_EXEC_READY.ogg\n  SFX_BOSS_DEFEAT_STING: sfx/combat/SFX_BOSS_DEFEAT_STING.ogg\n  SFX_SWORD_CLASH: sfx/combat/SFX_SWORD_CLASH.ogg\n  SFX_EXEC_START: sfx/cinematics/SFX_EXEC_START.ogg\n  SFX_SILENCE_DROP: sfx/cinematics/SFX_SILENCE_DROP.ogg\n  SFX_EXEC_RITUAL_PERFECT: sfx/cinematics/SFX_EXEC_RITUAL_PERFECT.ogg\n  SFX_EXEC_RITUAL: sfx/cinematics/SFX_EXEC_RITUAL.ogg\n  SFX_AFTERIMAGE_COLLAPSE: sfx/cinematics/SFX_AFTERIMAGE_COLLAPSE.ogg\n  SFX_CINEMATIC_IMPACT: sfx/cinematics/SFX_CINEMATIC_IMPACT.ogg\n  SFX_LAST_SPARK: sfx/cinematics/SFX_LAST_SPARK.ogg\nFull list: ASSET_MANIFEST.md",
+  "WARNING [characters] 4 character models not supplied; TEMPORARY procedural models are in use:\n  CHR_001_FP Ren first-person arms: public/assets/characters/ren/model/CHR_001_ren_fp_arms.glb\n  CHR_003 Fourfold Beast: public/assets/characters/fourfold-beast/model/CHR_003_fourfold_beast.glb\n  CHR_004 Lantern Warden: public/assets/characters/lantern-warden/model/CHR_004_lantern_warden.glb\n  CHR_005 Sorai, the Hollow Abbot: public/assets/characters/sorai/model/CHR_005_sorai.glb\nSee ASSET_MANIFEST.md"
+ ],
+ "consoleAll": 7,
+ "network": [
+  "HTTP 503 http://127.0.0.1:4231/api/track"
+ ],
+ "shots": [
+  {
+   "f": "qa/out/m-perfect/shot-01-train-wisp-longframe_2278ms.png",
+   "p": 14863,
+   "ch": "train",
+   "key": "wisp",
+   "why": "longframe 2278ms",
+   "long": true
+  },
+  {
+   "f": "qa/out/m-perfect/shot-02-train-wisp-longframe_129ms.png",
+   "p": 14991.5,
+   "ch": "train",
+   "key": "wisp",
+   "why": "longframe 129ms",
+   "long": true
+  }
+ ],
+ "washedCaptures": [
+  {
+   "f": "qa/out/m-perfect/washed-01-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-02-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-03-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-04-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-05-rival-rival-mirage.jpg",
+   "ch": "rival",
+   "tg": "mirage",
+   "last": [
+    "telegraph"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-06-rival-rival-mirage.jpg",
+   "ch": "rival",
+   "tg": "mirage",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-07-rival-rival-mirage.jpg",
+   "ch": "rival",
+   "tg": "mirage",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-08-rival-rival-mirage.jpg",
+   "ch": "rival",
+   "tg": "mirage",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-09-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-10-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-11-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-12-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "cast",
+    "damage:blue",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-13-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-14-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-15-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-16-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-17-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-18-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-19-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-20-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-21-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-22-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-23-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-24-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-25-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-26-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-27-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-28-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-29-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-30-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "block",
+    "damage:guard",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-31-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-32-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-33-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-34-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-35-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-36-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "block",
+    "damage:guard",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-37-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-38-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-39-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-40-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-41-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-42-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "domainBind",
+    "damage:domain",
+    "poise",
+    "poiseBreak"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-43-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:red"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-44-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-45-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-46-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-47-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "sealReady",
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-48-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-49-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-50-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-51-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-52-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-53-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-54-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-55-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-56-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-57-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-58-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-59-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-60-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "block",
+    "damage:guard",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-61-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-62-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-63-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-64-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-65-warden-warden-sweep.jpg",
+   "ch": "warden",
+   "tg": "sweep",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-66-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-67-warden-warden-rapture.jpg",
+   "ch": "warden",
+   "tg": "rapture",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-68-warden-warden-rapture.jpg",
+   "ch": "warden",
+   "tg": "rapture",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-69-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-70-warden-warden-sweep.jpg",
+   "ch": "warden",
+   "tg": "sweep",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-71-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-72-warden-warden-sweep.jpg",
+   "ch": "warden",
+   "tg": "sweep",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-73-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-74-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-75-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": [
+    "cast",
+    "block",
+    "damage:guard",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-perfect/washed-76-warden-warden-none.jpg",
+   "ch": "warden",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-77-final-abbot-none.jpg",
+   "ch": "final",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-78-final-abbot-none.jpg",
+   "ch": "final",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-perfect/washed-79-final-abbot-none.jpg",
+   "ch": "final",
+   "tg": null,
+   "last": [
+    "poiseRecover",
+    "recover"
+   ]
+  }
+ ],
+ "finalState": {
+  "done": true,
+  "result": "won",
+  "ch": "epilogue",
+  "st": "won",
+  "lives": 3,
+  "hp": 120,
+  "foe": null,
+  "t": 303
+ }
+}
