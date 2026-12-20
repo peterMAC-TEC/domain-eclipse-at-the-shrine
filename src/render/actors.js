@@ -1136,10 +1136,10 @@ export class Pilgrim extends Actor {
       }
       (this._gp ||= new THREE.Vector3()).copy(g.position);
       const meas = Math.abs(this._pv || 0) > 0.15;
-      const want = this.cineMotion === 'walk' ? 1.45 : 0;
+      const want = this.cineMotion === 'walk' ? 1.45 : this.cineMotion === 'run' ? 4.2 : 0;
       this.rig.anim.setVelocity(meas ? this._pv : want, meas ? this._pl : 0);
       const cm = this.cineMotion;
-      if (cm && cm !== 'walk' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
+      if (cm && cm !== 'walk' && cm !== 'run' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
       this._cm = cm;
       this.rig.update(dt);
     } else this.rig?.play(this.cineMotion || 'idle');
