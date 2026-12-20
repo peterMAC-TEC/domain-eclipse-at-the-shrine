@@ -44,3 +44,18 @@ Not completed / not tested: per-chapter solo runs of every chapter (only through
 - Frame-time numbers come from headless Chrome while screenshots/pixel reads are happening, so long frames are not attributed to the game.
 - "washed" is a heuristic (>=4 of 5 sampled pixels deviate from the chapter median); it was visually verified on 3 captures only.
 - I force-killed Chrome processes whose command line matched "domain-qa" to clear a hung batch; that pattern is shared by tests/cdp.mjs users, so another agent's headless run could have been interrupted.
+
+## Addendum: remaining runs (merged build)
+| Run | Result |
+|-----|--------|
+| m-rush (boss rush, demo mode, combo+guard) | won in 221 s; rival/beast/warden/abbot present 90-94% of frames, only "washed" misses; no hidden frames |
+| m-spam-red (Fireball spam, guards) rival -> warden | reached warden, then my driver flagged a stall: FALSE POSITIVE (game time advanced only 11 s in 30 s wall time because of headless slow frames, and the stall signature ignored shield damage). Signature fixed in bot.js. No game soft-lock demonstrated |
+| m-spam-slash (Sever spam, no defence) | rival beaten (165 s), beast fight reached with 1 life left at the 500 s cap; beast present 3929/4106 frames, misses are "washed" only |
+| m-idle-beast (never attacks/defends, Continue after defeat) | beast present 2651/2655 frames while attacking; retries work (1 retry seen in 240 s) |
+
+### Additional defect
+| # | Sev | Finding | Evidence |
+|---|-----|---------|----------|
+| 12 | minor-major | Beast POPS: on every strike (Tailed Roar "rapture", "descent") its body snaps 3.0-3.4 m toward the camera in a single frame (z -84.8 -> -81.7) with no easing, then slides back over ~0.1 s. 5 pops in 240 s idle run, also in m-win (2.55 m after a rapture block). This unease/pop is the other candidate for the owner's "weird thing happens" besides defect 1 | qa/out/m-idle-beast rows.part.jsonl (gt 21.46 -> 21.51, 27.99 -> 28.02), summary.json teleports; suspect stage.js knock/recoil `a.recoil*1.1` z offset or beast lunge anim |
+
+Not done (time): per-chapter solo runs, dedicated spam of Blue/guard, mobile viewport, solo low-noise frame-time pass.

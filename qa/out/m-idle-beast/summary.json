@@ -1,0 +1,412 @@
+{
+ "name": "m-idle-beast",
+ "bot": {
+  "from": "beast",
+  "attack": "none",
+  "defend": "none",
+  "stopAfter": "",
+  "afterDefeat": "continue",
+  "demo": false,
+  "ending": "bell",
+  "pace": 330
+ },
+ "durationSec": 243,
+ "rows": 2780,
+ "bot_result": {
+  "result": null,
+  "defeats": 0,
+  "retries": 1,
+  "stalls": [],
+  "chapters": [],
+  "log": []
+ },
+ "invisibleEnemyRuns": [],
+ "flickersUnder300ms": {},
+ "presence": {
+  "beast/beast": {
+   "frames": 2655,
+   "visible": 2651
+  }
+ },
+ "teleports": [
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 3.1,
+   "dNdc": 0.04,
+   "gt": 21.512,
+   "ev": [
+    "791ms hit{\"attack\":\"rapture\",\"dmg\":10}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.85,
+   "dNdc": 0.04,
+   "gt": 28.022,
+   "ev": [
+    "791ms hit{\"attack\":\"descent\",\"dmg\":19}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 3.37,
+   "dNdc": 0.04,
+   "gt": 56.794,
+   "ev": [
+    "783ms hit{\"attack\":\"rapture\",\"dmg\":9}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.96,
+   "dNdc": 0.03,
+   "gt": 63.499,
+   "ev": [
+    "789ms hit{\"attack\":\"descent\",\"dmg\":17}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 3.36,
+   "dNdc": 0.03,
+   "gt": 83.047,
+   "ev": [
+    "782ms hit{\"attack\":\"rapture\",\"dmg\":9}"
+   ]
+  }
+ ],
+ "teleportCount": 5,
+ "cameraJumps": [],
+ "cameraJumpCount": 0,
+ "nanFrames": 0,
+ "cameraIssues": {},
+ "frameStats": {
+  "beast": {
+   "frames": 2754,
+   "p50": 66.5,
+   "p95": 221,
+   "p99": 365.6,
+   "over100": 995,
+   "over250": 95,
+   "max": 1077
+  }
+ },
+ "longFrames": [
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 151.9,
+   "gt": 0.733
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 202.3,
+   "gt": 0.85
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 189.8,
+   "gt": 0.941
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 172.6,
+   "gt": 1.057
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 128.6,
+   "gt": 1.174
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 130,
+   "gt": 1.274
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 176.9,
+   "gt": 1.398
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 157.6,
+   "gt": 1.507
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 131.1,
+   "gt": 1.615
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 157.2,
+   "gt": 1.714
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 141.3,
+   "gt": 1.806
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 147.2,
+   "gt": 1.881
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 135.3,
+   "gt": 1.989
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 151.1,
+   "gt": 2.106
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 125.4,
+   "gt": 2.239
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 161.8,
+   "gt": 2.348
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 279.9,
+   "gt": 2.448
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 131.4,
+   "gt": 2.498
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 224,
+   "gt": 2.548
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 270.2,
+   "gt": 2.623
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 128.6,
+   "gt": 2.722
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 185.6,
+   "gt": 2.839
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 464.2,
+   "gt": 2.906
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 134.1,
+   "gt": 2.956
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 137.6,
+   "gt": 3.047
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 146.5,
+   "gt": 3.156
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 181,
+   "gt": 3.281
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 129.9,
+   "gt": 3.398
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 179,
+   "gt": 3.514
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 121.6,
+   "gt": 3.623
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 192.9,
+   "gt": 3.731
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 115.5,
+   "gt": 3.839
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 185.3,
+   "gt": 3.948
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 115.6,
+   "gt": 4.056
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 197,
+   "gt": 4.164
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 114.6,
+   "gt": 4.281
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 191.6,
+   "gt": 4.397
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 106.1,
+   "gt": 4.514
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 141.2,
+   "gt": 4.614
+  },
+  {
+   "ch": "beast",
+   "st": "fight",
+   "dt": 132.8,
+   "gt": 4.822
+  }
+ ],
+ "longFrameCount": 995,
+ "deathSequences": [],
+ "beastCastsVsVisibility": {},
+ "hudIssues": [
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 2461,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-idle-beast/hud-1-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-idle-beast/hud-2-beast-fight.png"
+  }
+ ],
+ "pageErrors": [],
+ "consoleErrors": [
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(65,10-22): warning X3577: value cannot be NaN, isnan() may not be necessary.  /Gis may force isnan() to be performed\n\n\n\u0000",
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(378,1): warning X4000: use of potentially uninitialized variable (f_ApplyFXAA)\n\n\n\u0000",
+  "LOG-ERROR Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://127.0.0.1:4231/api/track",
+  "WARNING [sculpt] baked pack missing; sculpting live (run `npm run bake`). RangeError: Invalid typed array length: 1868833084\n    at new Uint8Array (<anonymous>)\n    at decodePack (http://127.0.0.1:4231/src/render/sculpt.js:330:52)\n    at loadSculptPack (http://127.0.0.1:4231/src/render/sculpt.js:372:12)\n    at async Promise.all (index 0)",
+  "WARNING WARNING: Multiple instances of Three.js being imported.",
+  "WARNING [audio] 73 of 106 audio assets are not supplied yet; the procedural synth stands in (TEMPORARY). Vertical-slice files still needed:\n  MUS_003_BASE: music/MUS_003_torii_passage_base_loop.ogg\n  MUS_003_PERC: music/MUS_003_torii_passage_combat_perc_loop.ogg\n  MUS_004_BASE: music/MUS_004_kagero_base_loop.ogg\n  MUS_004_PERC: music/MUS_004_kagero_perc_loop.ogg\n  MUS_004_INTENSITY: music/MUS_004_kagero_intensity_loop.ogg\n  MUS_004_ENRAGE: music/MUS_004_kagero_enrage_loop.ogg\n  MUS_009_TENSION: music/MUS_009_last_thunder_tension.ogg\n  MUS_009_IMPACT: music/MUS_009_last_thunder_impact.ogg\n  MUS_009_RELEASE: music/MUS_009_last_thunder_release.ogg\n  AMB_RAIN: ambience/AMB_rain_on_stone_loop.ogg\n  AMB_FOREST_WIND: ambience/AMB_cedar_forest_wind_loop.ogg\n  AMB_THUNDER: ambience/AMB_distant_thunder_01.ogg, ambience/AMB_distant_thunder_02.ogg, ambience/AMB_distant_thunder_03.ogg\n  SFX_PLAYER_PERFECT_DODGE: sfx/player/SFX_PLAYER_PERFECT_DODGE.ogg\n  SFX_FIREBALL_CHARGE: sfx/abilities/SFX_FIREBALL_CHARGE_loop.ogg\n  SFX_FORBIDDEN_SEAL_ACTIVATE: sfx/abilities/SFX_FORBIDDEN_SEAL_ACTIVATE.ogg\n  SFX_LIGHTNING_CHARGE: sfx/lightning/SFX_LIGHTNING_CHARGE.ogg\n  SFX_LIGHTNING_THUNDER_CRACK: sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_01.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_02.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_03.ogg\n  SFX_LIGHTNING_SHORT_ARC: sfx/lightning/SFX_LIGHTNING_SHORT_ARC_01.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_02.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_03.ogg\n  SFX_LIGHTNING_LONG_ARC: sfx/lightning/SFX_LIGHTNING_LONG_ARC.ogg\n  SFX_LIGHTNING_SWORD: sfx/lightning/SFX_LIGHTNING_SWORD.ogg\n  SFX_LIGHTNING_DISINTEGRATE: sfx/lightning/SFX_LIGHTNING_DISINTEGRATE.ogg\n  SFX_BOSS_PHASE: sfx/combat/SFX_BOSS_PHASE.ogg\n  SFX_EXEC_READY: sfx/combat/SFX_EXEC_READY.ogg\n  SFX_BOSS_DEFEAT_STING: sfx/combat/SFX_BOSS_DEFEAT_STING.ogg\n  SFX_SWORD_CLASH: sfx/combat/SFX_SWORD_CLASH.ogg\n  SFX_EXEC_START: sfx/cinematics/SFX_EXEC_START.ogg\n  SFX_SILENCE_DROP: sfx/cinematics/SFX_SILENCE_DROP.ogg\n  SFX_EXEC_RITUAL_PERFECT: sfx/cinematics/SFX_EXEC_RITUAL_PERFECT.ogg\n  SFX_EXEC_RITUAL: sfx/cinematics/SFX_EXEC_RITUAL.ogg\n  SFX_AFTERIMAGE_COLLAPSE: sfx/cinematics/SFX_AFTERIMAGE_COLLAPSE.ogg\n  SFX_CINEMATIC_IMPACT: sfx/cinematics/SFX_CINEMATIC_IMPACT.ogg\n  SFX_LAST_SPARK: sfx/cinematics/SFX_LAST_SPARK.ogg\nFull list: ASSET_MANIFEST.md",
+  "WARNING [characters] 4 character models not supplied; TEMPORARY procedural models are in use:\n  CHR_001_FP Ren first-person arms: public/assets/characters/ren/model/CHR_001_ren_fp_arms.glb\n  CHR_003 Fourfold Beast: public/assets/characters/fourfold-beast/model/CHR_003_fourfold_beast.glb\n  CHR_004 Lantern Warden: public/assets/characters/lantern-warden/model/CHR_004_lantern_warden.glb\n  CHR_005 Sorai, the Hollow Abbot: public/assets/characters/sorai/model/CHR_005_sorai.glb\nSee ASSET_MANIFEST.md"
+ ],
+ "consoleAll": 7,
+ "network": [
+  "HTTP 503 http://127.0.0.1:4231/api/track"
+ ],
+ "shots": [
+  {
+   "f": "qa/out/m-idle-beast/shot-01-beast-beast-longframe_2734ms.png",
+   "p": 24838.39999999106,
+   "ch": "beast",
+   "key": "beast",
+   "why": "longframe 2734ms",
+   "long": true
+  },
+  {
+   "f": "qa/out/m-idle-beast/shot-02-beast-beast-longframe_376ms.png",
+   "p": 25213.89999999106,
+   "ch": "beast",
+   "key": "beast",
+   "why": "longframe 376ms",
+   "long": true
+  }
+ ],
+ "washedCaptures": [],
+ "finalState": {
+  "done": false,
+  "result": null,
+  "ch": "beast",
+  "st": "fight",
+  "lives": 2,
+  "hp": 5,
+  "foe": 4506,
+  "t": 102
+ }
+}

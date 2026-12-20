@@ -16,7 +16,7 @@ function qaBot({ attack = 'combo', defend = 'guard', from = 'train', demo = fals
   D.begin({ from, camera: false, demo });
   const timer = setInterval(() => {
     const now = performance.now();
-    const sig = `${g.chapter && g.chapter.id}|${g.status}|${Math.round(g.foe ? g.foe.hp : 0)}|${g.exec && g.exec.beat}|${g.wave && g.wave.i}|${g.lives}|${Math.round(g.health)}`;
+    const sig = `${g.chapter && g.chapter.id}|${g.status}|${Math.round(g.foe ? g.foe.hp : 0)}|${g.exec && g.exec.beat}|${g.wave && g.wave.i}|${g.lives}|${Math.round(g.health)}|${Math.round(g.foe ? g.foe.shield || 0 : 0)}|${Math.round(g.t / 6)}`;
     if (sig !== lastSig) { lastSig = sig; lastProgress = now; }
     else if (now - lastProgress > 30000 && !(g.status === 'story')) { R.stalls.push({ ch: g.chapter && g.chapter.id, st: g.status, secs: Math.round((now - lastProgress) / 1000) }); finish('stalled'); return; }
     if (now - lastProgress > 45000) { R.stalls.push({ ch: g.chapter && g.chapter.id, st: g.status, secs: Math.round((now - lastProgress) / 1000), note: 'story' }); finish('stalled'); return; }

@@ -1,0 +1,1418 @@
+{
+ "name": "m-spam-slash",
+ "bot": {
+  "from": "rival",
+  "attack": "slash",
+  "defend": "none",
+  "stopAfter": "beast",
+  "afterDefeat": "stop",
+  "demo": false,
+  "ending": "bell",
+  "pace": 330
+ },
+ "durationSec": 509,
+ "rows": 6156,
+ "bot_result": {
+  "result": null,
+  "defeats": 0,
+  "retries": 2,
+  "stalls": [],
+  "chapters": [
+   {
+    "id": "rival",
+    "secs": 164.8,
+    "lives": 3
+   },
+   {
+    "id": "boon0",
+    "secs": 0.1,
+    "lives": 3
+   }
+  ],
+  "log": []
+ },
+ "invisibleEnemyRuns": [
+  {
+   "why": "washed-out",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 360,
+   "frames": 3,
+   "gameTime": 7.15,
+   "tg": "dash",
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 2635,
+   "ndc": [
+    -0.228,
+    -0.226
+   ],
+   "dist": 7.23,
+   "meshes": "38/199",
+   "op": 1,
+   "events": [
+    "768ms telegraph\"dash\"",
+    "868ms cast\"slash\"",
+    "869ms substitute"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "rival",
+   "enemy": "rival",
+   "intro": false,
+   "ms": 363,
+   "frames": 3,
+   "gameTime": 12.382,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 2431,
+   "ndc": [
+    0.01,
+    -0.191
+   ],
+   "dist": 7.5,
+   "meshes": "36/199",
+   "op": 1,
+   "events": [
+    "735ms line{}",
+    "1427ms cast\"domain\"",
+    "1482ms cast\"slash\"",
+    "1485ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":68}",
+    "1485ms poise{\"amount\":22}"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 408,
+   "frames": 3,
+   "gameTime": 74.159,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 4298,
+   "ndc": [
+    0.004,
+    -0.097
+   ],
+   "dist": 12.04,
+   "meshes": "49/67",
+   "op": 1,
+   "events": [
+    "897ms sealReady",
+    "897ms cast\"slash\"",
+    "899ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":78}",
+    "899ms poise{\"amount\":22}",
+    "1453ms cast\"domain\""
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 347,
+   "frames": 3,
+   "gameTime": 88.376,
+   "tg": "descent",
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3107,
+   "ndc": [
+    0.005,
+    -0.114
+   ],
+   "dist": 12.35,
+   "meshes": "58/67",
+   "op": 1,
+   "events": [
+    "1485ms cast\"slash\"",
+    "1486ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":78}",
+    "1486ms poise{\"amount\":22}",
+    "1486ms phase2"
+   ]
+  },
+  {
+   "why": "washed-out",
+   "chapter": "beast",
+   "enemy": "beast",
+   "intro": false,
+   "ms": 311,
+   "frames": 3,
+   "gameTime": 203.818,
+   "stagger": 0,
+   "broken": 0,
+   "shield": 0,
+   "hp": 3415,
+   "ndc": [
+    0.01,
+    -0.102
+   ],
+   "dist": 12.01,
+   "meshes": "49/67",
+   "op": 1,
+   "events": [
+    "1196ms cast\"domain\"",
+    "1486ms cast\"slash\"",
+    "1490ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":48}",
+    "1490ms poise{\"amount\":22}"
+   ]
+  }
+ ],
+ "flickersUnder300ms": {},
+ "presence": {
+  "rival/rival": {
+   "frames": 1083,
+   "visible": 1013
+  },
+  "beast/beast": {
+   "frames": 4106,
+   "visible": 3929
+  }
+ },
+ "teleports": [
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.91,
+   "dNdc": 0.01,
+   "gt": 82.744,
+   "ev": [
+    "779ms hit{\"attack\":\"ward\",\"dmg\":9}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.99,
+   "dNdc": 0.05,
+   "gt": 94.773,
+   "ev": [
+    "61ms cast\"slash\"",
+    "62ms damage{\"key\":\"slash\",\"target\":\"boss\",\"amount\":78}",
+    "62ms poise{\"amount\":22}",
+    "789ms hit{\"attack\":\"ward\",\"dmg\":11}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.7,
+   "dNdc": 0.03,
+   "gt": 100.241,
+   "ev": [
+    "788ms hit{\"attack\":\"ward\",\"dmg\":11}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.99,
+   "dNdc": 0.04,
+   "gt": 113.391,
+   "ev": [
+    "791ms hit{\"attack\":\"descent\",\"dmg\":21}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.71,
+   "dNdc": 0.04,
+   "gt": 133.354,
+   "ev": [
+    "789ms hit{\"attack\":\"ward\",\"dmg\":8}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.87,
+   "dNdc": 0.04,
+   "gt": 151.075,
+   "ev": [
+    "793ms hit{\"attack\":\"ward\",\"dmg\":10}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.84,
+   "dNdc": 0.02,
+   "gt": 162.765,
+   "ev": [
+    "792ms hit{\"attack\":\"ward\",\"dmg\":10}"
+   ]
+  },
+  {
+   "chapter": "beast",
+   "enemy": "beast",
+   "st": "fight",
+   "dWorld": 2.68,
+   "dNdc": 0.03,
+   "gt": 185.989,
+   "ev": [
+    "788ms hit{\"attack\":\"ward\",\"dmg\":12}"
+   ]
+  }
+ ],
+ "teleportCount": 8,
+ "cameraJumps": [
+  {
+   "chapter": "rival",
+   "st": "execution",
+   "d": 2.42,
+   "gt": 45.464,
+   "ev": [
+    "562ms cast\"red\"",
+    "564ms execInput{}",
+    "588ms beat{}"
+   ]
+  },
+  {
+   "chapter": "rival",
+   "st": "execution",
+   "d": 3.72,
+   "gt": 46.962,
+   "ev": [
+    "583ms beat{}"
+   ]
+  }
+ ],
+ "cameraJumpCount": 2,
+ "nanFrames": 0,
+ "cameraIssues": {},
+ "frameStats": {
+  "rival": {
+   "frames": 1772,
+   "p50": 55,
+   "p95": 238.3,
+   "p99": 309.8,
+   "over100": 762,
+   "over250": 69,
+   "max": 841
+  },
+  "boon0": {
+   "frames": 1,
+   "p50": 53.6,
+   "p95": 53.6,
+   "p99": 53.6,
+   "over100": 0,
+   "over250": 0,
+   "max": 54
+  },
+  "beast": {
+   "frames": 4350,
+   "p50": 45.7,
+   "p95": 194.4,
+   "p99": 262.1,
+   "over100": 1579,
+   "over250": 61,
+   "max": 1590
+  }
+ },
+ "longFrames": [
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 146.9,
+   "gt": 1.156
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 128.7,
+   "gt": 1.239
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 113.5,
+   "gt": 1.339
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 131.1,
+   "gt": 1.43
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 119.1,
+   "gt": 1.513
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 126.9,
+   "gt": 1.597
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 148.7,
+   "gt": 1.713
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 155.4,
+   "gt": 1.813
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 140,
+   "gt": 1.921
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 114.9,
+   "gt": 2.046
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 120.5,
+   "gt": 2.129
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 129.7,
+   "gt": 2.213
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 126.5,
+   "gt": 2.313
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 200.7,
+   "gt": 2.363
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 421.6,
+   "gt": 2.416
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 185.5,
+   "gt": 2.516
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 119.5,
+   "gt": 2.566
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 205.8,
+   "gt": 2.616
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 290.4,
+   "gt": 2.699
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 157,
+   "gt": 2.782
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 124.4,
+   "gt": 2.832
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 165.4,
+   "gt": 2.882
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 256.3,
+   "gt": 2.957
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 179.1,
+   "gt": 3.04
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 111,
+   "gt": 3.09
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 155.4,
+   "gt": 3.14
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 208.5,
+   "gt": 3.224
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 130.6,
+   "gt": 3.299
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 132,
+   "gt": 3.302
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 110,
+   "gt": 3.352
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 239.1,
+   "gt": 3.427
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 123,
+   "gt": 3.51
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 126.2,
+   "gt": 3.56
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 123,
+   "gt": 3.61
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 251.1,
+   "gt": 3.677
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 144.4,
+   "gt": 3.744
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 125.5,
+   "gt": 3.794
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 184.4,
+   "gt": 3.844
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 223.2,
+   "gt": 3.91
+  },
+  {
+   "ch": "rival",
+   "st": "fight",
+   "dt": 190.8,
+   "gt": 3.993
+  }
+ ],
+ "longFrameCount": 2341,
+ "deathSequences": [
+  {
+   "chapter": "rival",
+   "enemy": "rival",
+   "lengthMs": 23657,
+   "firstHiddenAtMs": 0,
+   "hiddenFrames": 329,
+   "frames": 329,
+   "nonFinite": 0
+  }
+ ],
+ "beastCastsVsVisibility": {
+  "slash": {
+   "casts": 110,
+   "withHidden": 88,
+   "reasons": {
+    "washed-out": 88
+   }
+  },
+  "domain": {
+   "casts": 5,
+   "withHidden": 5,
+   "reasons": {
+    "washed-out": 5
+   }
+  }
+ },
+ "hudIssues": [
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 2887,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-1-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 2887,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-2-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 1737,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-3-rival-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-4-rival-fight.png"
+  },
+  {
+   "kind": "offscreen",
+   "a": "#cue",
+   "rect": [
+    -139,
+    94,
+    187,
+    281
+   ],
+   "st": "execution",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-5-rival-execution.png"
+  },
+  {
+   "kind": "offscreen",
+   "a": "#finisher-button",
+   "rect": [
+    -127,
+    229,
+    168,
+    270
+   ],
+   "st": "execution",
+   "ch": "rival",
+   "shot": "qa/out/m-spam-slash/hud-6-rival-execution.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-left",
+   "area": 2972,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-spam-slash/hud-7-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#title-card",
+   "b": "#dodge-right",
+   "area": 2972,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-spam-slash/hud-8-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#route",
+   "b": "#dodge-right",
+   "area": 2461,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-spam-slash/hud-9-beast-fight.png"
+  },
+  {
+   "kind": "overlap",
+   "a": "#cue",
+   "b": "#dodge-left",
+   "area": 2516,
+   "st": "fight",
+   "ch": "beast",
+   "shot": "qa/out/m-spam-slash/hud-10-beast-fight.png"
+  }
+ ],
+ "pageErrors": [],
+ "consoleErrors": [
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(65,10-22): warning X3577: value cannot be NaN, isnan() may not be necessary.  /Gis may force isnan() to be performed\n\n\n\u0000",
+  "WARNING THREE.WebGLProgram: Program Info Log: C:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(193,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\nC:\\fakepath(378,1): warning X4000: use of potentially uninitialized variable (f_ApplyFXAA)\n\n\n\u0000",
+  "LOG-ERROR Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://127.0.0.1:4231/api/track",
+  "WARNING [sculpt] baked pack missing; sculpting live (run `npm run bake`). RangeError: Invalid typed array length: 1868833084\n    at new Uint8Array (<anonymous>)\n    at decodePack (http://127.0.0.1:4231/src/render/sculpt.js:330:52)\n    at loadSculptPack (http://127.0.0.1:4231/src/render/sculpt.js:372:12)\n    at async Promise.all (index 0)",
+  "WARNING WARNING: Multiple instances of Three.js being imported.",
+  "WARNING [audio] 73 of 106 audio assets are not supplied yet; the procedural synth stands in (TEMPORARY). Vertical-slice files still needed:\n  MUS_003_BASE: music/MUS_003_torii_passage_base_loop.ogg\n  MUS_003_PERC: music/MUS_003_torii_passage_combat_perc_loop.ogg\n  MUS_004_BASE: music/MUS_004_kagero_base_loop.ogg\n  MUS_004_PERC: music/MUS_004_kagero_perc_loop.ogg\n  MUS_004_INTENSITY: music/MUS_004_kagero_intensity_loop.ogg\n  MUS_004_ENRAGE: music/MUS_004_kagero_enrage_loop.ogg\n  MUS_009_TENSION: music/MUS_009_last_thunder_tension.ogg\n  MUS_009_IMPACT: music/MUS_009_last_thunder_impact.ogg\n  MUS_009_RELEASE: music/MUS_009_last_thunder_release.ogg\n  AMB_RAIN: ambience/AMB_rain_on_stone_loop.ogg\n  AMB_FOREST_WIND: ambience/AMB_cedar_forest_wind_loop.ogg\n  AMB_THUNDER: ambience/AMB_distant_thunder_01.ogg, ambience/AMB_distant_thunder_02.ogg, ambience/AMB_distant_thunder_03.ogg\n  SFX_PLAYER_PERFECT_DODGE: sfx/player/SFX_PLAYER_PERFECT_DODGE.ogg\n  SFX_FIREBALL_CHARGE: sfx/abilities/SFX_FIREBALL_CHARGE_loop.ogg\n  SFX_FORBIDDEN_SEAL_ACTIVATE: sfx/abilities/SFX_FORBIDDEN_SEAL_ACTIVATE.ogg\n  SFX_LIGHTNING_CHARGE: sfx/lightning/SFX_LIGHTNING_CHARGE.ogg\n  SFX_LIGHTNING_THUNDER_CRACK: sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_01.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_02.ogg, sfx/lightning/SFX_LIGHTNING_THUNDER_CRACK_03.ogg\n  SFX_LIGHTNING_SHORT_ARC: sfx/lightning/SFX_LIGHTNING_SHORT_ARC_01.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_02.ogg, sfx/lightning/SFX_LIGHTNING_SHORT_ARC_03.ogg\n  SFX_LIGHTNING_LONG_ARC: sfx/lightning/SFX_LIGHTNING_LONG_ARC.ogg\n  SFX_LIGHTNING_SWORD: sfx/lightning/SFX_LIGHTNING_SWORD.ogg\n  SFX_LIGHTNING_DISINTEGRATE: sfx/lightning/SFX_LIGHTNING_DISINTEGRATE.ogg\n  SFX_BOSS_PHASE: sfx/combat/SFX_BOSS_PHASE.ogg\n  SFX_EXEC_READY: sfx/combat/SFX_EXEC_READY.ogg\n  SFX_BOSS_DEFEAT_STING: sfx/combat/SFX_BOSS_DEFEAT_STING.ogg\n  SFX_SWORD_CLASH: sfx/combat/SFX_SWORD_CLASH.ogg\n  SFX_EXEC_START: sfx/cinematics/SFX_EXEC_START.ogg\n  SFX_SILENCE_DROP: sfx/cinematics/SFX_SILENCE_DROP.ogg\n  SFX_EXEC_RITUAL_PERFECT: sfx/cinematics/SFX_EXEC_RITUAL_PERFECT.ogg\n  SFX_EXEC_RITUAL: sfx/cinematics/SFX_EXEC_RITUAL.ogg\n  SFX_AFTERIMAGE_COLLAPSE: sfx/cinematics/SFX_AFTERIMAGE_COLLAPSE.ogg\n  SFX_CINEMATIC_IMPACT: sfx/cinematics/SFX_CINEMATIC_IMPACT.ogg\n  SFX_LAST_SPARK: sfx/cinematics/SFX_LAST_SPARK.ogg\nFull list: ASSET_MANIFEST.md",
+  "WARNING [characters] 4 character models not supplied; TEMPORARY procedural models are in use:\n  CHR_001_FP Ren first-person arms: public/assets/characters/ren/model/CHR_001_ren_fp_arms.glb\n  CHR_003 Fourfold Beast: public/assets/characters/fourfold-beast/model/CHR_003_fourfold_beast.glb\n  CHR_004 Lantern Warden: public/assets/characters/lantern-warden/model/CHR_004_lantern_warden.glb\n  CHR_005 Sorai, the Hollow Abbot: public/assets/characters/sorai/model/CHR_005_sorai.glb\nSee ASSET_MANIFEST.md"
+ ],
+ "consoleAll": 7,
+ "network": [
+  "HTTP 503 http://127.0.0.1:4231/api/track"
+ ],
+ "shots": [
+  {
+   "f": "qa/out/m-spam-slash/shot-01-rival-rival-longframe_3065ms.png",
+   "p": 15882.90000000596,
+   "ch": "rival",
+   "key": "rival",
+   "why": "longframe 3065ms",
+   "long": true
+  },
+  {
+   "f": "qa/out/m-spam-slash/shot-02-rival-rival-longframe_168ms.png",
+   "p": 16050.79999999702,
+   "ch": "rival",
+   "key": "rival",
+   "why": "longframe 168ms",
+   "long": true
+  }
+ ],
+ "washedCaptures": [
+  {
+   "f": "qa/out/m-spam-slash/washed-01-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-02-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-03-rival-rival-none.jpg",
+   "ch": "rival",
+   "tg": null,
+   "last": [
+    "cast"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-04-beast-beast-rapture.jpg",
+   "ch": "beast",
+   "tg": "rapture",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-05-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-06-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-07-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-08-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-09-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "telegraph"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-10-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "poise",
+    "domainBind",
+    "damage:domain",
+    "poise",
+    "poiseBreak"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-11-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-12-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-13-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-14-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-15-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-16-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-17-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise",
+    "phase"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-18-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise",
+    "hit"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-19-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-20-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-21-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-22-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-23-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-24-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-25-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-26-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-27-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise",
+    "poiseBreak"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-28-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-29-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-30-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-31-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-32-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-33-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-34-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "sealReady",
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-35-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-36-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise",
+    "phase"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-37-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-38-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-39-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-40-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-41-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-42-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-43-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-44-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-45-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-46-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-47-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-48-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-49-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-50-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-51-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-52-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-53-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-54-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-55-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-56-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-57-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-58-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-59-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-60-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "hit"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-61-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-62-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-63-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-64-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-65-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-66-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-67-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-68-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-69-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-70-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-71-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-72-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-73-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-74-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-75-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-76-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-77-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-78-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-79-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-80-beast-beast-descent.jpg",
+   "ch": "beast",
+   "tg": "descent",
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-81-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-82-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-83-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "sealReady",
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-84-beast-beast-ward.jpg",
+   "ch": "beast",
+   "tg": "ward",
+   "last": [
+    "cast",
+    "damage:slash",
+    "poise"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-85-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-86-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-87-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-88-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": [
+    "cast",
+    "damage:slash"
+   ]
+  },
+  {
+   "f": "qa/out/m-spam-slash/washed-89-beast-beast-none.jpg",
+   "ch": "beast",
+   "tg": null,
+   "last": []
+  }
+ ],
+ "finalState": {
+  "done": false,
+  "result": null,
+  "ch": "beast",
+  "st": "fight",
+  "lives": 1,
+  "hp": 113,
+  "foe": 2606,
+  "t": 211
+ }
+}
