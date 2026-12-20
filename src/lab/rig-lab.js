@@ -53,7 +53,7 @@ function step(dt) {
   if (a?.group.visible) { if (L.subject === 'pilgrim') a.update(dt); else a.update(dt, L.state); }
 }
 let last = performance.now(), auto = true;
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (auto) step(dt); controls.update(); renderer.render(scene, camera); }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; if (auto) step(dt); controls.update(); renderer.render(scene, camera); }
 window.__rl = {
   L, actors, camera, controls, THREE, ready: loaded, show,
   auto(v) { auto = v; },

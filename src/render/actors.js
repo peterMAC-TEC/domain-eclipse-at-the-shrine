@@ -744,8 +744,16 @@ export class Rival extends Actor {
   attachRig(rig, { weapon = null } = {}) {
     super.attachRig(rig, { keep: [...this.bolts, this.trail, this.log, this.edge] });
     // sword: the supplied katana GLB on the hand socket, else the procedural blade moved onto it (TEMPORARY)
+    const kat = !weapon && rig.attachKatana ? rig.attachKatana({ drawn: false }) : null;
+    if (kat) {
+      // the jointed katana replaces the box blade: the glow edge rides on it and the trail samples its length
+      this.blade.visible = false;
+      this.blade = kat.held; this.katana = kat;
+      this.edge.parent?.remove(this.edge); this.edge.scale.set(0.5, 0.62, 1); this.edge.position.set(0, 0.5, 0.0045); kat.held.add(this.edge);
+      rig.anim?.setArmed(false, true);
+    }
     const blade = weapon || this.blade;
-    if (rig.attach(blade, 'handR')) {
+    if (!kat && rig.attach(blade, 'handR')) {
       if (weapon) this.blade.visible = false;
       else { blade.position.set(0, 0, 0); blade.rotation.set(Math.PI / 2, 0, 0); { const k = 1.6 / Math.max(1e-3, rig.scene.scale.x); blade.scale.set(k * 0.55, k, k * 0.7); } blade.traverse((o) => { o.visible = true; }); }
     }
@@ -881,6 +889,11 @@ export class Rival extends Actor {
     this.vx = this._vx || 0; this.vz = this._vz || 0;
     const busy = tg || this.kick > 0.05 || stagger || s.execAnim;
     an.setVelocity(busy ? 0 : this._vz || 0, busy ? 0 : this._vx || 0);
+    // the sword leaves its scabbard when the fight starts (first telegraph, a blow, or an execution)
+    if (this.rig.kat && !this.rig.kat.drawn && !this._drawing && !an.moves.some((m) => m.name === 'draw')) {
+      if (s.execAnim) an.setArmed(true, true);
+      else if (tg || stagger || this.kick > 0.05 || this.hurt > 0.3) { an.play('draw', { speed: 1.35 }); this._drawing = true; }
+    }
     // attack layer
     if (tg && key) { an.wind(key, tg.p); this._lastKey = key; }
     if (this.kick > 0.5 && !this._kickArmed) { this._kickArmed = true; an.strike(this._lastKey || 'default'); }
@@ -908,7 +921,7 @@ export class Rival extends Actor {
     const an = this.rig.anim;
     // sample while a blow is being delivered (strike window), so wind-up holds do not smear
     const striking = an.atk.mode === 'strike' && an.atk.t > 0.02 && an.atk.t < 0.75;
-    bt.update(dt, this.blade, striking && this.group.visible);
+    bt.update(dt, this.blade, striking && this.group.visible && this.rig.kat?.drawn !== false, this.katana ? 0.86 : 1.17);
   }
 
   updateCloth(dt) {
@@ -1122,6 +1135,12 @@ export class Pilgrim extends Actor {
     }
     root.add(robe, tail, emblem);
   }
+  attachRig(rig, o) {
+    super.attachRig(rig, o);
+    rig.attachKatana?.({ drawn: false });
+    rig.anim?.setArmed(false, true);
+  }
+
   update(dt) {
     this.tickCommon(dt);
     if (this.rig?.anim) {
@@ -1136,10 +1155,11 @@ export class Pilgrim extends Actor {
       }
       (this._gp ||= new THREE.Vector3()).copy(g.position);
       const meas = Math.abs(this._pv || 0) > 0.15;
-      const want = this.cineMotion === 'walk' ? 1.45 : 0;
+      const want = this.cineMotion === 'walk' ? 1.45 : this.cineMotion === 'run' ? 4.2 : 0;
       this.rig.anim.setVelocity(meas ? this._pv : want, meas ? this._pl : 0);
       const cm = this.cineMotion;
-      if (cm && cm !== 'walk' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
+      if (cm !== this._cm && this._cm && this.rig.anim.isHeld(this._cm)) this.rig.anim.release(this._cm); // a held move ends when the cue moves on
+      if (cm && cm !== 'walk' && cm !== 'run' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
       this._cm = cm;
       this.rig.update(dt);
     } else this.rig?.play(this.cineMotion || 'idle');

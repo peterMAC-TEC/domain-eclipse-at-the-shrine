@@ -31,6 +31,18 @@ const STANCE = {
   }),
 };
 
+// Unarmed / armed variants: before the sword is drawn Kagero stands easy with his right hand on the hilt and his left on the
+// scabbard; once drawn (a `draw` move) he settles into the guard. Ren is unarmed until the gate, then carries a low guard.
+const HAND_ON_HILT = { hR: [0.19, -0.38, 0.28], hL: [0.31, -0.34, 0.17], eR: [-0.1, -0.55, -0.7], eL: [0.8, -0.5, -0.5], bw: 0, th: 0 };
+const UNARMED = {
+  ren: STANCE.ren,
+  kagero: P({ hip: [0.01, -0.03, 0], hipR: [0.03, 0.14, 0], sp: [0.02, -0.04, 0], ch: [0.03, -0.06, 0], hd: [-0.02, -0.04, 0], fL: [0.1, 0, -0.04], fR: [-0.07, 0, 0.1], fpL: [0, 0.2], fpR: [0, -0.05], ...HAND_ON_HILT }),
+};
+const ARMED = {
+  ren: P({ ...STANCE.kagero, hip: [0.01, -0.07, 0.02], hipR: [0.04, 0.14, 0], ch: [0.04, -0.06, 0], th: 0.8, hR: [-0.1, -0.02, 0.4], bd: [0.1, 0.02, 0.99], fL: [0.1, 0, -0.12], fR: [-0.06, 0, 0.15] }),
+  kagero: STANCE.kagero,
+};
+
 // ------------------------------------------------------------------ Kagero attack library
 // wind: keys over normalised telegraph progress (0..1). strike: keys in seconds, starting at the wind's last pose.
 const twoHand = (hR, bd, o = {}) => ({ hR, bd, bw: 1, th: 1, ...o });
@@ -116,7 +128,6 @@ const MOVES = {
 };
 MOVES.stagger_ren = MOVES.stagger;
 MOVES.land = () => ({ dur: 0.5, fadeIn: 0.02, fadeOut: 0.25, keys: [K(0), K(0.08, { hip: [0, -0.3, 0], ch: [0.35, 0, 0], hd: [-0.15, 0, 0], hL: [0.4, -0.1, 0.1], hR: [-0.4, -0.1, 0.1] }, 'out5'), K(0.5, {}, 'io')] });
-MOVES.wake = () => ({ dur: 99, hold: true, keys: [K(0)] });
 
 // ---- Ren's casting performance (third person: cinematics and the execution)
 const castMove = (dur, keys) => () => ({ dur, fadeIn: 0.07, fadeOut: 0.3, keys });
@@ -129,8 +140,39 @@ MOVES.sign_slash = castMove(0.8, [K(0), K(0.12, { hR: [-0.38, 0.14, 0.2], ch: [0
 MOVES.sign_domain = castMove(1.2, [K(0), K(0.2, { hR: [-0.1, 0.2, 0.36], hL: [0.14, 0.04, 0.3], wR: [-0.4, 0, 0.3], ch: [0.04, 0, 0], hd: [0.02, 0, 0] }, 'out'), K(0.95, { hR: [-0.1, 0.2, 0.36], hL: [0.14, 0.04, 0.3], wR: [-0.4, 0, 0.3] }, 'lin'), K(1.2, {}, 'io')]);
 MOVES.domain = castMove(1.8, [K(0), K(0.25, { hR: [-0.05, 0.22, 0.3], hL: [0.05, 0.22, 0.3], wR: [0, 0, 1.0], wL: [0, 0, -1.0], ch: [-0.18, 0, 0], hd: [-0.15, 0, 0], hip: [0, -0.1, -0.03] }, 'out'), K(1.5, { hR: [-0.05, 0.25, 0.3], hL: [0.05, 0.25, 0.3], wR: [0, 0, 1.0], wL: [0, 0, -1.0], ch: [-0.2, 0, 0], hd: [-0.18, 0, 0], hip: [0, -0.1, -0.03] }, 'io'), K(1.8, {}, 'io')]);
 MOVES.finisher = MOVES.domain;
-MOVES.draw = castMove(1.1, [K(0), K(0.25, { hR: [-0.02, -0.2, 0.1], hL: [0.18, -0.2, 0.1], ch: [0.12, 0.2, 0], hip: [0, -0.1, 0], hipR: [0, 0.1, 0] }, 'io'), K(0.5, { hR: [-0.12, 0.0, 0.46], hL: [0.18, -0.2, 0.1], ch: [0.12, -0.15, 0], hip: [0, -0.14, 0.05], fL: [0.05, 0, 0.28] }, 'out5'), K(1.1, {}, 'io')]);
-MOVES.sheathe = castMove(1.2, [K(0), K(0.3, { hR: [-0.12, 0.0, 0.42], ch: [0.05, -0.1, 0] }, 'io'), K(0.8, { hR: [-0.02, -0.22, 0.1], hL: [0.18, -0.2, 0.1], ch: [0.1, 0.15, 0], hipR: [0, 0.1, 0] }, 'io'), K(1.2, {}, 'io')]);
+// drawing: the right hand sweeps to the hilt, the scabbard hand pins the saya, the blade clears (event 'draw' swaps the
+// sword into the hand) and cuts out into the guard. `sheathe` is the reverse with its event at the koiguchi.
+const REACH = { hR: [0.19, -0.37, 0.28], hL: [0.31, -0.34, 0.17], th: 0, bw: 0 };
+MOVES.draw = (o = {}) => ({ dur: 1.15, fadeIn: 0.1, fadeOut: 0.35, events: [{ t: 0.44, name: 'draw' }], keys: [K(0),
+  K(0.2, { ...REACH, ch: [0.1, 0.22, 0.04], hip: [0.02, -0.12, 0.02], hipR: [0.04, 0.2, 0], fL: [0.12, 0, -0.08], fR: [-0.08, 0, 0.12] }, 'io'),
+  K(0.42, { ...REACH, hR: [0.12, -0.3, 0.26], ch: [0.12, 0.3, 0.06], hip: [0.02, -0.16, 0.0], hipR: [0.06, 0.28, 0] }, 'in2'),
+  K(0.62, { hR: [-0.1, -0.12, 0.5], hL: [0.3, -0.3, 0.14], bd: [0.1, -0.2, 0.97], bw: 1, th: 0.3, ch: [0.18, -0.34, -0.04], hip: [0, -0.18, 0.1], hipR: [0.06, -0.1, 0], fL: [0.12, 0, 0.2], fR: [-0.06, 0, -0.1] }, 'out5'),
+  K(0.9, { hR: [-0.1, -0.2, 0.4], bd: [0.12, -0.3, 0.95], bw: 1, th: 0.8, ch: [0.08, -0.12, 0], hip: [0.02, -0.12, 0.04] }, 'io'), K(1.15, {}, 'io')] });
+MOVES.sheathe = () => ({ dur: 1.3, fadeIn: 0.15, fadeOut: 0.35, events: [{ t: 0.78, name: 'sheathe' }], keys: [K(0),
+  K(0.35, { hR: [-0.06, -0.1, 0.46], bd: [0.1, -0.25, 0.95], bw: 1, th: 0.2, hL: [0.3, -0.3, 0.14], ch: [0.1, 0.2, 0] }, 'io'),
+  K(0.78, { ...REACH, hR: [0.17, -0.34, 0.3], ch: [0.1, 0.26, 0.04], hip: [0.02, -0.1, 0.02] }, 'io5'),
+  K(1.0, { ...REACH, ch: [0.04, 0.08, 0], hip: [0.01, -0.04, 0] }, 'io'), K(1.3, {}, 'io')] });
+// gate stance: weight back, feet wide, hands on the sword, shoulders square to the threat (held until released)
+MOVES.brace = () => ({ dur: 99, hold: true, fadeIn: 0.35, fadeOut: 0.5, keys: [K(0),
+  K(0.45, { ...REACH, hip: [0.0, -0.17, -0.04], hipR: [0.1, -0.14, 0], sp: [0.03, 0.1, 0], ch: [0.1, 0.12, 0.02], hd: [0.0, 0.0, 0], fL: [0.16, 0, -0.14], fR: [-0.14, 0, 0.2], fpL: [0, 0.4], fpR: [0, -0.2], kL: [0.45, 0, 1], kR: [-0.4, 0, 1], eR: [-0.2, -0.5, -0.7] }, 'out5')] });
+// a drop from the torii beam: tucked in the air, legs reaching, a heavy crouch on impact at t=0.62, then up into the guard
+MOVES.drop = () => ({ dur: 1.9, fadeIn: 0.04, fadeOut: 0.4, keys: [K(0, { hip: [0, 0.05, 0], hL: [0.6, 0.1, 0.05], hR: [-0.6, 0.1, 0.05], ch: [-0.08, 0, 0], fL: [0.14, 0.36, 0.1], fR: [-0.14, 0.3, 0.16], fpL: [0.4, 0], fpR: [0.4, 0], kL: [0.2, 0, 1], kR: [-0.2, 0, 1] }, 'lin'),
+  K(0.45, { hip: [0, 0.0, 0.02], hL: [0.5, 0.25, 0.0], hR: [-0.5, 0.25, 0.0], ch: [-0.14, 0, 0], fL: [0.13, 0.12, 0.2], fR: [-0.13, 0.08, 0.26], fpL: [0.25, 0], fpR: [0.25, 0] }, 'in2'),
+  K(0.62, { hip: [0, -0.36, 0.06], hL: [0.42, -0.18, 0.1], hR: [-0.42, -0.1, 0.12], ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.3, 0, 0], fL: [0.2, 0, 0.28], fR: [-0.22, 0, 0.22], kL: [0.5, 0, 1], kR: [-0.5, 0, 1] }, 'out5'),
+  K(0.95, { hip: [0, -0.38, 0.06], ch: [0.58, 0, 0], sp: [0.22, 0, 0], hd: [0.25, 0, 0], hL: [0.42, -0.2, 0.1], hR: [-0.4, -0.12, 0.14], fL: [0.2, 0, 0.28], fR: [-0.22, 0, 0.22] }, 'io'),
+  K(1.5, { hip: [0, -0.16, 0.02], ch: [0.18, 0, 0] }, 'io'), K(1.9, {}, 'io')] });
+// waking: flat on the back, breathing, turns his head, rolls up onto his elbows, sits (knees up), a hand to the brow, then
+// pushes to a crouch and stands with a swaying breath. ~7 s. Feet stay planted on the ground plane throughout.
+const LYING = { hip: [0, -0.81, 0.02], hipR: [-1.5, 0, 0], sp: [0.0, 0, 0], ch: [0.05, 0, 0], nk: [0.12, 0, 0], hd: [-0.05, 0, 0], hL: [0.3, -0.4, 0.0], hR: [-0.3, -0.4, 0.0], fL: [0.12, -0.02, 0.74], fR: [-0.12, -0.02, 0.76], fpL: [-0.25, 0.1], fpR: [-0.3, -0.1], bw: 0, th: 0, kL: [0.2, 0.2, 1], kR: [-0.2, 0.2, 1] };
+MOVES.wake = () => ({ dur: 7.4, fadeIn: 0.01, fadeOut: 0.7, keys: [K(0, LYING, 'lin'),
+  K(1.1, { ...LYING, ch: [0.09, 0, 0], hd: [-0.05, 0.1, 0.05] }, 'io'),
+  K(2.2, { ...LYING, ch: [0.05, 0, 0], hd: [-0.08, -0.32, -0.06], hL: [0.3, -0.38, 0.02] }, 'io'),
+  K(2.9, { ...LYING, hipR: [-1.4, 0, 0], ch: [0.12, 0.1, 0.1], hd: [0.1, -0.1, 0], hR: [-0.3, -0.42, -0.1] }, 'io'),
+  K(3.7, { hip: [0, -0.8, -0.05], hipR: [-0.35, 0, 0], sp: [0.3, 0, 0], ch: [0.28, 0, 0], nk: [0.1, 0, 0], hd: [0.18, 0, 0], hL: [0.24, -0.26, -0.25], hR: [-0.24, -0.26, -0.25], fL: [0.2, 0.18, 0.42], fR: [-0.2, 0.16, 0.38], fpL: [0.4, 0.1], fpR: [0.4, -0.1], kL: [0.4, 0, 1], kR: [-0.4, 0, 1], bw: 0, th: 0 }, 'io5'),
+  K(4.6, { hip: [0, -0.78, -0.02], hipR: [-0.05, 0, 0], sp: [0.18, 0, 0], ch: [0.2, 0.1, 0], hd: [0.22, 0.1, 0], hL: [0.1, 0.22, 0.26], hR: [-0.24, -0.26, -0.25], fL: [0.2, 0.18, 0.42], fR: [-0.2, 0.16, 0.38], fpL: [0.4, 0.1], fpR: [0.4, -0.1], bw: 0, th: 0 }, 'io'),
+  K(5.5, { hip: [0, -0.42, 0.1], hipR: [0.12, 0, 0], sp: [0.34, 0, 0], ch: [0.34, 0, 0], hd: [0.1, 0, 0], hL: [0.3, -0.26, 0.2], hR: [-0.3, -0.26, 0.2], fL: [0.17, 0, 0.14], fR: [-0.15, 0, -0.1], bw: 0, th: 0 }, 'io5'),
+  K(6.3, { hip: [0, -0.07, 0], hipR: [0.05, 0, 0], sp: [0.1, 0, 0], ch: [0.1, 0, 0], hd: [0.0, 0.05, 0], hL: [0.25, -0.34, 0.05], hR: [-0.25, -0.34, 0.05] }, 'io'),
+  K(6.9, { hd: [-0.2, 0.3, 0], ch: [-0.02, 0.1, 0] }, 'io'), K(7.4, {}, 'io')] });
 MOVES.victory = MOVES.victory;
 
 export const MOVE_NAMES = Object.keys(MOVES);
@@ -162,7 +204,13 @@ export class Animator {
     this.shake = 0;
     this.debug = { stepF: 0, beta: 0, SL: 0, run: 0, gw: 0 };
     this.enabled = true;
+    this.armed = profile === 'ren' ? false : true; // Kagero starts armed unless the actor sheathes him (`rig.kat`)
+    this.armedW = this.armed ? 1 : 0;
+    this.onEvent = null;
+    this._base = clonePose(this.stance);
   }
+  /** sword state: armed blends the stance from hand-on-hilt to the guard; instant skips the blend */
+  setArmed(on, instant = false) { this.armed = on; if (instant) this.armedW = on ? 1 : 0; this.onEvent?.(on ? 'draw' : 'sheathe', true); }
 
   /** desired character-frame velocity in WORLD units/s (z forward, x to the character's left) */
   setVelocity(vz, vx = 0) {
@@ -220,13 +268,26 @@ export class Animator {
     const busy = Math.min(1, this.atk.w + this.moves.reduce((a, m) => Math.max(a, m.w), 0));
     const gw = sstep(0.06, 0.45, sp) * (1 - busy * 0.92);
     // ---- stance + gait
-    const base = this.stance;
+    this.armedW = damp(this.armedW, this.armed ? 1 : 0, 6, dt);
+    const base = lerpPose(UNARMED[this.profile] || this.stance, ARMED[this.profile] || this.stance, this.armedW, this._base);
     const out = this.scratch;
     lerpPose(base, base, 0, out);
-    // idle weight shift: the free foot eases about as the weight moves side to side
-    const shift = Math.sin(t * 0.55) * (1 - gw);
-    out.hip[0] += 0.022 * shift; out.hipR[2] += 0.012 * shift;
-    out.fL[1] += Math.max(0, shift) * 0.012; out.fR[1] += Math.max(0, -shift) * 0.012;
+    // idle life: slow weight transfer, a foot re-adjust every few seconds, postural sway on two incommensurate rhythms.
+    // Ren is relaxed (big shifts); Kagero is a duelist (smaller, with a ready bounce).
+    const relaxed = this.profile === 'ren' ? 1 : 0.55;
+    const idleW = 1 - gw;
+    const nz = (f, ph) => Math.sin(t * f + ph) * 0.6 + Math.sin(t * f * 2.31 + ph * 1.7) * 0.28 + Math.sin(t * f * 0.43 + ph * 0.6) * 0.12;
+    const shift = nz(0.21, 0.4) * idleW * relaxed;                  // -1 weight on right foot .. +1 on left
+    const sway2 = nz(0.37, 2.1) * idleW;
+    out.hip[0] += 0.05 * shift; out.hipR[2] += 0.05 * shift; out.hipR[1] += 0.03 * nz(0.17, 1.2) * idleW;
+    out.sp[2] -= 0.035 * shift; out.ch[2] -= 0.025 * shift; out.nk[2] += 0.03 * shift; // spine S-curve: shoulders answer the hip
+    out.hip[1] -= 0.012 * Math.abs(shift) * idleW;                   // sinking onto the loaded leg
+    out.fL[1] += Math.max(0, -shift) * 0.03; out.fR[1] += Math.max(0, shift) * 0.03; // the unloaded heel lifts a little
+    out.fL[2] -= Math.max(0, -shift) * 0.05; out.fR[2] -= Math.max(0, shift) * 0.05;
+    out.fpL[1] += 0.08 * nz(0.11, 0.3) * idleW; out.fpR[1] -= 0.08 * nz(0.13, 1.9) * idleW;
+    out.hip[2] += 0.012 * sway2; out.ch[0] += 0.016 * sway2; out.hd[1] += 0.05 * nz(0.14, 3.3) * idleW * relaxed; out.hd[0] += 0.03 * nz(0.19, 0.8) * idleW;
+    out.hL[2] += 0.03 * Math.sin(t * 0.8 + 1) * idleW * relaxed; out.hR[2] -= 0.03 * Math.sin(t * 0.8 + 1) * idleW * relaxed;
+    if (this.profile !== 'ren') { const bn = Math.sin(t * 3.1); out.hip[1] += 0.01 * bn * idleW; out.fL[1] += Math.max(0, bn) * 0.012 * idleW; out.fR[1] += Math.max(0, -bn) * 0.012 * idleW; }
     if (gw > 0.001) {
       const g = gaitPose(out, this.phase, this.v.z, this.v.x, this._g || (this._g = {}));
       const stepF = g.stepF;
@@ -242,8 +303,9 @@ export class Animator {
     // ---- moves
     for (let i = this.moves.length - 1; i >= 0; i--) {
       const m = this.moves[i];
-      m.t += dt * m.speed;
+      const t0 = m.t; m.t += dt * m.speed;
       const d = m.def;
+      if (d.events) for (const e of d.events) if (t0 < e.t && m.t >= e.t) { if (e.name === 'draw') this.armed = true; else if (e.name === 'sheathe') this.armed = false; this.onEvent?.(e.name); }
       const fin = d.fadeIn ?? 0.08;
       const fout = d.fadeOut ?? 0.25;
       let target = 1;
