@@ -43,7 +43,7 @@ export const SCENES = {
       // L2: he wakes. Close on the face, then he props himself up and sits
       L(2, 0, 0.38, { cam: [[1.5, 0.75, -0.9], [1.2, 0.7, -1.2]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
         a: { ren: { pose: 'rise', u: [0.06, 0.3] } } }),
-      L(2, 0.38, 1, { cam: [[-3.1, 1.0, -1.4], [-2.55, 1.15, -1.2]], look: [[0, 0.6, -1.0], [0, 0.75, -1.0]], lens: [38, 44], sway: 0.012,
+      L(2, 0.38, 1, { cam: [[-4.2, 1.2, -1.5], [-3.5, 1.3, -1.3]], look: [[0, 0.5, -1.55], [0, 0.7, -1.5]], lens: [38, 44], sway: 0.012,
         a: { ren: { pose: 'rise', u: [0.3, 0.6] } } }),
       // L3: he stands. Low angle from the road side, then from behind as he faces the mountain
       L(3, 0, 0.5, { cam: [[0.9, 0.5, -6.2], [0.45, 0.75, -5.1]], look: [[0, 1.0, -1.9], [0, 1.35, -1.9]], lens: [36, 44], roll: [6, 2],
