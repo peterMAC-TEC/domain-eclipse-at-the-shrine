@@ -78,17 +78,17 @@ export const ENEMIES = {
 // render/cinema.js are pinned to line indices. Keep every line short (about 14 words) and never repeat a fact.
 export const ACTS = {
   prologue: { kicker: 'PROLOGUE', title: 'The Night the Sun Went Out', shot: 'village', lines: [
-    'The sun went black at midnight. Ring the summit bell before dawn, or the night never ends.',
-    'Ren wakes beneath it. Every neighbour stands hollow, forgetting their own names.',
-    'His master Sorai climbed at dusk to ring that bell. It never sounded.',
-    'Sorai’s last words: remember the hands.',
-    'Five signs. Shield, flame, pull, cut, seal. One bell. One night to use them.',
+    'Hinomori. Midnight. The sun has gone black.',
+    'At dawn, the whole village forgets its own names. Forever.',
+    'Only the summit bell can end it. Master Sorai climbed at dusk to ring it. It never sounded.',
+    'Ren is the last one who still remembers. Sorai’s last words to him: remember the hands.',
+    'Five signs. One bell. One night.',
   ] },
   rival: { kicker: 'CHAPTER I', title: 'Kagero, the Shadow Heir', shot: 'gate', lines: [
     'Rain on the shrine gate. Someone he loves waits in the lightning.',
     'Kagero drops from the ridge. Sorai’s other student, and the only brother Ren has ever had.',
     { who: 'KAGERO', text: 'Turn back, Ren. Master Sorai said no one passes, and I have never once disobeyed him.' },
-    { who: 'KAGERO', text: 'He is the only father either of us had. If you want the bell, go through me.' },
+    { who: 'KAGERO', text: 'He is the only father either of us had. I would rather be your wall than your blade, but if you want the bell, go through me.' },
     { who: 'REN', text: 'We learned our first sign under one roof. Do not make me break it.' },
   ] },
   beast: { kicker: 'CHAPTER II', title: 'The Fourfold Beast', shot: 'beast', lines: [
@@ -133,7 +133,7 @@ export const CHAPTERS = [
   { id: 'rival', kind: 'boss', enemy: 'rival', level: 2, title: 'Kagero, the Shadow Heir',
     line: 'KAGERO · Show me the hands Sorai gave you. Let me see if they are worth the bell.',
     lines: [
-      { at: 4.6, who: 'KAGERO', text: 'Lightning does not wait, Ren. You always blocked late. Guard early tonight.' },
+      { at: 4.6, who: 'KAGERO', text: 'Lightning does not wait, Ren. Neither does regret. Guard early.' },
       { at: 9.5, who: 'FLAME', text: 'Shield his blade. Sever his clones. Break his poise.' },
     ] ,
     defeat: { kanji: '雷', title: 'HEAVEN\u2019S LAST THUNDER' },
@@ -192,7 +192,7 @@ export const CHAPTERS = [
     line: 'SORAI · In the dark, no one weeps. Let me give the world that mercy.',
     lines: [
       { at: 4.5, who: 'REN', text: 'Then I bring the dawn, Master. Even against you. Especially against you.' },
-      { at: 9, who: 'SORAI', text: 'Grief is a debt, child. I am merely cancelling it for everyone, as no one cancelled mine.' },
+      { at: 9, who: 'SORAI', text: 'Every name is a wound, child. Tonight I close them all, as no one closed mine.' },
     ] },
   // the epilogue is told one of two ways, chosen by the player at the bell (ENDINGS below)
   { id: 'epilogue', kind: 'story', level: 3, title: 'The Fourth Bell', dur: 6.2,
@@ -241,10 +241,10 @@ export const DIFFICULTY_ALIAS = { wanderer: 'peace', pilgrim: 'mid', penitent: '
 export const CHOICE = {
   kicker: 'THE FOURTH BELL',
   title: 'Sorai kneels in the broken boundary.',
-  text: 'SORAI · Ring it, and grief returns to every house below. I buried my family under this sun. I cannot bury them twice.',
+  text: 'SORAI · Ring it, and grief floods back into every house below. I buried my family under this sun. I cannot bury them twice. Strike it alone and I fade with the dark. Offer your hand, and I must live to face the morning. The dawn comes either way. Decide what it costs.',
   options: [
-    { id: 'bell', pick: 'red', key: '1', sign: 'Palm', name: 'Ring the bell', text: 'Strike the bell alone. The eclipse ends — and Sorai goes with the dark he made.' },
-    { id: 'mercy', pick: 'guard', key: '3', sign: 'Fist', name: 'Offer your hand', text: 'Ring it together. Sorai must face the morning and the grief he tried to bury.' },
+    { id: 'bell', pick: 'red', key: '1', sign: 'Palm', name: 'Ring the bell', text: 'Strike the bell alone. Dawn is clean and quiet, and Sorai is gone with the dark he made.' },
+    { id: 'mercy', pick: 'guard', key: '3', sign: 'Fist', name: 'Offer your hand', text: 'Ring it together. Sorai lives, and must face the grief he tried to bury. It will not be easy.' },
   ],
 };
 export const ENDINGS = {
