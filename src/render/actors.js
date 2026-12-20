@@ -64,7 +64,7 @@ class BladeTrail {
   /** blade: Object3D whose local +Y runs along the edge. active: sampling on. */
   update(dt, blade, active, len = 1.17) {
     if (active) {
-      this.a.set(0, 0.2, 0); this.b.set(0, len, 0);
+      this.a.set(0, len * 0.62, 0); this.b.set(0, len, 0);
       blade.localToWorld(this.a); blade.localToWorld(this.b);
       this.pts.unshift({ a: this.a.clone(), b: this.b.clone(), age: 0 });
       if (this.pts.length > this.n) this.pts.pop();
@@ -79,7 +79,7 @@ class BladeTrail {
       const p = this.pts[Math.min(i, m - 1)];
       const f = i < m ? Math.max(0, 1 - p.age / 0.28) ** 1.5 : 0;
       pos.setXYZ(i * 2, p.a.x, p.a.y, p.a.z); pos.setXYZ(i * 2 + 1, p.b.x, p.b.y, p.b.z);
-      col.setXYZ(i * 2, 0, 0, 0); col.setXYZ(i * 2 + 1, this.col.r * f * 2.2, this.col.g * f * 2.2, this.col.b * f * 2.2);
+      col.setXYZ(i * 2, 0, 0, 0); col.setXYZ(i * 2 + 1, this.col.r * f * 1.3, this.col.g * f * 1.3, this.col.b * f * 1.3);
     }
     pos.needsUpdate = true; col.needsUpdate = true;
     this.mesh.geometry.computeBoundingSphere();
