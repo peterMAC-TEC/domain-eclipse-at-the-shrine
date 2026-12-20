@@ -19,6 +19,7 @@ export const GCD = 0.6;
 /** The Forbidden Seal cannot open in a boss's opening seconds: it used to fill and end a fight 4.6 s after the first blow. */
 export const SEAL_WARMUP = 10;
 const OFFENSE = ['red', 'blue', 'slash'];
+const BUFFER_MS = 0.3;
 const HOLLOW_FLOOR = 0.08; // the Abbot cannot be killed by technique damage below this fraction
 export const FINISHER_SHATTER = 1.65;
 export const FINISHER_END = 3.15;
@@ -80,6 +81,8 @@ export class Game {
     return this.status === 'fight' && this.chapter?.kind === 'boss' && !this.exec && this.execHpOk && this.foe.breakUntil > this.t;
   }
   get guarding() { return this.guardUntil > this.t; }
+  /** Called each frame while the player is still showing the fist: the Shield stays up as long as it is held (up to 3.5 s). */
+  holdGuard() { if (this.guarding && this.t - this.guardAt < 3.5) this.guardUntil = Math.max(this.guardUntil, this.t + 0.35); }
   get finisherReady() {
     // the Abbot must be worn down to Hollowed first; sealing him earlier only restrains him (a damage window), it does not end him
     return this.status === 'fight' && this.chapter?.id === 'final' && this.hollowed && this.domainActive && this.t >= this.finisherOpens;
@@ -140,7 +143,7 @@ export class Game {
       ci: i, chapter: ch, stage: ch.id, stageAt: this.t,
       phase: 1, turns: 0, telegraph: null, followUp: null, guardUntil: 0, domainUntil: 0,
       streak: 0, streakUntil: 0, cd: {}, wardUntil: 0, resist: 'none', timeHit: Infinity,
-      wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
+      buffered: null, wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
       enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0, chain: [], lastBlockAt: -9,
@@ -272,6 +275,8 @@ export class Game {
     // inside the Boundary the boss is bound: techniques keep landing (a damage window). Only a second Seal is refused.
     if (this.domainActive && key === 'domain') { this.lastFail = 'domain'; return false; }
     const why = this.blockedReason(key);
+    // input buffer: a sign made a hair before its cooldown ends still counts (the cast goes through the moment it is ready)
+    if ((why === 'cooldown' || why === 'gcd') && this.cooldownLeft(key) <= BUFFER_MS) this.buffered = { key, until: this.t + BUFFER_MS };
     if (why) { this.lastFail = why; if (this.enc && (why === 'energy' || why === 'cooldown')) this.enc.refused++; return false; }
     if (this.enc) { this.enc.casts++; this.enc.techs.add(key); }
     if (ch.kind === 'boss') this.anticipate(key);
@@ -829,6 +834,7 @@ export class Game {
 
   stepFight(dt) {
     this.t += dt;
+    if (this.buffered) { const b = this.buffered; if (this.t > b.until) this.buffered = null; else if (!this.blockedReason(b.key)) { this.buffered = null; const ch0 = this.chapter; this.cast(b.key); if (this.status !== 'fight' || this.chapter !== ch0) return; } }
     this.stepLines();
     const ch = this.chapter;
     if (this.streak && this.streak < SEAL_NEEDED && this.t >= this.streakUntil) {

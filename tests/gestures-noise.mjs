@@ -1,7 +1,7 @@
 // Recognition-rate benchmark for hand signs under realistic conditions, using synthetic landmark frames
 // (landmark jitter from poor lighting, loose fists, mirrored hands, slow and fast thrusts, low handedness confidence).
 // Run: node tests/gestures-noise.mjs            (prints the table; asserts minimum rates)
-//      HANDS=../src/input/hands.before.mjs node tests/gestures-noise.mjs   (benchmark another build, no asserts with BASELINE=1)
+//      HANDS=../src/input/hands.before.mjs BASELINE=1 node tests/gestures-noise.mjs   (benchmark another build: `git show 77904e4:src/input/hands.js` is the pre-fix recogniser)
 // SYNTHETIC ONLY: this proves the logic against modelled noise. It is not a webcam test.
 import { makeRng, build, toImage, jitter, vary, SIGNS } from './lib/synth.mjs';
 const mod = await import(process.env.HANDS || '../src/input/hands.js');
