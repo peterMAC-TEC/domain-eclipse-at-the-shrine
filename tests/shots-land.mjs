@@ -1,0 +1,24 @@
+// Dev-only: landscape/phone screenshots of the demo, proof panel and touch controls. node tests/shots-land.mjs <url> <w> <h> <outdir>
+import { launch } from './cdp.mjs';
+import { mkdirSync } from 'node:fs';
+const [url = 'http://127.0.0.1:4214/', w = '800', h = '400', out = 'qa-land'] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b = await launch({ url, width: +w, height: +h, touch: true });
+await sleep(3000);
+await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
+await b.eval(`localStorage.removeItem('domain2-demo-seen')`);
+await sleep(4500);
+await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(1500);
+await b.eval(`window.__domain.demo.open()`); await sleep(800);
+await b.shot(`${out}/demo-intro-${w}x${h}.png`);
+for (let i = 0; i < 2; i++) await b.eval(`document.getElementById('demo-next').click()`);
+await b.eval(`document.querySelector('#demo-try [data-k="blue"]').click()`); await sleep(600);
+await b.shot(`${out}/demo-blue-${w}x${h}.png`);
+await b.eval(`window.__domain.demo.close(false)`);
+await b.eval(`window.__domain.begin({ from: 'rival', camera: false })`); await sleep(12000);
+await b.eval(`window.__domain.proof.toggle(true); window.__domain.proof.onPlan({ weights: { dash: 0.8, splitter: -0.4, stormfall: 0.3, mirage: -1 }, focus: 'bait-shield', insight: 'you guard on rhythm', taunt: 'I have seen this dance.' })`); await sleep(600);
+await b.shot(`${out}/proof-${w}x${h}.png`);
+await b.eval(`window.__domain.proof.toggle(false)`); await sleep(800);
+await b.shot(`${out}/touch-fight-${w}x${h}.png`);
+await b.close();

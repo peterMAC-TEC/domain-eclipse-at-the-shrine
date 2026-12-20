@@ -99,3 +99,13 @@ body.contrast .dialogue.sub { background: #000; color: #fff; }
 .demo-notes li { font-size: .84rem; line-height: 1.4; color: #d9cdc6; } .demo-notes b { display: inline-block; min-width: 3.2em; margin-right: 6px; font: 700 .58rem var(--hud); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
 @media (max-width: 700px), (max-height: 560px) { .demo-notes li { font-size: .74rem; } .demo-notes { gap: 3px; margin-bottom: 6px; } }
 @media (max-height: 460px) and (orientation: landscape) { .demo-notes li:not(:first-child) { display: none; } .demo-narr { font-size: .8rem; margin-bottom: 4px; } .demo-card { gap: 6px; padding: 8px 12px; } .demo-try { grid-template-columns: repeat(5, 1fr); } .demo-chip { min-height: 44px; } .demo-actions .primary, .demo-actions .secondary { min-height: 40px; } }
+
+/* ---------- HUD label collisions on phones ---------- */
+.ability[data-art="domain"] strong { white-space: nowrap; }
+.vital label { gap: .9em; white-space: nowrap; }
+.vital.en label, .vital.hp label { justify-content: space-between; }
+@media (max-width: 520px) {
+  .ability[data-art="domain"] strong { font-size: .5em; letter-spacing: 0; margin-bottom: 6px; }
+  .vital.en label { font-size: .5em; letter-spacing: .06em; }
+  .vital.en label span { font-size: 1.4em; }
+}
