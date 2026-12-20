@@ -1,0 +1,5 @@
+{"Q":"low","err":"Error: Promise was collected"}
+{"Q":"medium","err":"Error: Promise was collected"}
+{"Q":"high","frames":40,"callsPerFrame":337,"trisPerFrame":516881,"geos":244,"tex":47,"progs":98,"q":"high","pr":1}
+{"Q":"low","frames":40,"callsPerFrame":318,"trisPerFrame":424621,"geos":241,"tex":47,"progs":96,"q":"low","pr":1}
+{"Q":"medium","frames":40,"callsPerFrame":336,"trisPerFrame":473475,"geos":242,"tex":47,"progs":97,"q":"medium","pr":1}
