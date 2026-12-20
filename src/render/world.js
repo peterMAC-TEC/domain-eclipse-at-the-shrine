@@ -106,6 +106,11 @@ void main(){
   float body = 1. - smoothstep(R-0.006, R, ang);
   vec3 coronaCol = mix(vec3(.9,.2,.16), vec3(1.0,.8,.7), ring);
   float flick = 1. + .1*sin(uTime*1.7) + uPulse*.9;
+  float rayA = atan(d.y-E.y, d.x);
+  float rays = pow(abs(sin(rayA*9. + uTime*.03 + sin(rayA*23.)*.6)), 14.) * exp(-max(ang-R,0.)*4.2) * smoothstep(R, R+.02, ang);
+  col += vec3(.75,.22,.2) * rays * .55 * uEclipse * (1.-uDawn);
+  // slow clouds catch the red rim from below the corona
+  col += vec3(.5,.07,.06) * bands * corona * 1.1 * uEclipse * (1.-uDawn);
   col += coronaCol * (corona*0.42 + ring*2.1) * uEclipse * flick;
   col = mix(col, vec3(0.0), body*uEclipse);
   col += vec3(1.0,.8,.55) * exp(-ang*4.5) * (1.-uEclipse) * uDawn * 1.1;
@@ -1189,7 +1194,7 @@ export class World {
     const tal = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.88, 0.78), side: THREE.DoubleSide });
     const sealRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.06, 0.05), side: THREE.DoubleSide });
     const rope = std(0x261812, { roughness: 1 });
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 14; i++) {
       const z = -134 - i * 1.5;
       for (const s of [-1, 1]) {
         const t = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.78), tal);
@@ -1267,6 +1272,36 @@ export class World {
     lampGlowMat();
     this.glows = makeBillboards(LAMP_TEX, this.glowItems, { flick: 0.6 });
     this.root.add(this.glows);
+    // warm pools of lantern light on the ground and cold moon shafts through the cedars: one draw call each
+    const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: LAMP_TEX, color: new THREE.Color(0.5, 0.25, 0.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, fog: false }), this.glowItems.length);
+    const m = new THREE.Matrix4();
+    this.glowItems.forEach((g, i) => { const gy = Math.max(groundY(g.x, g.z), terrainY(g.z)); pool.setMatrixAt(i, m.makeScale(8.5, 1, 8.5).setPosition(g.x, gy + 0.07, g.z)); });
+    pool.frustumCulled = false; pool.renderOrder = 2;
+    this.root.add(pool);
+    this.pools = pool;
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+    const g2 = c.getContext('2d');
+    for (let y = 0; y < 128; y++) { const t = y / 127, a = Math.pow(Math.sin(Math.PI * t), 1.4); for (let x = 0; x < 32; x++) { const u = (x - 15.5) / 16, gx = Math.exp(-u * u * 3.2); g2.fillStyle = `rgba(255,255,255,${(a * gx).toFixed(3)})`; g2.fillRect(x, y, 1, 1); } }
+    const stex = new THREE.CanvasTexture(c);
+    const r = rng(6161), items = [];
+    for (let i = 0; i < 26; i++) {
+      const z = 20 - (i / 26) * 250 + (r() - 0.5) * 8, side = r() < 0.5 ? -1 : 1, x = side * (9 + r() * 22);
+      if (z < -178 || (Math.hypot(x, z + 78) < 13)) continue;
+      const w = 5 + r() * 7, h = 34 + r() * 14, gy = Math.max(groundY(x, z), terrainY(z));
+      const warm = r() < 0.22;
+      items.push({ x, y: gy + h * 0.42, z, w, h, rot: side * (0.12 + r() * 0.22), yaw: (r() - 0.5) * 0.8, c: warm ? [0.34, 0.11, 0.1] : [0.16, 0.22, 0.42] });
+    }
+    const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { map: { value: stex }, uTime: { value: 0 }, uAmt: { value: 1 } },
+      vertexShader: 'uniform float uTime; varying vec2 vUv; varying vec3 vC; varying float vA; void main(){ vec4 mv = modelViewMatrix*instanceMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; vUv = uv; vC = instanceColor; float d = -mv.z; float ph = instanceMatrix[3].x*.7 + instanceMatrix[3].z*.31; vA = (.6 + .4*sin(uTime*.35 + ph)) * smoothstep(2., 14., d) * (1. - smoothstep(60., 170., d)); }',
+      fragmentShader: 'uniform sampler2D map; uniform float uAmt; varying vec2 vUv; varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC, texture2D(map, vUv).a * vA * uAmt); }',
+    }), items.length);
+    const e = new THREE.Euler(), q = new THREE.Quaternion(), col = new THREE.Color();
+    items.forEach((it, i) => { q.setFromEuler(e.set(0, it.yaw, it.rot)); sm.setMatrixAt(i, m.compose(new THREE.Vector3(it.x, it.y, it.z), q, new THREE.Vector3(it.w, it.h, 1))); sm.setColorAt(i, col.setRGB(...it.c)); });
+    sm.frustumCulled = false; sm.renderOrder = 3;
+    this.root.add(sm);
+    this.shafts = sm;
   }
 
   /** Low drifting mist banks: lit from behind by the horizon, give the road its depth */
@@ -1532,6 +1567,8 @@ export class World {
     ic.needsUpdate = true;
     this.mist.material.uniforms.uTime.value = time;
     this.glows.material.uniforms.uTime.value = time;
+    this.shafts.material.uniforms.uTime.value = time;
+    this.shafts.material.uniforms.uAmt.value = 0.7 * (1 - dawn * 0.8) * (1 - domain);
     // zone culling along the road: higher up the mist is thinner, so the view distance grows with altitude
     const rk = (1 + smooth(2, 16, cam.y) * 1.3) * (this.quality === 'low' ? 0.72 : 1);
     for (let i = 0, n = this.zones.length; i < n; i++) {
