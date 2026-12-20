@@ -781,6 +781,7 @@ export class Stage {
     const mid = (key) => { const p = at(key); p.y += (AIM[AK(key)] ?? 1.7) * 0.7 + (key === 'ren' ? 0 : 0); return p; };
     const fx = this.fx;
     switch (c.do) {
+      case 'bassHit': this.onThunder?.(); this.kickShake(0.35); this.flashScreen(0xffffff, 0.1); break;
       case 'shake': this.kickShake(c.v ?? 0.5); break;
       case 'move': { const an = this.actors[AK(c.a || 'ren')]?.rig?.anim; if (an?.has?.(c.name)) an.play(c.name, { speed: c.speed || 1 }); break; }
       case 'flash': this.flashScreen(c.color ?? 0xffffff, c.v ?? 0.3); break;
