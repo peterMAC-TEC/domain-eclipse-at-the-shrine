@@ -691,6 +691,14 @@ export class Stage {
     }
     if (this.sceneNow) fp = false;
     this.fpCam = fp;
+    // CINEMATICS: every change of shot (first person -> scene, scene -> scene, scene -> execution ...) is an eased blend
+    // of position, aim, lens and roll instead of a one-frame pop. Very long jumps (title -> summit) stay as cuts.
+    const camKey = status + '|' + id + '|' + (this.cine ? this.cine.name : '') + '|' + (this.sceneNow ? this.sceneName : '') + '|' + (this.exec?.shot || '');
+    if (this._camKey !== undefined && camKey !== this._camKey && !this.reduced && this._prevPose && status !== 'idle' && !(this.handoff && this.handoff.t < 0.05)) {
+      const pp = this._prevPose;
+      if (pp.pos.distanceTo(pos) < 60) this.cutBlend = { t: 0, dur: this.cine || this.sceneNow || status === 'execution' || status === 'finisher' ? 0.45 : 0.6, pos: pp.pos.clone(), look: pp.look.clone(), fov: pp.fov, roll: pp.roll };
+    }
+    this._camKey = camKey;
     // smoothing (cinematics set the position directly)
     if (this.snapCamera || rate >= 99) { this.camPos.copy(pos); this.camLook.copy(look); this.snapCamera = false; }
     else {
@@ -706,6 +714,15 @@ export class Stage {
       this._hoFov = h.fov * (1 - w); this._hoW = w;
       if (u >= 1) { this.handoff = null; this._hoFov = 0; }
     }
+    if (this.cutBlend) {
+      const b = this.cutBlend; b.t += Math.min(dt, 0.05);
+      const u = Math.min(1, b.t / b.dur), w = u * u * u * (u * (u * 6 - 15) + 10); // smootherstep
+      this.camPos.lerpVectors(b.pos, this.camPos, w); this.camLook.lerpVectors(b.look, this.camLook, w);
+      this._cutW = w;
+      if (u >= 1) this.cutBlend = null;
+    }
+    this._prevPose = this._prevPose || { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 62, roll: 0 };
+    this._prevPose.pos.copy(this.camPos); this._prevPose.look.copy(this.camLook);
     // speed for head bob
     const dz = Math.abs(this.camPos.z - this.lastCamZ);
     this.lastCamZ = this.camPos.z;
@@ -1081,7 +1098,7 @@ export class Stage {
     cam.position.y += Math.abs(Math.sin(this.bobPhase)) * 0.06 * bobAmp + Math.sin(this.time * 1.3) * 0.006;
     cam.position.x += Math.cos(this.bobPhase * 0.5) * 0.03 * bobAmp + nz(1, 0) * sh * 0.1;
     cam.position.y += nz(1.13, 4) * sh * 0.1;
-    cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03 + (this.reduced ? (this.cineRoll || 0) * 0.4 : (this.cineRoll || 0)), 'YXZ');
+    cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03 + (this.reduced ? (this.cineRoll || 0) * 0.4 : (this.cutBlend ? (this.cineRoll || 0) * this._cutW + this.cutBlend.roll * (1 - this._cutW) : (this.cineRoll || 0))), 'YXZ');
     cam.translateZ(this.punch * 0.12 - (this.antic || 0) * 0.14);
     this.shake = damp(this.shake, 0, 7, dt);
     this.fovKick = damp(this.fovKick, 0, 6, dt);
@@ -1089,7 +1106,10 @@ export class Stage {
     this.fovShown = damp(this.fovShown ?? 0, this.fovKick, 30, dt);
     this.antic = damp(this.antic || 0, this.anticT || 0, 5, dt); // telegraph anticipation push-in
     const lensNow = this.cineLens != null && this.lensBase ? lerp(this.cineLens, this.baseFov, this.lensBase) : (this.cineLens ?? this.baseFov);
-    cam.fov = (this.handoff ? lensNow * this._hoW + this._hoFov : lensNow) + this.fovShown - this.antic * 2.4 + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
+    let lensOut = this.handoff ? lensNow * this._hoW + this._hoFov : lensNow;
+    if (this.cutBlend) lensOut = lensOut * this._cutW + this.cutBlend.fov * (1 - this._cutW);
+    cam.fov = lensOut + this.fovShown - this.antic * 2.4 + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
+    if (this._prevPose) { this._prevPose.fov = cam.fov - this.fovShown + this.antic * 2.4; this._prevPose.roll = this.cineRoll || 0; }
     cam.updateProjectionMatrix();
 
     // ---- actors
