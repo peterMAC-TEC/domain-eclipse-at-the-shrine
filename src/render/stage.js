@@ -620,6 +620,9 @@ export class Stage {
       look.set(-2.4 + sp.x * 0.7 * m, 18 + 3.4 - sp.y * 0.4 * m, -188);
       rate = 99;
       this.eclipseBoost = 1;
+    } else if (status === 'fight' && game.chapter?.kind === 'boss' && this.foe && (game.introUntil || 0) > game.t && this.bossIntroShot(pos, look, game)) {
+      // BOSS ENTRANCE: a low dolly round the guardian under the name card, then a close-up, then the duel camera eases back in
+      rate = 99; fp = false; this.handsVisible = false;
     } else if ((status === 'execution' || (status === 'down' && game.executedBoss)) && this.foe && this.exec.camera(pos, look, game)) {
       // execution cinematography (see render/execution.js); hands only show for the ritual beat
       this.handsVisible = this.handsVisible && status === 'execution' && this.exec.shot === 'ritual';
@@ -695,10 +698,11 @@ export class Stage {
     this.fpCam = fp;
     // CINEMATICS: every change of shot (first person -> scene, scene -> scene, scene -> execution ...) is an eased blend
     // of position, aim, lens and roll instead of a one-frame pop. Very long jumps (title -> summit) stay as cuts.
-    const camKey = status + '|' + id + '|' + (this.cine ? this.cine.name : '') + '|' + (this.sceneNow ? this.sceneName : '') + '|' + (this.exec?.shot || '');
+    const camKey = status + '|' + id + '|' + (this.cine ? this.cine.name : '') + '|' + (this.sceneNow ? this.sceneName : '') + '|' + (this.exec?.shot || '') + (status === 'fight' && (game.introUntil || 0) > game.t && game.chapter?.kind === 'boss' ? '|intro' : '');
+    const leavingIntro = typeof this._camKey === 'string' && this._camKey.endsWith('|intro') && !camKey.endsWith('|intro');
     if (this._camKey !== undefined && camKey !== this._camKey && !this.reduced && this._prevPose && status !== 'idle' && !(this.handoff && this.handoff.t < 0.05)) {
       const pp = this._prevPose;
-      if (pp.pos.distanceTo(pos) < 60) this.cutBlend = { t: 0, dur: this.cine || this.sceneNow || status === 'execution' || status === 'finisher' ? 0.45 : 0.6, pos: pp.pos.clone(), look: pp.look.clone(), fov: pp.fov, roll: pp.roll };
+      if (pp.pos.distanceTo(pos) < 60) this.cutBlend = { t: 0, dur: leavingIntro ? 0.95 : this.cine || this.sceneNow || status === 'execution' || status === 'finisher' ? 0.45 : 0.6, pos: pp.pos.clone(), look: pp.look.clone(), fov: pp.fov, roll: pp.roll };
     }
     this._camKey = camKey;
     // smoothing (cinematics set the position directly)
@@ -780,6 +784,25 @@ export class Stage {
     const was = b.k;
     b.k = damp(b.k, target, 9, dt);
     if (Math.abs(b.k - was) > 1e-4 || b.k > 0.001) { const h = `${(b.k * 10.5).toFixed(2)}%`; b.top.style.height = h; b.bottom.style.height = h; }
+  }
+
+  /** Boss entrance shot (runs while game.introUntil is in the future). Sets pos/look/lens/roll; false if it cannot be framed. */
+  bossIntroShot(pos, look, game) {
+    const dur = Math.max(0.5, game.bossIntro || 2.3), t = clamp(game.t - (game.introUntil - dur), 0, dur), k = t / dur;
+    const h = AIM[this.foeKey] || 2, fp = this.foePos;
+    const cz = station(game).cam, flat = this.v.set(0 - fp.x, 0, cz - fp.z);
+    if (flat.lengthSq() < 0.01) return false;
+    flat.normalize();
+    // angle round the boss (from the player's side), distance and height all ease together: wide and low, then in on the face
+    const e = ease(k), e2 = ease(clamp((k - 0.35) / 0.65));
+    const a = lerp(-0.62, 0.34, e) * (this.foeKey === 'beast' ? 1.2 : 1), d = lerp(h * 3.9 + 3, h * 1.55 + 1.1, e2);
+    const base = Math.atan2(flat.x, flat.z);
+    const gy = fp.y;
+    pos.set(fp.x + Math.sin(base + a) * d, gy + lerp(0.35, h * 0.92, e2), fp.z + Math.cos(base + a) * d);
+    look.set(fp.x, gy + lerp(h * 0.6, h * 0.98, e2), fp.z);
+    this.cineLens = lerp(30, 40, e2); this.lensBase = 0;
+    this.cineRoll = lerp(-3.5, 0, e) * Math.PI / 180;
+    return true;
   }
 
   /** One frame of a scene: camera, lens, roll, eyelids, actors and cues. Returns the frame, or null if there is no such scene. */
@@ -1069,7 +1092,9 @@ export class Stage {
     if (!this.sceneNow && !this.cine && this.sceneTouched && Object.keys(this.sceneTouched).length) this.endScene();
     this.whip = damp(this.whip || 0, 0, 5, dt);
     // letterbox for the fatality (story chapters get theirs from the page's cinematic classes)
-    this.setBars(this.sceneNow && (this.sceneName === 'finisher' || String(this.sceneName).startsWith('down_')) ? 1 : 0, dt);
+    const intro = game.status === 'fight' && game.chapter?.kind === 'boss' && (game.introUntil || 0) > game.t;
+    this.setBars(intro || (this.sceneNow && (this.sceneName === 'finisher' || String(this.sceneName).startsWith('down_'))) ? 1 : 0, dt);
+    if (this._intro !== intro) { this._intro = intro; document.body.classList.toggle('bossintro', intro); }
     if (this.foe && game.stage) this.updateFoePlacement(game);
 
     // ---- camera transform

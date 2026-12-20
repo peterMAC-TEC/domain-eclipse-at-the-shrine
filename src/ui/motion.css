@@ -176,3 +176,21 @@ body.reduced .m-mag { translate: none; }
   .m-brush::after { transform: scaleX(1); }
   #m-fx, .screen.modal.m-enter .sheet::before, .toast::after { display: none; }
 }
+
+/* CINEMATICS: boss entrance. The duel HUD steps out of the way while the camera circles the guardian under the name card. */
+body.bossintro .run-hud, body.bossintro .bottom, body.bossintro #abilities, body.bossintro #combat-ui, body.bossintro .lanes,
+body.bossintro .dodge-btn, body.bossintro .coach, body.bossintro .hits, body.bossintro .route, body.bossintro .belt { opacity: 0 !important; pointer-events: none; transition: opacity .25s; }
+body.bossintro .boss-ui { opacity: 0.0; transition: opacity .25s; }
+body.running:not(.bossintro) .boss-ui { transition: opacity .6s .15s; }
+body.bossintro .title-card.boss { top: auto !important; bottom: 15% !important; }
+body.bossintro .title-card.boss .tc-band { opacity: .5; }
+body.bossintro .title-card.boss .tc-kanji { opacity: .1; }
+body.bossintro .dialogue.sub { top: 13.5% !important; bottom: auto !important; }
+
+/* CINEMATICS: aftermath beat. The result card lifts into the upper letterbox field so it never sits on the foe tag or the speaker's subtitle. */
+body.cine .foe-tag, body.cine .boss-ui { opacity: 0 !important; }
+body.cine .defeat { top: 14%; }
+body.cine .defeat b { font-size: clamp(3.4rem, 9.5vw, 6.4rem); }
+body.cine .defeat-grade { margin-top: 8px; }
+body.cine .defeat-grade span { font-size: 2.4rem; }
+body.cine .defeat-grade { background: radial-gradient(ellipse at center, rgba(6, 4, 8, .72), transparent 72%); padding: 10px 40px; }
