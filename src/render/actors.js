@@ -13,6 +13,42 @@ const windup = (t) => (t < 0.55 ? 0.82 * (1 - (1 - t / 0.55) ** 3) : 0.82 + 0.18
 const tremble = (tg, t) => (tg ? Math.sin(t * 47) * 0.018 * Math.max(0, (tg.p - 0.6) / 0.4) : 0);
 const rageLvl = (s) => (s.phase || 1) - 1;
 
+/** A cloth ribbon (sash tail, scarf end) hung from a bone: nested segments driven by a spring chain. */
+class Streamer {
+  constructor(bone, { pos = [0, 0, 0], w = 0.07, seg = 0.14, n = 4, mat, yaw = 0, k = 60, c = 6 }) {
+    this.root = new THREE.Group();
+    this.root.position.set(...pos);
+    this.root.rotation.y = yaw;
+    bone.add(this.root);
+    this.segs = [];
+    let parent = this.root;
+    for (let i = 0; i < n; i++) {
+      const g = new THREE.Group();
+      g.position.y = i ? -seg : 0;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w * (1 - i * 0.12), seg * 1.06), mat);
+      m.position.y = -seg / 2;
+      g.add(m);
+      parent.add(g);
+      this.segs.push(g);
+      parent = g;
+    }
+    this.chain = new Chain(n, { k, c, taper: 0.9, follow: 0.9 });
+  }
+  /** pitch>0 streams backward; yaw>0 swings the free end toward +x */
+  update(dt, pitch, yaw, t, flutter = 0.06) {
+    const out = this.chain.step([pitch, yaw], (i) => [0.05 + Math.sin(t * 3.1 + i * 0.9) * flutter, Math.sin(t * 2.3 + i * 1.3) * flutter * 0.6], dt);
+    this.segs.forEach((g, i) => { g.rotation.x = out[i][0]; g.rotation.z = out[i][1]; });
+  }
+}
+/** chest orientation of a rig in its own frame as pitch/roll, used as the "inertia" source for cloth */
+const _e = new THREE.Euler();
+function torsoAngles(rig) {
+  const q = rig.anim?.skel?.chestQ;
+  if (!q) return [0, 0];
+  _e.setFromQuaternion(q, 'YXZ');
+  return [_e.x, _e.z];
+}
+
 function limb(len, rTop, rBot, mat, open = false) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10, 1, open), mat);
   m.position.y = -len / 2;
@@ -578,6 +614,7 @@ export class Rival extends Actor {
     root.add(this.body);
     // sculpted body (src/render/sculpts.js): legs, open haori coat, sash, pauldrons, masked face and swept hair in one mesh
     const bodyMat = this.track(sculptMat({ roughness: 0.7 }));
+    this.bodyMat = bodyMat;
     this.body.add(new THREE.Mesh(sculptGeo('rival.body'), bodyMat));
     this.eyeMat = glow(0x4ab8ff, 3);
     this.eyeRings = [];
@@ -665,7 +702,24 @@ export class Rival extends Actor {
     const blade = weapon || this.blade;
     if (rig.attach(blade, 'handR')) {
       if (weapon) this.blade.visible = false;
-      else { blade.position.set(0, 0, 0); blade.rotation.set(Math.PI / 2, 0, 0); blade.scale.setScalar(1.6 / Math.max(1e-3, rig.scene.scale.x)); blade.traverse((o) => { o.visible = true; }); }
+      else { blade.position.set(0, 0, 0); blade.rotation.set(Math.PI / 2, 0, 0); { const k = 1.6 / Math.max(1e-3, rig.scene.scale.x); blade.scale.set(k * 0.55, k, k * 0.7); } blade.traverse((o) => { o.visible = true; }); }
+    }
+    // secondary motion: the scarf and two sash tails are cloth on spring chains, driven by his own movement
+    if (rig.anim) {
+      const neck = rig.scene.getObjectByName('Neck'), spine = rig.scene.getObjectByName('Spine');
+      if (neck && spine) {
+        this.scarfPivot = new THREE.Group();
+        this.scarfPivot.position.set(0, 0.03, -0.075);
+        const sc = new THREE.Mesh(sculptGeo('rival.scarf'), this.bodyMat);
+        sc.scale.setScalar(0.62);
+        this.scarfPivot.add(sc);
+        neck.add(this.scarfPivot);
+        const cloth = std(0x1b3a86, { roughness: 0.8, emissive: 0x06142e });
+        cloth.side = THREE.DoubleSide;
+        this.track(cloth);
+        this.sashes = [-1, 1].map((sx) => new Streamer(spine, { pos: [sx * 0.07, -0.03, -0.15], w: 0.075, seg: 0.15, n: 4, mat: cloth, yaw: 0 }));
+        this.lag = new Spring3(34, 5);
+      }
     }
     // afterimages become translucent copies of the real model
     this.ghosts = this.clones.children.map((c) => {
@@ -778,6 +832,7 @@ export class Rival extends Actor {
       this._vz = damp(this._vz || 0, Math.max(-6, Math.min(6, vz)), 12, dt);
     }
     this._px = X; this._pz = Z;
+    this.vx = this._vx || 0; this.vz = this._vz || 0;
     const busy = tg || this.kick > 0.05 || stagger || s.execAnim;
     an.setVelocity(busy ? 0 : this._vz || 0, busy ? 0 : this._vx || 0);
     // attack layer
@@ -797,6 +852,21 @@ export class Rival extends Actor {
     if (rage >= 2 && !this.enraged && !tg) { this.enraged = true; an.play('enrage'); }
     an.setLook(Math.sin(this.time * 0.31) * 0.08, 0.02);
     this.rig.update(dt);
+    this.updateCloth(dt);
+  }
+
+  updateCloth(dt) {
+    if (!this.lag) return;
+    const t = this.time;
+    const [tp, tr] = torsoAngles(this.rig);
+    // inertia: the cloth keeps its old orientation while the torso swings, then catches up
+    const L = this.lag.step([tp, 0, tr], dt);
+    const dp = L[0] - tp, dr = L[2] - tr;
+    const vz = this.vz || 0, vx = this.vx || 0, kick = this.kick;
+    const pitch = 0.16 + dp * 1.1 + Math.max(-0.5, Math.min(1.2, vz * 0.22)) + kick * 0.9;
+    const yaw = dr * 1.2 - vx * 0.18;
+    this.sashes.forEach((sh, i) => sh.update(dt, pitch + 0.02 * i, yaw + (i ? 0.08 : -0.08), t + i * 1.7));
+    this.scarfPivot.rotation.set(-0.5 + dp * 0.9 + Math.max(-0.4, Math.min(1, vz * 0.18)) * 0.7 + kick * 0.5 + Math.sin(t * 2.4) * 0.06 + Math.sin(t * 5.3) * 0.02, Math.sin(t * 1.9) * 0.08, yaw * 0.6);
   }
 }
 
