@@ -898,8 +898,44 @@ export class Stage {
         break;
       }
       case 'kite': this.kiteOn = true; this.kiteT = 0; break;
+      case 'reunion': { // Mrs. Aoi and Tomo are two of the hollowed villagers: borrow them for the dawn
+        const vs = this.villagers?.list;
+        if (!vs || vs.length < 14 || this.reunion) break;
+        const mk = (v, x, z, sc, rot) => {
+          const sv = { v, pos: v.root.position.clone(), rot: v.root.rotation.y, sc: v.root.scale.x, vis: v.root.visible, hollow: v.rig.anim?.hollow ?? 1, walks: v.walks };
+          v.walks = false; v.root.visible = true; v.root.scale.setScalar(sc); v.root.position.set(x, terrainY(z), z); v.root.rotation.y = rot;
+          v.eyes.forEach((e) => { e.visible = false; });
+          return sv;
+        };
+        this.reunion = { t: 0, aoi: mk(vs[12], -1.3, -3.2, 1.0, 0), tomo: mk(vs[13], 0.8, -3.6, 0.62, Math.PI), sky: new THREE.Object3D() };
+        this.reunion.sky.position.set(-1.3, 20, -9); this.scene.add(this.reunion.sky);
+        break;
+      }
       default: break;
     }
+  }
+
+  /** Dawn payoff in the square: Aoi straightens and looks up, Tomo turns to the camera and says "Ren". */
+  updateReunion(dt) {
+    const r = this.reunion;
+    if (!r) return;
+    if (this.cine?.name !== 'dawn') { this.endReunion(); return; }
+    r.t += dt;
+    const k = Math.min(1, r.t / 1.8);
+    r.aoi.v.rig.anim && (r.aoi.v.rig.anim.hollow = 1 - k);
+    r.tomo.v.rig.anim && (r.tomo.v.rig.anim.hollow = 1 - Math.min(1, Math.max(0, (r.t - 1.2) / 1.5)));
+    if (r.t > 0.6) r.aoi.v.rig.face(r.sky);
+    const tk = Math.min(1, Math.max(0, (r.t - 1.8) / 1.4));
+    r.tomo.v.root.rotation.y = Math.PI * (1 - tk * tk * (3 - 2 * tk));
+    if (r.t > 3.0 && !r.said) { r.said = true; r.tomo.v.rig.say?.(0.9, { gesture: 'none' }); }
+  }
+  endReunion() {
+    const r = this.reunion; if (!r) return;
+    for (const s of [r.aoi, r.tomo]) {
+      const { v } = s; v.root.position.copy(s.pos); v.root.rotation.y = s.rot; v.root.scale.setScalar(s.sc); v.root.visible = s.vis; v.walks = s.walks;
+      v.eyes.forEach((e) => { e.visible = true; }); if (v.rig.anim) v.rig.anim.hollow = s.hollow; v.rig.face(null);
+    }
+    r.sky.removeFromParent(); this.reunion = null;
   }
 
   /** Tomo's paper kite over the square at dawn (the epilogue's last shot). */
@@ -923,8 +959,8 @@ export class Stage {
     this.kite.visible = on; this.kiteLine.visible = on;
     if (!on) return;
     this.kiteT = (this.kiteT || 0) + dt;
-    const t = this.kiteT, rise = 1 - Math.exp(-t * 0.5), hand = this.v.set(1.5, 1.0, -1.7);
-    const x = -0.5 + Math.sin(t * 0.9) * 0.35, y = 2.6 + rise * 3.3 + Math.sin(t * 1.3) * 0.18, z = -6.2 + Math.sin(t * 0.7) * 0.3;
+    const t = this.kiteT, rise = 1 - Math.exp(-t * 0.5), hand = this.v.set(0.8, 1.0, -3.5);
+    const x = 0.2 + Math.sin(t * 0.9) * 0.35, y = 2.4 + rise * 3.0 + Math.sin(t * 1.3) * 0.18, z = -5.6 + Math.sin(t * 0.7) * 0.3;
     this.kite.position.set(x, y, z);
     this.kite.rotation.set(0.35, Math.sin(t * 0.8) * 0.4, Math.sin(t * 1.4) * 0.25 - 0.15);
     this.kiteTail.forEach((b, i) => { b.position.set(Math.sin(t * 3 + i * 0.9) * 0.1 * (i + 1) * 0.4, -0.85 - i * 0.2, 0); b.rotation.z = Math.sin(t * 3 + i) * 0.5; });
@@ -1248,7 +1284,7 @@ export class Stage {
     const ld = this.sceneNow && this.sceneName === 'down_warden' && this.lampDarkAt != null ? clamp((this.time - this.lampDarkAt) / 3.5) : 0;
     this.lampDark = damp(this.lampDark || 0, ld, ld > 0 ? 3 : 1.2, dt);
     if (this.lampDark > 0.01) this.world.lampLights?.forEach((l) => { l.intensity *= 1 - this.lampDark * 0.92; });
-    this.updateKite(dt);
+    this.updateKite(dt); this.updateReunion(dt);
     this.fx.update(dt);
     this.seal.update(dt);
 

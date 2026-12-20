@@ -204,9 +204,12 @@ export const SCENES = {
       L(1, 0.5, 1, { cues: [{ k: 0.15, do: 'move', name: 'victory' }], cam: [[2.4, 1.7, -171.5], [3.6, 2.4, -172.2]], look: [[8.0, 2.6, -178], [8.2, 3.0, -178.4]], lens: [36, 40], roll: [3, 0], sway: 0.01 }),
       // L2 (narrator): below, Mrs. Aoi looks up and Tomo says Ren. The light spreads off the summit; a match cut on the sunrise
       // takes us down into the square at Hinomori, where Tomo's kite rises
-      L(2, 0, 0.4, { cam: [[3.0, 2.0, -171], [3.6, 9, -165]], look: [[0, 6, -40], [0, 4, -10]], lens: [30, 22], sway: 0.008 }),
-      L(2, 0.4, 1, { cam: [[2.6, 1.3, 4.6], [1.8, 1.5, 2.6]], look: [[-0.4, 4.2, -5.5], [-0.4, 6.8, -6.5]], lens: [28, 34], sway: 0.01, roll: [-2, 0],
-        a: { ren: { vis: false } }, cues: [{ k: 0.0, do: 'kite' }, { k: 0.0, do: 'flash', color: 0xffe0b0, v: 0.35 }] }),
+      L(2, 0, 0.3, { cam: [[3.0, 2.0, -171], [3.6, 9, -165]], look: [[0, 6, -40], [0, 4, -10]], lens: [30, 22], sway: 0.008 }),
+      // Hinomori at first light: Mrs. Aoi's eyes clear and she looks up at the sky
+      L(2, 0.3, 0.65, { cam: [[-0.1, 1.45, -0.9], [-0.35, 1.52, -1.5]], look: [[-1.3, 1.6, -3.2], [-1.3, 1.7, -3.2]], lens: [46, 50], roll: [-2, 0], sway: 0.008,
+        a: { ren: { vis: false } }, cues: [{ k: 0.0, do: 'kite' }, { k: 0.0, do: 'reunion' }, { k: 0.0, do: 'flash', color: 0xffe0b0, v: 0.35 }] }),
+      // Tomo turns from the sun, the kite lifting over his head, and says one word
+      L(2, 0.65, 1, { cam: [[1.7, 1.0, -1.2], [1.35, 0.95, -1.8]], look: [[0.8, 1.0, -3.6], [0.8, 1.9, -3.9]], lens: [40, 30], roll: [2, 0], sway: 0.008 }),
     ],
   },
 
