@@ -440,6 +440,8 @@ export class HUD {
     this.text('boon-line', [...g.fragments.map((f) => `\u25C6 ${f.toUpperCase()} FRAGMENT`), ...g.boons.map((id) => BOONS.find((b) => b.id === id).name)].join(' · '));
     const cine = g.status === 'execution' || g.status === 'down';
     if (this.cache.cine !== cine) { this.cache.cine = cine; document.body.classList.toggle('cine', cine); }
+    const hush = cine || g.status === 'finisher' || g.status === 'story'; // chips, tutorial cards and status read-outs step aside
+    if (this.cache.hush !== hush) { this.cache.hush = hush; document.body.classList.toggle('hush', hush); }
     // lanes + dodge buttons (only meaningful in boss fights)
     const lanes = g.status === 'fight' && ch.kind === 'boss';
     this.show('lanes', lanes);

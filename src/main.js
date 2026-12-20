@@ -25,6 +25,7 @@ import './ui/ux.css';
 import './ui/title-min.css';
 import './ui/story.css';
 import './ui/panels.css';
+import './ui/r2.css';
 import './ui/phone.css'; // last, so these win over the other sheets
 
 // ------------------------------------------------------------------ settings
