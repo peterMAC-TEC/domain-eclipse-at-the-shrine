@@ -125,6 +125,7 @@ export class Stage {
     this.post.bloom.enabled = true; // bloom is cheap at these resolutions and the look depends on it
     this.post.bloom.strength = this.bloomBase = q === 'high' ? 0.42 : 0.32; // restrained glow: crisp silhouettes, only lights and FX bloom
     this.post.setSamples(q === 'high' ? 2 : 0);
+    this.world.setQuality?.(q);
     // ink outlines stay on at every tier: they are what keeps the characters crisp
     if (this.world.leaves) this.world.leaves.visible = q === 'high';
     this.resize();
@@ -663,6 +664,9 @@ export class Stage {
 
   /** Tutorial demonstration (see data/demo.js): play the same hands + spell the real cast uses, without touching game state. */
   demoCast(id, game) {
+    const mv = { red: 'sign_red', blue: 'sign_blue', guard: 'sign_guard', slash: 'sign_slash', domain: 'sign_domain', finisher: 'domain', dodge: 'dodge' }[id];
+    const an = this.actors.pilgrim?.rig?.anim;
+    if (mv && an?.has?.(mv)) an.play(mv);
     if (id === 'dodge') { this.on('dodge', 1, game); return; }
     if (id === 'finisher') { this.on('finisher', null, game); return; }
     this.on('cast', id, game);
@@ -778,6 +782,7 @@ export class Stage {
     const fx = this.fx;
     switch (c.do) {
       case 'shake': this.kickShake(c.v ?? 0.5); break;
+      case 'move': { const an = this.actors[AK(c.a || 'ren')]?.rig?.anim; if (an?.has?.(c.name)) an.play(c.name, { speed: c.speed || 1 }); break; }
       case 'flash': this.flashScreen(c.color ?? 0xffffff, c.v ?? 0.3); break;
       case 'lightning': this.skyFlash = 1; this.skyFlicker = 0.12; this.doLater(0.6, () => this.onThunder?.()); break;
       case 'thunderFar': this.onThunder?.(); break;
@@ -804,7 +809,7 @@ export class Stage {
       actor.group.position.copy(saved.position);
       actor.group.quaternion.copy(saved.quaternion);
       actor._poseOff = null;
-      if (key === 'pilgrim') actor.cineMotion = null;
+      if (key === 'pilgrim') { actor.cineMotion = null; actor.rig?.anim?.release?.(); }
     }
     this.sceneTouched = {};
   }
@@ -818,7 +823,7 @@ export class Stage {
       actor.group.quaternion.copy(saved.rotation);
       actor._poseOff = null;
     }
-    this.actors.pilgrim.cineMotion = null;
+    this.actors.pilgrim.cineMotion = null; this.actors.pilgrim.rig?.anim?.release?.();
     this.sceneTouched = {};
     this.cine = null;
     this.cineLens = null;
@@ -954,7 +959,7 @@ export class Stage {
         a._recoilApplied = { z: rz, x: mx, py: my, r: rr, y: ry + yaw, sx, sy };
       } else a.update(dt, {});
     }
-    if (game.status === 'idle') { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
+    if (game.status === 'idle' && !this.sceneTouched?.abbot) { const a = this.actors.abbot; a.group.visible = true; a.group.position.set(0, 18, -188); }
 
     for (let i = this.arcs.length - 1; i >= 0; i--) {
       const a = this.arcs[i];
