@@ -8,7 +8,7 @@ import { BossBrain } from './brain.js';
 export const ATTACK_KEYS = ['red', 'blue', 'slash'];
 /** Training camp: every move once, in this order (Shield answers a real strike, the circle sign ends it). */
 export const DRILL = ['red', 'blue', 'slash', 'guard', 'domain'];
-const GUARD_TIME = 1.45;
+const GUARD_TIME = 1.8; // generous: a late or half-recognised fist still covers the strike
 const DOMAIN_TIME = 7.4;
 const FINISHER_OPEN = 0.9;
 const SEAL_NEEDED = 7;
@@ -19,13 +19,14 @@ export const GCD = 0.6;
 /** The Forbidden Seal cannot open in a boss's opening seconds: it used to fill and end a fight 4.6 s after the first blow. */
 export const SEAL_WARMUP = 10;
 const OFFENSE = ['red', 'blue', 'slash'];
+const BUFFER_MS = 0.3;
 const HOLLOW_FLOOR = 0.08; // the Abbot cannot be killed by technique damage below this fraction
 export const FINISHER_SHATTER = 1.65;
 export const FINISHER_END = 3.15;
 // movement / poise / Domain tuning
-export const DODGE_IFRAMES = 0.32;
+export const DODGE_IFRAMES = 0.45;
 const DODGE_CD = 0.55;
-const PERFECT_DODGE = 0.18;
+const PERFECT_DODGE = 0.26;
 const BREAK_TIME = 4.2;       // poise-break stagger
 const EXEC_BREAK_TIME = 6.5;  // ... longer when an execution is on offer
 const POISE_REGEN_DELAY = 3;
@@ -46,7 +47,24 @@ export class Game {
     this.reset();
   }
 
-  get diff() { return DIFFICULTY[this.difficulty] || DIFFICULTY.mid; }
+  /**
+   * The active difficulty. After a lost life in the same chapter it becomes a view of the same settings with extra mercy
+   * (longer warnings, softer hits, less boss health), so a stuck player is never walled. Reads fall through to the live
+   * DIFFICULTY object, so tuning it at runtime still works.
+   */
+  get diff() {
+    const base = DIFFICULTY[this.difficulty] || DIFFICULTY.mid;
+    const m = Math.min(3, this.mercy || 0) * (base.mercy ?? 1);
+    if (!m) return base;
+    const c = this._mercyView;
+    if (c && c.base === base && c.m === m) return c.view;
+    const view = Object.create(base, {
+      lead: { get: () => base.lead * (1 + 0.07 * m) }, taken: { get: () => base.taken * (1 - 0.08 * m) },
+      boss: { get: () => base.boss * (1 - 0.07 * m) }, adapt: { get: () => (base.adapt ?? 1) * Math.max(0.3, 1 - 0.25 * m) },
+    });
+    this._mercyView = { base, m, view };
+    return view;
+  }
   rand() { return this.rng ? this.rng() : Math.random(); }
   get stageTime() { return this.t - this.stageAt; }
   get seal() { return (this.streak / SEAL_NEEDED) * 100; }
@@ -63,6 +81,8 @@ export class Game {
     return this.status === 'fight' && this.chapter?.kind === 'boss' && !this.exec && this.execHpOk && this.foe.breakUntil > this.t;
   }
   get guarding() { return this.guardUntil > this.t; }
+  /** Called each frame while the player is still showing the fist: the Shield stays up as long as it is held (up to 3.5 s). */
+  holdGuard() { if (this.guarding && this.t - this.guardAt < 3.5) this.guardUntil = Math.max(this.guardUntil, this.t + 0.35); }
   get finisherReady() {
     // the Abbot must be worn down to Hollowed first; sealing him earlier only restrains him (a damage window), it does not end him
     return this.status === 'fight' && this.chapter?.id === 'final' && this.hollowed && this.domainActive && this.t >= this.finisherOpens;
@@ -78,7 +98,7 @@ export class Game {
       streak: 0, streakUntil: 0, guardUntil: 0, guardAt: -9, domainUntil: 0, finisherOpens: 0, finisherAt: 0, shattered: false,
       cd: {}, counts: { red: 0, blue: 0, slash: 0, guard: 0, domain: 0 }, recent: [],
       run: { blocks: 0, perfects: 0, kills: 0, hits: 0, retries: 0, startedAt: 0, domainFinish: false },
-      foe: null, telegraph: null, followUp: null, timeHit: Infinity, turns: 0, phase: 1,
+      foe: null, telegraph: null, followUp: null, timeHit: Infinity, turns: 0, phase: 1, mercy: 0, mercyCi: -1,
       resist: 'none', wardUntil: 0, wave: null, lesson: DRILL[0], drillEndAt: 0, offer: [], sprinting: false,
       hasLanded: false, lastFail: '', hollowed: false, chain: [], demo: false,
       lane: 0, dodgeAt: -9, dodgeUntil: 0, dodgeCd: 0, lastBlockAt: -9,
@@ -123,12 +143,13 @@ export class Game {
       ci: i, chapter: ch, stage: ch.id, stageAt: this.t,
       phase: 1, turns: 0, telegraph: null, followUp: null, guardUntil: 0, domainUntil: 0,
       streak: 0, streakUntil: 0, cd: {}, wardUntil: 0, resist: 'none', timeHit: Infinity,
-      wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
+      buffered: null, wave: null, foe: null, shattered: false, hollowed: false, lesson: DRILL[0], drillEndAt: 0, lineIdx: 0,
       energy: 100, health: this.stats.maxHealth, checkpointScore: this.score,
       lane: 0, dodgeUntil: 0, dodgeCd: 0, exec: null, executedBoss: false, domainStartUntil: 0, domainBound: false,
       enc: this.newEncounter(), habit: [], comboCd: {}, introUntil: 0, gcdUntil: 0, chain: [], lastBlockAt: -9,
       countsAtEnter: { ...this.counts }, blocksAtEnter: this.run.blocks,
     });
+    if (i !== this.mercyCi) this.mercy = 0;
     const diff = this.diff;
     switch (ch.kind) {
       case 'story': this.status = 'story'; this.hasLanded = false; break;
@@ -254,6 +275,8 @@ export class Game {
     // inside the Boundary the boss is bound: techniques keep landing (a damage window). Only a second Seal is refused.
     if (this.domainActive && key === 'domain') { this.lastFail = 'domain'; return false; }
     const why = this.blockedReason(key);
+    // input buffer: a sign made a hair before its cooldown ends still counts (the cast goes through the moment it is ready)
+    if ((why === 'cooldown' || why === 'gcd') && this.cooldownLeft(key) <= BUFFER_MS) this.buffered = { key, until: this.t + BUFFER_MS };
     if (why) { this.lastFail = why; if (this.enc && (why === 'energy' || why === 'cooldown')) this.enc.refused++; return false; }
     if (this.enc) { this.enc.casts++; this.enc.techs.add(key); }
     if (ch.kind === 'boss') this.anticipate(key);
@@ -728,6 +751,7 @@ export class Game {
       this.run.retries++;
       this.score = this.checkpointScore;
       const i = this.ci;
+      this.mercy = i === this.mercyCi ? this.mercy + 1 : 1; this.mercyCi = i; // each retry of the same chapter is a little kinder
       const fell = { lives: this.lives, chapter: this.chapter?.title || '', by: this.lastHitBy };
       this.enter(i, { sealed: this.startSealed && i === this.startIdx });
       this.emit('retry', fell);
@@ -810,6 +834,7 @@ export class Game {
 
   stepFight(dt) {
     this.t += dt;
+    if (this.buffered) { const b = this.buffered; if (this.t > b.until) this.buffered = null; else if (!this.blockedReason(b.key)) { this.buffered = null; const ch0 = this.chapter; this.cast(b.key); if (this.status !== 'fight' || this.chapter !== ch0) return; } }
     this.stepLines();
     const ch = this.chapter;
     if (this.streak && this.streak < SEAL_NEEDED && this.t >= this.streakUntil) {
@@ -1008,11 +1033,11 @@ export class Game {
     if (foe.adaptNext) {
       foe.adaptNext = false;
       const guards = this.recent.slice(-5).filter((k) => k === 'guard').length;
-      return { attack: guards >= 2 ? 'stormfall' : ph >= 2 ? 'mirage' : 'splitter', resist: 'none', source: 'adaptive' };
+      return { attack: guards >= 3 && this.diff.adapt >= 0.6 ? 'stormfall' : ph >= 2 ? 'mirage' : 'splitter', resist: 'none', source: 'adaptive' };
     }
     // Shield spam meets lightning that cannot be blocked
     const recent = this.recent.slice(-4);
-    if (ph >= 2 && recent.filter((k) => k === 'guard').length >= 2 && this.turns % 2 === 0) return { attack: 'stormfall', resist: 'none', source: 'adaptive' };
+    if (ph >= 2 && this.diff.adapt >= 0.9 && recent.filter((k) => k === 'guard').length >= 2 && this.turns % 2 === 0) return { attack: 'stormfall', resist: 'none', source: 'adaptive' };
     const seq = ph === 1 ? ['dash', 'splitter', 'dash', 'stormfall']
       : ph === 2 ? ['dash', 'mirage', 'splitter', 'stormfall', 'dash']
         : ['stormfall', 'dash', 'mirage', 'splitter', 'dash', 'stormfall'];

@@ -1,5 +1,6 @@
 import './styles.css';
 import './ui/ux.css';
+import './ui/title-min.css';
 import { Game } from './game/engine.js';
 import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
@@ -160,7 +161,7 @@ function route(type, payload) {
     case 'wraithDown': audio.play('wraithDown'); break;
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;
     case 'recover': break;
-    case 'phase': if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); if ((ENEMIES[game.foe?.key]?.rounds ?? 3) > 1) { audio.play('phase'); hud.toast(`Round ${['', 'I', 'II', 'III'][payload]}`); } if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
+    case 'phase': if (game.chapter.id === 'rival') audio.setMusicState(`kagero${payload}`); { const en = ENEMIES[game.foe?.key]; audio.play('phase'); hud.toast((en?.rounds ?? 3) > 1 ? `Round ${['', 'I', 'II', 'III'][payload]}` : (en?.phaseNames?.[payload - 1] || '').replace('/', '·')); } if (game.chapter.id === 'final') audio.setIntensity(payload === 3 ? 3 : 2); break;
     case 'sealReady': audio.play('sealReady'); hud.toast('Seal ready · circle ◯', 'good'); break;
     case 'streakLost': break; // the Seal meter emptying says it; a toast here was jargon
     case 'hollowed': hud.toast('The Hollow endures', 'good'); break;
@@ -610,6 +611,8 @@ function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands,
     : note === 'seal-locked' ? 'Circle sign — the Seal is not full yet'
     : sign ? `${SIGN_LABEL[sign] || sign}${per && sign !== 'domain' ? ` (${per})` : ''}`
     : raw ? 'Unclear — hold the pose' : 'Hand seen · no sign';
+  // hold-to-keep Shield: while the fist is held the guard stays up (engine caps it at 3.5 s)
+  if ((raw === 'fist' || sign === 'guard') && hands && !paused) game.holdGuard?.();
   camCharge = charging || 0;
   // every sign shows its charge-up while it is being held, until it fires
   camHold = !fired && sign && sign !== 'red' && TECHNIQUES[sign] ? { key: sign, level: Math.max(0.15, progress || 0) } : null;
@@ -845,5 +848,5 @@ function killCine(executed) {
 }
 
 // small debugging / testing hook
-window.__domain = { demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
+window.__domain = { onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };

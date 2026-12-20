@@ -16,18 +16,33 @@ function straightness(l, i) {
  * or angle ratio, so a mirrored image or a left hand classifies the same as a right hand.
  * Returns 'circle' | 'fist' | 'palm' | 'v' | 'l' | ''.
  */
-export function classify(l, sensitivity = 0.5) {
+export function classify(l, sensitivity = 0.5) { return analyze(l, sensitivity).gesture; }
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+/**
+ * classify() plus the numbers behind it: per-finger curl (0 = straight, 1 = fully folded; all relative to palm size, so
+ * distance from the camera does not matter), thumb openness and the chosen gesture. Feeds the debug overlay (window.__gesture).
+ */
+export function analyze(l, sensitivity = 0.5) {
   const scale = Math.max(dist(l[0], l[9]), dist(l[5], l[17]));
-  if (scale < 1e-5) return '';
+  if (scale < 1e-5) return { gesture: '', curl: [1, 1, 1, 1], thumb: 0 };
   const fingers = [5, 9, 13, 17].map((b) => {
     const straight = straightness(l, b);
     const reach = (dist(l[b + 3], l[0]) - dist(l[b + 1], l[0])) / scale;
     return {
       extended: straight > 0.78 && reach > 0.14,
       curled: reach < 0.055 || straight < 0.66,
+      // half-curled: a loose fist or a lazy index. Not a clear point, so it still counts toward a fist.
+      soft: reach < 0.14 || straight < 0.72,
       relaxed: straight > 0.68 + sensitivity * 0.18 && reach > 0.055 + sensitivity * 0.11,
+      curl: clamp01((0.36 - reach) / 0.5),
     };
   });
+  const thumbOutV = dist(l[4], l[9]) / scale;
+  return { gesture: decide(l, scale, fingers, sensitivity), curl: fingers.map((f) => +f.curl.toFixed(2)), thumb: +thumbOutV.toFixed(2) };
+}
+
+function decide(l, scale, fingers, sensitivity) {
   const [index, middle, ring, pinky] = fingers;
   const thumbOut = straightness(l, 1) > 0.75 && dist(l[4], l[9]) / scale > 0.72 && (dist(l[4], l[9]) - dist(l[3], l[9])) / scale > 0.055;
   const pinch = dist(l[4], l[8]) / scale < 0.22;
@@ -39,6 +54,8 @@ export function classify(l, sensitivity = 0.5) {
   // L: index up, thumb out at an angle, the other three folded
   if (index.extended && middle.curled && ring.curled && pinky.curled && thumbOut && !pinch) return 'l';
   if (fingers.every((f) => f.curled)) return 'fist';
+  // loose or near-fist: every finger at least half folded, three of them clearly, and no finger pointing out
+  if (fingers.every((f) => f.soft) && fingers.filter((f) => f.curled).length >= 3 && !fingers.some((f) => f.extended)) return 'fist';
   const relaxed = fingers.filter((f) => f.relaxed).length;
   return relaxed === 4 || (relaxed === 3 && thumbOut && fingers.every((f) => !f.curled)) ? 'palm' : '';
 }
@@ -110,10 +127,10 @@ export function crossedFingers(l) {
 export class HoldGate {
   constructor() { this.candidate = undefined; this.stable = undefined; this.since = 0; this.lastSeen = 0; this.progress = 0; }
   update(sign, now, holdScale = 1) {
-    if (!sign && this.candidate && now - this.lastSeen < 72) return undefined;
+    if (!sign && this.candidate && now - this.lastSeen < 110) return undefined;
     if (sign) this.lastSeen = now;
     if (sign !== this.candidate) { this.candidate = sign; this.since = now; }
-    const base = sign === 'domain' ? 240 : sign === 'finisher' ? 290 : sign === 'red' ? 96 : sign === 'guard' ? 105 : sign ? 130 : 92;
+    const base = sign === 'domain' ? 220 : sign === 'finisher' ? 290 : sign === 'red' ? 70 : sign === 'guard' ? 70 : sign ? 100 : 92;
     const hold = base * holdScale;
     this.progress = sign ? Math.min(1, (now - this.since) / hold) : 0;
     if (now - this.since < hold) return undefined;
@@ -128,13 +145,43 @@ const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14,
 
 /** A fired technique stays disarmed until no hand has shown it for this long (the neutral reset). */
 const REARM_MS = 160;
+/** landmark smoothing time constant, and the largest per-frame movement (in palm sizes) still treated as jitter rather than a real pose change */
+const SMOOTH_TAU = 40, SNAP_DISP = 0.2, VOTE_FRAMES = 5, VOTE_NEED = 3;
 const MIN_HANDEDNESS = 0.55;
 /** phones: smaller camera frames and a slower inference rate keep the game smooth and the phone cool */
 export const PHONE = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820));
 const INFER_MS = PHONE ? 45 : 32;
 /** Fireball: hold the palm to charge, thrust it toward the camera (or drop it) to launch. */
 // a thrust only counts after a short real charge, and needs a clear push: landmark jitter alone used to launch it at ~0%
-const CHARGE_FULL = 1.1, CHARGE_MAX_HOLD = 1.8, THRUST_GROWTH = 1.22, THRUST_MS = 280, THRUST_MIN_HOLD = 0.32;
+// Thrust: the palm gets bigger in the frame. Measured on smoothed, palm-size-normalised samples with a median filter, so landmark jitter
+// cannot fake it, and two ways to qualify: a quick push (growth over the last ~320 ms) or a slow one (growth against the resting size).
+const CHARGE_FULL = 1.1, CHARGE_MAX_HOLD = 1.8, THRUST_FAST = 1.2, THRUST_SLOW = 1.28, THRUST_MS = 340, THRUST_MIN_HOLD = 0.26;
+const median = (a) => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+
+/** exponential smoothing of one hand's landmarks; snaps to the raw pose when the hand genuinely moves fast */
+function smoothHand(t, slot, pts, now) {
+  const st = (t._sm ||= {});
+  const prev = st[slot];
+  if (!prev || now - prev.t > 250 || prev.pts.length !== pts.length) { st[slot] = { t: now, pts: pts.map((p) => ({ ...p })) }; return pts; }
+  const scale = Math.max(1e-5, dist(pts[0], pts[9]));
+  let disp = 0;
+  for (let i = 0; i < pts.length; i++) disp += dist(pts[i], prev.pts[i]);
+  disp /= pts.length * scale;
+  const a = disp > SNAP_DISP ? 1 : 1 - Math.exp(-Math.max(8, now - prev.t) / SMOOTH_TAU);
+  const out = pts.map((p, i) => { const q = prev.pts[i]; return { x: q.x + (p.x - q.x) * a, y: q.y + (p.y - q.y) * a, z: q.z + (p.z - q.z) * a }; });
+  st[slot] = { t: now, pts: out };
+  return out;
+}
+/** a sign must win VOTE_NEED of the last VOTE_FRAMES frames to take over; flicker between frames no longer resets the hold */
+function vote(t, slot, tech) {
+  const v = ((t._votes ||= {})[slot] ||= { hist: [], cur: '' });
+  v.hist.push(tech); if (v.hist.length > VOTE_FRAMES) v.hist.shift();
+  const counts = {};
+  v.hist.forEach((x) => { counts[x] = (counts[x] || 0) + 1; });
+  const [best, n] = Object.entries(counts).sort((a, b) => b[1] - a[1] || (b[0] === v.cur) - (a[0] === v.cur))[0];
+  if (best !== v.cur && n >= Math.min(best === '' ? 2 : VOTE_NEED, v.hist.length)) v.cur = best; // losing a sign is quicker to notice than gaining one
+  return v.cur;
+}
 
 export class HandTracker {
   /** opts: { video, canvas, onFrame(info), onError(err), finisherReady(), domainReady() } */
@@ -156,7 +203,7 @@ export class HandTracker {
     const options = {
       baseOptions: { modelAssetPath: `${BASE}/tracking/hand_landmarker.task`, delegate: 'GPU' },
       runningMode: 'VIDEO', numHands: 1, // every sign is one-handed: half the tracking work, steadier on phones
-      minHandDetectionConfidence: 0.58, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55,
+      minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.42, minTrackingConfidence: 0.42, // tolerant: dim rooms and webcams score low
     };
     try { this.model = await HandLandmarker.createFromOptions(fileset, options); }
     catch { options.baseOptions.delegate = 'CPU'; this.model = await HandLandmarker.createFromOptions(fileset, options); }
@@ -230,13 +277,22 @@ export class HandTracker {
    */
   static interpret(t, res, aspect, now) {
     const { landmarks = [], worldLandmarks = [], handedness = [] } = res;
-    const img = landmarks.map((lm) => lm.map(({ x, y, z }) => ({ x, y: y * aspect, z })));
-    // per hand: classify on 3D world landmarks first (pose-invariant), image landmarks as a fallback
+    const img = landmarks.map((lm, i) => smoothHand(t, `i${i}`, lm.map(({ x, y, z }) => ({ x, y: y * aspect, z })), now));
+    if (!landmarks.length) { t._votes = {}; t._sm = {}; }
+    const world = worldLandmarks.map((w, i) => (w ? smoothHand(t, `w${i}`, w, now) : w));
+    // low light / bad camera: the tracker's own confidence stays low. Be more tolerant of loose shapes instead of dropping the hand.
+    const confNow = handedness.length ? handedness.reduce((a, h) => a + (h?.[0]?.score ?? 1), 0) / handedness.length : 1;
+    if (landmarks.length) t.conf = (t.conf ?? 1) * 0.9 + confNow * 0.1;
+    t.lowLight = (t.conf ?? 1) < 0.72;
+    const sens = Math.max(0, t.threshold - (t.lowLight ? 0.12 : 0));
+    // per hand: classify on 3D world landmarks first (pose-invariant), image landmarks as a fallback.
+    // Handedness confidence only decides which side a hand is, never whether its sign counts (it used to, and dropped every sign in dim light).
     const perHand = landmarks.map((lm, i) => {
-      let raw = (worldLandmarks[i] && classify(worldLandmarks[i], t.threshold)) || '';
-      if (!raw) { const im = classify(img[i], t.threshold); raw = !worldLandmarks[i] || im === 'palm' || im === 'l' || im === 'circle' ? im : ''; }
-      const conf = handedness[i]?.[0]?.score ?? 1;
-      return { hand: HandTracker.playerHand(handedness[i], lm[0]), raw: conf >= MIN_HANDEDNESS ? raw : '', tech: conf >= MIN_HANDEDNESS ? toTechnique(raw) : '', size: dist(img[i][0], img[i][9]) };
+      const aw = world[i] && analyze(world[i], sens), ai = analyze(img[i], sens);
+      const raw0 = (aw && aw.gesture) || ai.gesture;
+      const raw = vote(t, i, raw0);
+      const a = aw && aw.gesture ? aw : ai;
+      return { hand: HandTracker.playerHand(handedness[i], lm[0]), raw, raw0, tech: toTechnique(raw), curl: a.curl, size: (dist(img[i][0], img[i][9]) + dist(img[i][5], img[i][17])) / 2 };
     });
     // two hands reported as the same side (tracking glitch): split them by screen position
     if (perHand.length === 2 && perHand[0].hand === perHand[1].hand) {
@@ -307,15 +363,21 @@ export class HandTracker {
       charge = Math.min(1, held / CHARGE_FULL);
       const seen = h?.tech === 'red';
       if (seen) c.lastPalm = now;
-      // a single misread frame is not a release: the palm must be gone for ~110 ms
-      const palmUp = seen || now - (c.lastPalm || c.since) < 110;
+      // a single misread frame is not a release: the palm must be gone for ~150 ms (tracking drops out in dim light)
+      const palmUp = seen || now - (c.lastPalm || c.since) < 150;
       // touching thumb to index from an open palm is the way into the Seal: cancel the charge, do not fire
       if (h?.raw === 'circle') { t.charge = null; charge = 0; }
       else if (palmUp && seen) {
-        c.sizes = c.sizes.filter((p) => now - p.t < THRUST_MS);
-        c.sizes.push({ t: now, s: h.size });
-        const minS = Math.min(...c.sizes.map((p) => p.s));
-        c.thrust = held > THRUST_MIN_HOLD && h.size / Math.max(1e-4, minS) > THRUST_GROWTH;
+        c.all = (c.all || []).filter((p) => now - p.t < 900);
+        c.all.push({ t: now, s: h.size });
+        if (held < 0.3) (c.rest ||= []).push(h.size);        // the palm's resting size while it charges
+        const med3 = c.all.map((p, k) => median(c.all.slice(Math.max(0, k - 2), k + 1).map((q) => q.s)));
+        const cur = med3[med3.length - 1];
+        const recent = med3.filter((_, k) => now - c.all[k].t < THRUST_MS);
+        const fast = cur / Math.max(1e-4, Math.min(...recent));
+        const slow = c.rest?.length >= 3 ? cur / Math.max(1e-4, median(c.rest)) : 1;
+        c.growth = Math.max(fast, slow);
+        c.thrust = held > THRUST_MIN_HOLD && c.all.length >= 4 && (fast > THRUST_FAST || slow > THRUST_SLOW);
       }
       if (t.charge && (c.thrust || !palmUp || c.released || held >= CHARGE_MAX_HOLD)) {
         fired = 'red'; firedHand = c.hand; heldMs = now - c.since;
@@ -329,6 +391,9 @@ export class HandTracker {
     const progress = Math.max(t.gates.both.progress || 0, t.gates.left.progress || 0, t.gates.right.progress || 0);
     const raw = perHand.find((h) => h.raw)?.raw || '';
     const rearm = !fired && !t.charge && sign && sign !== 'finisher' && t.disarmed.has(sign) ? sign : '';
+    const dbg = { t: Math.round(now), hands: landmarks.length, gesture: raw, raw: perHand.map((h) => h.raw0), voted: perHand.map((h) => h.raw), curl: perHand.map((h) => h.curl), conf: +(t.conf ?? 1).toFixed(2), lowLight: !!t.lowLight, size: perHand.map((h) => +h.size.toFixed(3)), growth: t.charge?.growth ? +t.charge.growth.toFixed(2) : 1, charge: +charge.toFixed(2), sign, fired: fired || '' };
+    t.debug = dbg;
+    if (typeof window !== 'undefined' && t.exposeDebug !== false) window.__gesture = dbg; // tuning overlay hook: per-frame finger curls and the chosen gesture
     return { rearm, sign, fired, hand: firedHand, charge, charging: t.charge ? charge : 0, chargeHand: t.charge?.hand || '', hands: landmarks.length, raw, perHand, progress, heldMs, note, diamond: d };
   }
 
