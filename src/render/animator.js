@@ -124,6 +124,15 @@ const MOVES = {
     K(0.7, kneelPose({ ch: [0.38, 0, 0.03], hd: [0.3, 0, 0.05], hR: [-0.1, -0.46, 0.26], hL: [0.2, -0.3, 0.2] }), 'io5'),
     K(1.8, kneelPose({ ch: [0.3, 0, 0.05], sp: [0.12, 0, 0.02], hd: [-0.12, 0.1, 0.06], hip: [0, -0.31, 0.03], hR: [-0.1, -0.52, 0.2], hL: [0.14, -0.4, 0.14], bd: [0, -1, 0.1], bw: 0.4 }), 'io5'),
     K(3.2, kneelPose({ ch: [0.34, 0, 0.04], sp: [0.14, 0, 0.02], hd: [-0.2, 0.06, 0.04], hip: [0, -0.32, 0.03], hR: [-0.12, -0.55, 0.18], hL: [0.1, -0.44, 0.1], bd: [0, -1, 0.1], bw: 0.2 }), 'io5')] }),
+  // ---- emotes for cutscene acting (callable by name: bow, nod, point, clench, shrug, turnAway, kneelDown, handToChest)
+  bow: () => ({ dur: 2.6, fadeIn: 0.25, fadeOut: 0.5, keys: [K(0), K(0.75, { ch: [0.62, 0, 0], sp: [0.3, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'io5'), K(1.5, { ch: [0.62, 0, 0], sp: [0.3, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'lin'), K(2.6, {}, 'io')] }),
+  nod: () => ({ dur: 1.0, fadeIn: 0.1, fadeOut: 0.3, keys: [K(0), K(0.22, { hd: [0.34, 0, 0], nk: [0.12, 0, 0], ch: [0.06, 0, 0] }, 'io'), K(0.46, { hd: [0.04, 0, 0] }, 'io'), K(0.66, { hd: [0.28, 0, 0], nk: [0.08, 0, 0] }, 'io'), K(1.0, {}, 'io')] }),
+  shrug: () => ({ dur: 1.5, fadeIn: 0.15, fadeOut: 0.4, keys: [K(0), K(0.35, { hL: [0.3, -0.12, 0.28], hR: [-0.3, -0.12, 0.28], ch: [-0.04, 0, 0], hd: [0.02, 0, 0.14], nk: [0, 0, 0.08], bw: 0 }, 'out5'), K(0.9, { hL: [0.3, -0.12, 0.28], hR: [-0.3, -0.12, 0.28], hd: [0.02, 0, 0.14], bw: 0 }, 'lin'), K(1.5, {}, 'io')] }),
+  point: () => ({ dur: 2.0, fadeIn: 0.2, fadeOut: 0.45, keys: [K(0), K(0.35, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'out5'), K(1.4, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'lin'), K(2.0, {}, 'io')] }),
+  clench: () => ({ dur: 2.4, fadeIn: 0.25, fadeOut: 0.5, keys: [K(0), K(0.5, { hR: [-0.18, 0.02, 0.38], hL: [0.2, -0.3, 0.26], ch: [0.08, 0, 0], hd: [0.18, 0, 0], hip: [0, -0.04, 0], bw: 0 }, 'io5'), K(1.8, { hR: [-0.18, 0.02, 0.38], hL: [0.2, -0.3, 0.26], ch: [0.08, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.05, 0], bw: 0 }, 'lin'), K(2.4, {}, 'io')] }),
+  handToChest: () => ({ dur: 99, hold: true, fadeIn: 0.45, fadeOut: 0.6, keys: [K(0), K(0.8, { hR: [0.04, 0.06, 0.24], ch: [0.1, 0, 0], hd: [0.24, 0, 0.04], bw: 0 }, 'io5')] }),
+  turnAway: () => ({ dur: 99, hold: true, fadeIn: 0.7, fadeOut: 0.7, keys: [K(0), K(0.9, { hipR: [0, 1.15, 0], sp: [0, -0.15, 0], nk: [0, -0.2, 0], hd: [0.08, -0.25, 0], hip: [0, -0.02, 0], fpL: [0, 0.5], fpR: [0, 0.7] }, 'io5')] }),
+  kneelDown: () => ({ dur: 99, hold: true, fadeIn: 0.8, fadeOut: 0.8, keys: [K(0), K(1.1, kneelPose({ ch: [0.18, 0, 0], hd: [0.1, 0, 0], bw: 0, hR: [-0.1, -0.4, 0.28], hL: [0.1, -0.4, 0.28] }), 'io5')] }),
   death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.25, -0.04], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.32, 0.08] }), 'io5')] }),
   victory: () => ({ dur: 99, hold: true, fadeIn: 0.4, fadeOut: 0.5, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5')] }),
   dodgeL: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
@@ -213,7 +222,24 @@ export class Animator {
     this.armedW = this.armed ? 1 : 0;
     this.onEvent = null;
     this._base = clonePose(this.stance);
+    // acting layer
+    this.say_ = { left: 0, dur: 0, i: 1, gesture: 'auto', w: 0, seed: Math.random() * 40 };
+    this.listenW = 0; this.listening = false;
   }
+  /**
+   * Speak for `dur` seconds. The body acts it: syllable nods, head sway, breath lift, weight shift and hand gestures.
+   * opts: intensity 0..1.5 (default 1), gesture 'auto'|'none'|'open'|'emphatic'|'point'
+   */
+  say(dur, opts = {}) {
+    const S = this.say_;
+    S.left = dur; S.dur = dur; S.i = opts.intensity ?? 1; S.gesture = opts.gesture || 'auto'; S.seed = Math.random() * 40;
+    if (S.gesture === 'point' && this.has('point')) this.play('point');
+    return true;
+  }
+  stopSay() { this.say_.left = 0; }
+  /** the listening pose: a slight head tilt, a small lean back, an occasional nod */
+  listen(on = true) { this.listening = !!on; }
+
   /** sword state: armed blends the stance from hand-on-hilt to the guard; instant skips the blend */
   setArmed(on, instant = false) { this.armed = on; if (instant) this.armedW = on ? 1 : 0; this.onEvent?.(on ? 'draw' : 'sheathe', true); }
 
@@ -338,6 +364,33 @@ export class Animator {
     // arms lag behind the torso (overlapping action)
     const lag = this.armLag.step([ln[0], 0, ln[2]], dt);
     out.hL[2] -= lag[0] * 0.12; out.hR[2] -= lag[0] * 0.12; out.hL[0] += lag[2] * 0.1; out.hR[0] += lag[2] * 0.1;
+    // ---- acting layer (dialogue): the speaker's body punctuates speech; the listener tilts and rocks back
+    const S = this.say_;
+    if (S.left > 0) S.left = Math.max(0, S.left - rdt);
+    S.w = damp(S.w, S.left > 0 ? 1 : 0, S.left > 0 ? 7 : 4, dt);
+    this.listenW = damp(this.listenW, this.listening ? 1 : 0, 3.5, dt);
+    if (S.w > 0.002) {
+      const w = S.w * S.i, sd = S.seed;
+      const syl = Math.max(0, Math.sin(t * 7.3 + sd)) * (0.5 + 0.5 * Math.sin(t * 1.9 + sd * 0.7)); // syllable beats gated by phrase
+      const phr = 0.5 + 0.5 * Math.sin(t * 0.9 + sd * 1.3);                                            // phrase swell
+      const em = S.gesture === 'emphatic' ? 1.7 : S.gesture === 'none' ? 0 : 1;
+      out.hd[0] += w * (0.045 * syl - 0.012); out.nk[0] += w * 0.018 * syl;
+      out.hd[1] += w * 0.07 * Math.sin(t * 0.8 + sd); out.hd[2] += w * 0.03 * Math.sin(t * 0.55 + sd * 2);
+      out.ch[0] -= w * 0.03 * phr; out.sp[0] -= w * 0.012 * phr;
+      out.hipR[2] += w * 0.035 * Math.sin(t * 0.45 + sd); out.hipR[1] += w * 0.05 * Math.sin(t * 0.37 + sd * 3);
+      // hands come up and beat with the phrases (one hand, then the other)
+      const gR = Math.max(0, Math.sin(t * 0.62 + sd)), gL = Math.max(0, Math.sin(t * 0.62 + sd + 2.4));
+      const beat = 0.5 + 0.5 * Math.sin(t * 5.2 + sd);
+      out.hR[1] += w * em * gR * (0.2 + 0.07 * beat); out.hR[2] += w * em * gR * 0.2; out.hR[0] -= w * em * gR * 0.05;
+      out.hL[1] += w * em * gL * (0.17 + 0.06 * beat); out.hL[2] += w * em * gL * 0.17;
+      if (this.armedW < 0.5) out.bw *= 1 - Math.min(1, w * em * Math.max(gR, gL)) * 0.85; // free the sword hand to gesture
+    }
+    if (this.listenW > 0.002) {
+      const l = this.listenW;
+      out.nk[2] += 0.07 * l; out.hd[2] += 0.07 * l; out.hd[0] += 0.03 * l;
+      out.ch[0] -= 0.035 * l; out.hip[2] -= 0.02 * l; out.hipR[1] += 0.05 * l;
+      out.hd[0] += l * 0.1 * Math.pow(Math.max(0, Math.sin(t * 0.7 + 2.5)), 10); // an occasional small nod
+    }
     // head: look-at with lag so the eyes lead and the neck follows
     const hy = this.headLook.yaw.step(this.look.yaw, dt), hp = this.headLook.pitch.step(this.look.pitch, dt);
     out.nk[1] += hy * 0.4; out.hd[1] += hy * 0.6; out.nk[0] += hp * 0.4; out.hd[0] += hp * 0.6;

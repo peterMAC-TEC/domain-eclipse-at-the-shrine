@@ -183,7 +183,31 @@ export class CharacterRig {
     }
   }
 
+  // ---- dialogue acting API (see NOTES-B.md)
+  say(dur, o) { return this.anim?.say(dur, o); }
+  stopSay() { this.anim?.stopSay(); }
+  /** listen(true | target): listening pose, and with an Object3D (or another rig) the head turns to it */
+  listen(on = true) {
+    this._faceTarget = on && typeof on === 'object' ? on.root || on.group || on : null;
+    this.anim?.listen(!!on);
+    if (!on) this.anim?.setLook(0, 0);
+  }
+  /** head turn toward a world object (or null to stop); also used by the speaker */
+  face(target) {
+    this._faceTarget = target ? target.root || target.group || target : null;
+    if (!target) this.anim?.setLook(0, 0);
+  }
+  emote(name, o) { return this.play(name, o); }
   update(dt) {
+    if (this._faceTarget && this.anim) {
+      const me = this.scene.getWorldPosition(this._p1 || (this._p1 = new THREE.Vector3()));
+      const to = this._faceTarget.getWorldPosition(this._p2 || (this._p2 = new THREE.Vector3()));
+      const q = this.scene.getWorldQuaternion(this._q1 || (this._q1 = new THREE.Quaternion())).invert();
+      const d = to.sub(me).applyQuaternion(q);
+      // the rig faces +Z with +x as its left, so a target on its left gives a positive yaw
+      const yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(d.x, d.z)));
+      this.anim.setLook(yaw, Math.max(-0.3, Math.min(0.3, -Math.atan2(d.y - 1.5, Math.hypot(d.x, d.z)) * 0.5)));
+    }
     if (this.anim) { this.anim.update(dt); return; }
     this.mixer.update(dt);
   }
