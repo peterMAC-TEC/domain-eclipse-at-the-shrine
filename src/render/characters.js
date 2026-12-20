@@ -36,6 +36,13 @@ export class CharacterRig {
     this.clips = new Map(gltf.animations.map((c) => [c.name, c]));
     this.actions = new Map();
     this.current = null;
+    this.poseBones = new Map();
+    if (def.motionProfile === 'samurai') {
+      for (const name of ['Chest', 'Head', 'UpperArm_L', 'UpperArm_R', 'LowerArm_L', 'LowerArm_R', 'UpperLeg_L', 'UpperLeg_R']) {
+        const bone = this.scene.getObjectByName(name);
+        if (bone) this.poseBones.set(name, { bone, rest: bone.quaternion.clone() });
+      }
+    }
     this.missingClips = Object.entries(def.clips || {}).filter(([, name]) => !this.clips.has(name)).map(([k, name]) => `${k} -> ${name}`);
     if (this.missingClips.length) console.warn(`[characters] ${def.file}: ${this.missingClips.length} expected clips missing (${this.missingClips.join(', ')}). Those moves keep the procedural pose.`);
   }
@@ -98,6 +105,36 @@ export class CharacterRig {
     return { object: g, mixer };
   }
 
+  // The imported locomotion clips remain the base. Combat poses are layered over them
+  // using the same attack progress and kick that drive the existing VFX.
+  swordPose({ wind = 0, strike = 0, kind = '', kneel = 0, dt = 0 }) {
+    if (!this.poseBones.size) return;
+    const amount = Math.max(wind, strike);
+    const wide = kind === 'splitter' || kind === 'rapture';
+    const lift = kind === 'stormfall' ? 1.2 : wide ? 0.75 : 1.45;
+    const target = new THREE.Quaternion();
+    const e = new THREE.Euler(0, 0, 0, 'XYZ');
+    const poses = {
+      Chest: [-0.16 * wind + 0.28 * strike + kneel * 0.35, (wide ? -0.48 : 0.24) * wind - 0.5 * strike, 0],
+      Head: [-0.18 * kneel, -0.12 * wind, 0],
+      UpperArm_R: [-lift * wind + 0.85 * strike, 0.25 * amount, -0.75 * amount],
+      LowerArm_R: [-0.65 * wind + 0.35 * strike, 0, 0.25 * amount],
+      UpperArm_L: [-0.45 * wind, -0.12 * amount, 0.55 * amount],
+      LowerArm_L: [-0.55 * wind, 0, -0.22 * amount],
+      UpperLeg_L: [-0.26 * wind - 0.45 * kneel, 0, 0.05 * wind],
+      UpperLeg_R: [0.18 * wind + 0.35 * kneel, 0, -0.05 * wind],
+    };
+    for (const [name, a] of Object.entries(poses)) {
+      const entry = this.poseBones.get(name);
+      if (!entry) continue;
+      e.set(...a);
+      target.copy(entry.rest).multiply(new THREE.Quaternion().setFromEuler(e));
+      entry.pose ||= entry.rest.clone();
+      entry.pose.slerp(target, 1 - Math.exp(-Math.max(dt, 0.001) * 20));
+      entry.bone.quaternion.slerp(entry.pose, Math.min(1, amount + kneel));
+    }
+  }
+
   update(dt) { this.mixer.update(dt); }
 }
 
@@ -155,3 +192,4 @@ export async function loadAllCharacters(stage, { probe = false } = {}) {
   }
   return { manifest, loaded, missing };
 }
+

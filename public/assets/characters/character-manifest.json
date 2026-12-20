@@ -7,14 +7,14 @@
    "id": "CHR_001",
    "name": "Ren (cinematic body)",
    "file": "ren/model/CHR_001_ren.glb",
-   "status": "missing",
+   "status": "ready",
    "targetHeight": 1.75,
    "forward": "+Z",
    "replaces": "pilgrim",
    "clips": {
-    "idle": "Ren_Idle",
-    "walk": "Ren_Walk",
-    "run": "Ren_Run",
+    "idle": "Idle",
+    "walk": "Walk",
+    "run": "Run",
     "turn": "Ren_Turn",
     "dodgeL": "Ren_DodgeLeft",
     "dodgeR": "Ren_DodgeRight",
@@ -30,17 +30,20 @@
     "sign_slash": "Ren_Sign_Sever",
     "sign_domain": "Ren_Sign_DiamondSeal",
     "domain": "Ren_ForbiddenSeal",
-    "wake": "Ren_Wake"
+    "wake": "Idle"
    },
    "sockets": {
-    "handR": "hand_R",
-    "handL": "hand_L",
-    "head": "head"
+    "handR": "Hand_R",
+    "handL": "Hand_L",
+    "head": "Head"
    },
    "budget": {
     "triangles": 30000,
     "textures": "2 x 2048 or 4 x 1024, KTX2/WebP"
-   }
+   },
+   "source": "https://vinish.dev/free-3d-models/samurai-and-ninja",
+   "license": "CC BY 4.0",
+   "motionProfile": "samurai"
   },
   "ren_fp": {
    "id": "CHR_001_FP",
@@ -82,7 +85,7 @@
    "id": "CHR_002",
    "name": "Kagero",
    "file": "kagero/model/CHR_002_kagero.glb",
-   "status": "missing",
+   "status": "ready",
    "targetHeight": 3.4,
    "forward": "+Z",
    "replaces": "rival",
@@ -93,10 +96,10 @@
     "fallback": "procedural blade (TEMPORARY)"
    },
    "clips": {
-    "idle": "Kagero_Idle",
+    "idle": "Idle",
     "draw": "Kagero_SwordDraw",
-    "walk": "Kagero_Walk",
-    "dash": "Kagero_Dash",
+    "walk": "Walk",
+    "dash": "Run",
     "quickSlash": "Kagero_QuickSlash",
     "heavySlash": "Kagero_HeavySlash",
     "overhead": "Kagero_OverheadStrike",
@@ -121,13 +124,18 @@
     "rapture": "quickSlash"
    },
    "sockets": {
-    "handR": "hand_R",
-    "spine": "spine_02"
+    "handR": "Hand_R",
+    "spine": "Chest",
+    "handL": "Hand_L",
+    "head": "Head"
    },
    "budget": {
     "triangles": 35000,
     "textures": "2 x 2048, KTX2/WebP"
-   }
+   },
+   "source": "https://vinish.dev/free-3d-models/samurai-and-ninja",
+   "license": "CC BY 4.0",
+   "motionProfile": "samurai"
   },
   "beast": {
    "id": "CHR_003",

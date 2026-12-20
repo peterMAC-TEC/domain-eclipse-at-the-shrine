@@ -650,6 +650,7 @@ export class Rival extends Actor {
       const once = !!s.execAnim || clip === 'stagger' || clip === 'enrage';
       if (!this.rig.play(clip, { once })) this.rig.play('idle');
       this.rig.root.position.set(this.offX * 1.6, -kneel * 0.2, this.body.position.z * 1.6);
+      this.rig.swordPose({ wind: p, strike: Math.max(0, Math.min(1, this.kick)), kind: key, kneel, dt });
       if (this.ghosts && this.clones.visible) this.ghosts.forEach((g) => g.mixer.update(dt));
     }
   }
@@ -829,8 +830,10 @@ export class Pilgrim extends Actor {
   }
   update(dt) {
     this.tickCommon(dt);
+    this.rig?.play(this.cineMotion || 'idle');
     this.tail.rotation.x = Math.sin(this.time * 2) * 0.15 - 0.15;
     this.emblem.rotation.y += dt * 2;
     this.root.position.y = Math.sin(this.time * 1.4) * 0.015;
   }
 }
+

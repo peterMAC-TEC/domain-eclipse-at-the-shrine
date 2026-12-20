@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { std, glow, glowSprite, slabTexture, woodTexture, paperTexture, rng, lerp, smooth, clamp } from './util.js';
 
 /** Height of the pilgrim road. The camera and actors stand on this. */
@@ -23,7 +24,10 @@ const SKY_FRAG = /* glsl */ `
 varying vec3 vDir;
 uniform float uTime, uEclipse, uDomain, uDawn, uPulse;
 uniform vec3 uHorizon, uZenith;
+  uniform sampler2D uNightPlate, uDawnPlate; uniform float uPlateReady, uDawnPlateReady;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+float cloud(vec2 p){return noise2(p)*.52+noise2(p*2.02)*.25+noise2(p*4.11)*.14+noise2(p*8.03)*.09;}
 void main(){
   vec3 d = normalize(vDir);
   float h = clamp(d.y, -0.1, 1.0);
@@ -38,15 +42,29 @@ void main(){
   col += vec3(.9,.8,1.) * st * tw * smoothstep(.04,.45,h) * (1.-uDawn) * .85;
   vec3 E = normalize(vec3(0.0,0.46,-1.0));
   float ang = acos(clamp(dot(d,E),-1.,1.));
-  float R = 0.17;
+  float R = 0.19;
   float corona = exp(-max(ang-R,0.)*8.5);
-  float ring = exp(-abs(ang-R*1.03)*90.);
+  vec2 cp=vec2(atan(d.x,-d.z)*6.5, d.y*5.4) + vec2(uTime*.018, -.1);
+  float clouds=cloud(cp+vec2(cloud(cp*.52)*2.2,0.));
+  float bands=smoothstep(.39,.73,clouds)*smoothstep(-.04,.24,d.y);
+  vec3 storm=mix(vec3(.032,.006,.062),vec3(.56,.09,.045),corona*.78);
+  col=mix(col,storm,bands*(1.-uDawn)*.84);
+  float rimT=atan(d.y-E.y,d.x);float irregular=.0025*sin(rimT*38.)+.0015*sin(rimT*73.+uTime*.65);
+  float ring = exp(-abs(ang-R*1.03-irregular)*125.);
   float body = 1. - smoothstep(R-0.006, R, ang);
   vec3 coronaCol = mix(vec3(1.0,.26,.1), vec3(1.0,.78,.5), ring);
   float flick = 1. + .12*sin(uTime*1.7) + uPulse*.9;
   col += coronaCol * (corona*0.5 + ring*2.4) * uEclipse * flick;
   col = mix(col, vec3(0.0), body*uEclipse);
   col += vec3(1.0,.78,.42) * exp(-ang*4.5) * (1.-uEclipse) * uDawn * 1.3;
+  // A distant painted matte adds fine cloud detail while the mountains, actors and FX remain live 3D.
+  // A soft angular edge keeps the surrounding procedural sky continuous when looking around.
+  vec2 plateUV=vec2(.5+atan(d.x,-d.z)/2.4,.34+asin(clamp(d.y,-1.,1.))/1.3);
+  float plateMask=(1.-smoothstep(.37,.5,abs(plateUV.x-.5)))*smoothstep(0.,.075,plateUV.y)*(1.-smoothstep(.92,1.,plateUV.y));
+  vec3 night=texture2D(uNightPlate,clamp(plateUV,0.,1.)).rgb;
+  vec3 sun=texture2D(uDawnPlate,clamp(plateUV,0.,1.)).rgb;
+  col=mix(col,night,plateMask*uPlateReady*uEclipse*(1.-uDawn)*.96);
+  col=mix(col,sun,plateMask*uDawnPlateReady*uDawn*.94);
   float swirl = .5+.5*sin(atan(d.z,d.x)*14. + d.y*22. - uTime*2.4);
   vec3 dv = vec3(.025,.0,.06) + vec3(.55,.14,.95)*pow(swirl,7.)*smoothstep(-0.2,.7,d.y)*.55 + vec3(.9,.6,1.)*exp(-ang*3.5)*.35;
   col = mix(col, dv, uDomain);
@@ -159,6 +177,7 @@ export class World {
     this.buildLeaves();
     this.mergeStatic();
     this.setMood(1, true);
+    this.loadArchitecture();
   }
 
   /**
@@ -208,6 +227,38 @@ export class World {
     this.mergeStats = { before, after };
   }
 
+  // Detailed, independently loaded village and summit silhouettes. Existing road, hall,
+  // bell and interactive scenery are kept exactly where the game already expects them.
+  async loadArchitecture() {
+    const loader = new GLTFLoader();
+    const base = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
+    const layouts = [
+      ['machiya-townhouse.glb', [[-10, 0, -5, Math.PI / 2, 0.85], [10, 0, -10, -Math.PI / 2, 0.85]]],
+      ['five-story-pagoda.glb', [[-21, 0, -27, 0, 0.85], [21, 18, -207, 0, 0.8]]],
+      ['temple-gate.glb', [[0, 18, -204, 0, 0.72]]],
+    ];
+    for (const [file, positions] of layouts) {
+      try {
+        const { scene } = await loader.loadAsync(`${base}/assets/architecture/${file}`);
+        for (const [x, y, z, yaw, scale] of positions) {
+          const building = scene.clone(true);
+          building.position.set(x, y, z);
+          building.rotation.y = yaw;
+          building.scale.setScalar(scale);
+          building.updateMatrixWorld(true);
+          building.traverse((node) => {
+            if (!node.isMesh) return;
+            node.castShadow = true;
+            node.receiveShadow = true;
+          });
+          this.root.add(building);
+        }
+      } catch (error) {
+        console.warn('[world] optional architecture unavailable:', file, error);
+      }
+    }
+  }
+
   buildLights() {
     this.ambient = new THREE.AmbientLight(0x5a3350, 0.9);
     this.hemi = new THREE.HemisphereLight(0xa4466a, 0x1a0d1a, 0.9);
@@ -215,7 +266,7 @@ export class World {
     this.key.position.set(0, 30, -60);
     this.scene.add(this.ambient, this.hemi, this.key);
     this.lampLights = [0, 1, 2].map(() => {
-      const l = new THREE.PointLight(0xff9a50, 14, 16, 1.6);
+      const l = new THREE.PointLight(0xffad6d, 10, 13, 1.7);
       this.scene.add(l);
       return l;
     });
@@ -228,6 +279,7 @@ export class World {
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: {
         uTime: { value: 0 }, uEclipse: { value: 1 }, uDomain: { value: 0 }, uDawn: { value: 0 }, uPulse: { value: 0 },
+        uNightPlate: { value: null }, uDawnPlate: { value: null }, uPlateReady: { value: 0 }, uDawnPlateReady: { value: 0 },
         uHorizon: { value: new THREE.Vector3(...MOODS[1].horizon) }, uZenith: { value: new THREE.Vector3(...MOODS[1].zenith) },
       },
     });
@@ -235,6 +287,15 @@ export class World {
     this.sky.renderOrder = -10;
     this.sky.frustumCulled = false;
     this.scene.add(this.sky);
+    const base = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
+    const loader = new THREE.TextureLoader();
+    const loadPlate = (file, uniform, ready) => loader.load(`${base}/assets/architecture/${file}`, (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.skyMat.uniforms[uniform].value = texture;
+      this.skyMat.uniforms[ready].value = 1;
+    });
+    loadPlate('eclipsed-horizon.jpg', 'uNightPlate', 'uPlateReady');
+    loadPlate('dawn-horizon.png', 'uDawnPlate', 'uDawnPlateReady');
   }
 
   buildGround() {
@@ -265,12 +326,12 @@ export class World {
       pp.setY(i, terrainY(z) + 0.02);
     }
     pathGeo.computeVertexNormals();
-    const path = new THREE.Mesh(pathGeo, std(0xffffff, { map: slab, roughness: 0.9 }));
+    const path = new THREE.Mesh(pathGeo, std(0xffffff, { map: slab, roughness: 0.52, metalness: 0.16, bumpMap: slab, bumpScale: 0.07 }));
     this.root.add(path);
 
     // forest clearing + summit arena discs
     const ring = (x, y, z, r, c) => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.4, 0.3, 48), std(c, { map: slab, roughness: 0.9 }));
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.4, 0.3, 48), std(c, { map: slab, roughness: 0.52, metalness: 0.16, bumpMap: slab, bumpScale: 0.07 }));
       m.position.set(x, y - 0.12, z);
       this.root.add(m);
     };
@@ -412,7 +473,7 @@ export class World {
     const y = 18;
     const slab = slabTexture();
     slab.repeat.set(10, 10);
-    const arena = new THREE.Mesh(new THREE.CylinderGeometry(16, 17.5, 0.8, 56), std(0xaaaaaa, { map: slab, roughness: 0.9 }));
+    const arena = new THREE.Mesh(new THREE.CylinderGeometry(16, 17.5, 0.8, 56), std(0xaaaaaa, { map: slab, roughness: 0.52, metalness: 0.16, bumpMap: slab, bumpScale: 0.07 }));
     arena.position.set(0, y - 0.45, -184);
     this.root.add(arena);
     const hall = makeHall({ w: 22, d: 12, h: 6.5, roofH: 5 });
@@ -590,7 +651,7 @@ export class World {
     fog.color.copy(this.fogColor).lerp(dawnCol, dawn * 0.85).lerp(domCol, domain * 0.92);
     fog.density = this.mood.density * (1 - dawn * 0.45) * (1 + domain * 0.5);
     const sky = this.skyFlash || 0; // lightning in the clouds lights the whole scene for a moment
-    this.ambient.intensity = 0.9 + dawn * 1.1 + sky * 0.8;
+    this.ambient.intensity = 1.12 + dawn * 1.1 + sky * 0.8;
     this.hemi.intensity = 0.9 + dawn * 1.2 - domain * 0.35 + sky * 1.5;
     this.key.intensity = 1.3 + dawn * 1.6 - domain * 0.8;
 
@@ -601,7 +662,7 @@ export class World {
       const sorted = this.lanterns.map((p) => [p.distanceToSquared(cam), p]).sort((a, b) => a[0] - b[0]);
       this.lampLights.forEach((l, i) => l.position.copy(sorted[i][1]));
     }
-    this.lampLights.forEach((l, i) => { l.intensity = (13 + Math.sin(time * 7 + i * 2.1) * 2 + Math.sin(time * 13 + i) * 1.2) * (1 - domain * 0.8); });
+    this.lampLights.forEach((l, i) => { l.intensity = (9 + Math.sin(time * 7 + i * 2.1) * 1.4 + Math.sin(time * 13 + i) * 0.8) * (1 - domain * 0.8); });
     if (foePos) {
       // above and slightly in front: it tints the boss's top and edges instead of flooding the whole body in one colour
       // (at 8 + 22x it turned the Warden radioactive green and Kagero into a pale ghost on every wind-up and hit)
@@ -611,3 +672,5 @@ export class World {
     } else this.foeLight.intensity = 0;
   }
 }
+
+

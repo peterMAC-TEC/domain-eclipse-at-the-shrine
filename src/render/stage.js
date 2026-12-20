@@ -8,6 +8,7 @@ import { ExecFX } from './execution.js';
 import { Post } from './post.js';
 import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from './util.js';
 import { CHAPTERS } from '../data/content.js';
+import { STORY_CINEMA, cinemaFrame } from './cinema.js';
 
 const camY = (z) => terrainY(z) + 1.65;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -15,17 +16,6 @@ const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.5, abbot: 3.6, rival: 
 const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
 
 /** Where the camera stands (z) and where the foe stands (z) for the current chapter. */
-// Story cinematics: one slow camera move per act, flown over the place the act happens while the narrator reads.
-// Each shot: camera from -> to, looking from -> to (y given above the terrain at that z), eased over the narration.
-const CINE_SHOTS = {
-  village: { from: [-1.5, 9, 6], to: [0.4, 3.4, 3], lookFrom: [0, 16, -150], lookTo: [0, 7, -70] },
-  gate: { from: [-1.2, 3.4, -38], to: [0.9, 1.7, -50.5], lookFrom: [0, 4, -60], lookTo: [0, 1.6, -57.5] },
-  beast: { from: [1.1, 1.2, -63], to: [0.4, 1.5, -73], lookFrom: [0, 3.5, -84], lookTo: [0, 2.4, -84] },
-  stair: { from: [-3.5, 5, -100], to: [0.8, 2.6, -116], lookFrom: [0, 10, -150], lookTo: [0, 3.8, -131] },
-  summit: { from: [-0.8, 2.2, -148], to: [0.4, 2.4, -170], lookFrom: [0, 6, -188], lookTo: [0, 4.2, -188] },
-  dawn: { from: [0, 1.4, -172], to: [0, 1.6, -175], lookFrom: [0, 7.5, -188], lookTo: [0, 9.5, -188] },
-};
-
 function station(game) {
   const w = game.wave?.i ?? 0;
   switch (game.stage) {
@@ -630,15 +620,19 @@ export class Stage {
         rate = sp ? 3.8 : 2.6;
       }
     }
+    this.cineLens = null;
     if (this.cine) {
-      // story cinematic: overrides everything else while the narrator speaks
-      const c = this.cine, k = ease(Math.min(1, c.t / c.dur));
+      const c = this.cine;
+      const frame = cinemaFrame(c);
+      const { shot, blend: k } = frame;
       const at = (v, w) => [lerp(v[0], w[0], k), lerp(v[2], w[2], k)];
-      const [px, pz] = at(c.shot.from, c.shot.to), [lx, lz] = at(c.shot.lookFrom, c.shot.lookTo);
-      pos.set(px, terrainY(pz) + lerp(c.shot.from[1], c.shot.to[1], k), pz);
-      look.set(lx, terrainY(lz) + lerp(c.shot.lookFrom[1], c.shot.lookTo[1], k), lz);
+      const [px, pz] = at(shot.from, shot.to), [lx, lz] = at(shot.lookFrom, shot.lookTo);
+      pos.set(px, terrainY(pz) + lerp(shot.from[1], shot.to[1], k), pz);
+      look.set(lx, terrainY(lz) + lerp(shot.lookFrom[1], shot.lookTo[1], k), lz);
+      this.cineLens = shot.lens + (this.camera.aspect < 0.9 ? 12 : 0);
       rate = 99; fp = false; this.handsVisible = false;
-      if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = false; // the training spirit waits off-camera
+      this.stageCineActors(c, frame);
+      if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = false;
     }
     this.fpCam = fp;
     // smoothing (cinematics set the position directly)
@@ -668,10 +662,48 @@ export class Stage {
     return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up);
   }
 
-  /** Start / stop a story cinematic (see CINE_SHOTS); `dur` is the expected narration length in seconds. */
-  playCine(name, dur = 14) { const shot = CINE_SHOTS[name]; this.cine = shot ? { shot, t: 0, dur } : null; this.snapCamera = true; if (name === 'dawn') this.abbotGone = true; }
-  stopCine() { if (this.cine) { this.cine = null; this.snapCamera = true; if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = true; } }
+  /** Start a staged sequence while the existing narrator owns its duration. */
+  playCine(name, dur = 14) {
+    const sequence = STORY_CINEMA[name];
+    if (!sequence) return;
+    if (this.cine) this.stopCine();
+    const saved = Object.fromEntries(Object.entries(this.actors).map(([key, actor]) => [key, {
+      visible: actor.group.visible, position: actor.group.position.clone(), rotation: actor.group.quaternion.clone()
+    }]));
+    this.cine = { name, sequence, t: 0, dur, saved };
+    this.snapCamera = true;
+    if (name === 'dawn') this.abbotGone = true;
+  }
 
+  stageCineActors(c, frame) {
+    const { hero, foe, travel } = c.sequence;
+    const ren = this.actors.pilgrim;
+    const z = hero[1] + (travel || 0) * frame.progress;
+    ren.group.visible = true;
+    ren.group.position.set(hero[0], terrainY(z) + (c.name === 'village' ? 0.35 : 0.02), z);
+    ren.group.rotation.y = Math.PI;
+    ren.cineMotion = travel && frame.progress > 0.2 ? 'walk' : 'idle';
+    if (foe) {
+      const actor = this.actors[foe[0]];
+      actor.group.visible = true;
+      actor.group.position.set(0, terrainY(foe[1]), foe[1]);
+      actor.group.rotation.y = 0;
+    }
+  }
+
+  stopCine() {
+    if (!this.cine) return;
+    for (const [key, saved] of Object.entries(this.cine.saved)) {
+      const actor = this.actors[key];
+      actor.group.visible = saved.visible;
+      actor.group.position.copy(saved.position);
+      actor.group.quaternion.copy(saved.rotation);
+    }
+    this.actors.pilgrim.cineMotion = null;
+    this.cine = null;
+    this.cineLens = null;
+    this.snapCamera = true;
+  }
   update(dt, game) {
     if (this.cine) this.cine.t += dt;
     if (this.chargeLevel || this.fx.charge) {
@@ -698,7 +730,7 @@ export class Stage {
     const yaw = Math.atan2(-dir.x, -dir.z) + (game.canLook ? this.yawOff : 0);
     const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) + (game.canLook ? this.pitchOff : 0);
     this.bobPhase += this.speed * dt * 1.35;
-    const bobAmp = clamp(this.speed / 4) * (this.reduced ? 0.25 : 1);
+    const bobAmp = (this.cine ? 0 : clamp(this.speed / 4)) * (this.reduced ? 0.25 : 1);
     // trauma-style shake: smooth layered noise (not per-frame jitter), scaled by trauma^1.5
     const sh = Math.pow(Math.min(1, this.shake), 1.5) * 1.35;
     const T = this.time * 26;
@@ -714,7 +746,7 @@ export class Stage {
     cam.translateZ(this.punch * 0.12);
     this.shake = damp(this.shake, 0, 7, dt);
     this.fovKick = damp(this.fovKick, 0, 6, dt);
-    cam.fov = this.baseFov + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed);
+    cam.fov = (this.cineLens ?? this.baseFov) + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed);
     cam.updateProjectionMatrix();
 
     // ---- actors
@@ -754,7 +786,7 @@ export class Stage {
       if (a === this.foe || key === 'abbot') {
         if (key === 'abbot') { this.actors.abbot.group.position.set(0, terrainY(-188) + 0.01, -188); if (a !== this.foe) a.group.position.set(0, 18, -188); }
         const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
-        const body = a.root || a.group;
+        const body = a.rig?.root || a.root || a.group;
         const ap = a._recoilApplied;
         if (ap) { body.position.z -= ap.z; body.position.x -= ap.x || 0; body.position.y -= ap.py || 0; body.rotation.x -= ap.r; body.rotation.y -= ap.y; body.scale.x /= ap.sx; body.scale.y /= ap.sy; body.scale.z /= ap.sx; }
         a.update(dt * slow, state);
@@ -935,3 +967,5 @@ export class Stage {
     this.post.render();
   }
 }
+
+
