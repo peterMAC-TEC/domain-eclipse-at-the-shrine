@@ -625,6 +625,11 @@ export class Stage {
     } else if (status === 'finisher' && this.runScene('finisher', Math.max(0, game.t - game.finisherAt), pos, look, game)) {
       // the cross-seal fatality: anticipation, freeze-frame impact, whip, reaction (see SCENES.finisher in cinema.js)
       rate = 99;
+    } else if (status === 'down' && this.foe && !game.executedBoss && ['rival', 'beast', 'warden'].includes(this.foeKey)
+      && game.chapter?.defeatLines && this.runScene('down_' + this.foeKey, Math.max(0, game.t - game.downAt), pos, look, game)) {
+      // the aftermath beat: the story shot by shot (see SCENES.down_* in cinema.js)
+      rate = 99;
+      this.handsVisible = false;
     } else if (status === 'down' && this.foe) {
       // death cinematic: the camera swings round the falling boss
       const k = clamp((game.t - game.downAt) / game.downLen);
@@ -732,6 +737,7 @@ export class Stage {
     const used = new Set(sceneActors(name).map(AK));
     for (const [key, actor] of Object.entries(this.actors)) if (!used.has(key)) actor.group.visible = false;
     this.cine = { name, t: 0, dur, saved, fired: new Set(), line: -1, text: '' };
+    this.kiteOn = false;
     this.snapCamera = true;
     if (name === 'dawn') this.abbotGone = true;
   }
@@ -872,8 +878,104 @@ export class Stage {
       case 'bladeGlint': { const a = this.actors[AK(c.at)]; const p = a?.blade ? a.blade.getWorldPosition(new THREE.Vector3()) : mid(c.at); fx.flash(p, 0xcfe8ff, 5, 0.5); fx.sparks(p, 0xcfe8ff, 22); this.skyFlash = 1; this.kickShake(0.2); break; }
       case 'tailFire': { const tl = this.actors.beast.tails?.[c.n]; const p = tl ? tl.getWorldPosition(new THREE.Vector3()) : mid('beast'); fx.burst(p, 0xff7a2a, 50, 4.5, 0.9, 0.22, -3); fx.flash(p, 0xffa040, 6, 0.6); this.kickShake(0.35); break; }
       case 'sealGlow': { const p = at('ren'); p.y += 1.3; fx.flash(p, 0xb68cff, 4, 0.9); fx.ring(p, 0xb68cff, 3, 0.7, { faceCamera: true }); this.kickShake(0.2); break; }
+      case 'charm': { // Kagero's charm leaves his hand and arcs to Ren
+        const a = mid('rival'), b = mid('ren'); a.y -= 0.3; b.y += 0.1;
+        fx.flash(a, 0x9fe0ff, 5, 0.6);
+        fx.add(1.15, (q) => {
+          const e = q * q * (3 - 2 * q), at = this.v.copy(a).lerp(b, e); at.y += Math.sin(q * Math.PI) * 0.9;
+          fx.burst(at, q < 0.5 ? 0x9fe0ff : 0xe8f6ff, 3, 0.5, 0.45, 0.1, -0.4);
+        }, () => { fx.flash(b, 0xcfeeff, 5, 0.7); fx.ring(b, 0x9fe0ff, 3, 0.6, { faceCamera: true }); this.kickShake(0.15); });
+        break;
+      }
+      case 'souls': { // four souls rise out of the beast, one after another, into the eclipse
+        const base = this.foePos.clone();
+        [0xff7a2a, 0xffd06a, 0xfff0d0, 0xff5030].forEach((col, i) => this.doLater(i * 0.55, () => {
+          const ox = (i - 1.5) * 0.9, oz = Math.sin(i * 2.1) * 0.6;
+          fx.flash(this.v.set(base.x + ox, base.y + 2 + i * 0.4, base.z + oz), col, 6, 0.8);
+          fx.add(4.2, (q) => {
+            const y = base.y + 1.6 + q * q * 17 + i * 0.4, a = q * 6 + i * 1.7, r = 0.7 + q * 1.4;
+            this.v.set(base.x + ox + Math.sin(a) * r, y, base.z + oz + Math.cos(a) * r * 0.6);
+            fx.burst(this.v, col, 3, 0.5, 0.9, 0.16 * (1 - q * 0.5), -0.6);
+          });
+          this.kickShake(0.12);
+        }));
+        break;
+      }
+      case 'lanternsDark': { // the lanterns of the stair go out one at a time
+        const cam = this.camPos, near = this.world.lanterns.map((p) => [p.distanceToSquared(cam), p]).sort((x, y) => x[0] - y[0]).slice(0, 12);
+        near.forEach(([, p], i) => this.doLater(i * 0.3, () => { fx.burst(p, 0x40ff9a, 14, 1.2, 1.0, 0.12, -1.5); fx.flash(p, 0x40ff9a, 3, 0.5); }));
+        this.lampDarkAt = this.time;
+        break;
+      }
+      case 'kite': this.kiteOn = true; this.kiteT = 0; break;
+      case 'reunion': { // Mrs. Aoi and Tomo are two of the hollowed villagers: borrow them for the dawn
+        const vs = this.villagers?.list;
+        if (!vs || vs.length < 14 || this.reunion) break;
+        const mk = (v, x, z, sc, rot) => {
+          const sv = { v, pos: v.root.position.clone(), rot: v.root.rotation.y, sc: v.root.scale.x, vis: v.root.visible, hollow: v.rig.anim?.hollow ?? 1, walks: v.walks };
+          v.walks = false; v.root.visible = true; v.root.scale.setScalar(sc); v.root.position.set(x, terrainY(z), z); v.root.rotation.y = rot;
+          v.eyes.forEach((e) => { e.visible = false; });
+          return sv;
+        };
+        this.reunion = { t: 0, aoi: mk(vs[12], -1.3, -3.2, 1.0, 0), tomo: mk(vs[13], 0.8, -3.6, 0.62, Math.PI), sky: new THREE.Object3D() };
+        this.reunion.sky.position.set(-1.3, 20, -9); this.scene.add(this.reunion.sky);
+        break;
+      }
       default: break;
     }
+  }
+
+  /** Dawn payoff in the square: Aoi straightens and looks up, Tomo turns to the camera and says "Ren". */
+  updateReunion(dt) {
+    const r = this.reunion;
+    if (!r) return;
+    if (this.cine?.name !== 'dawn') { this.endReunion(); return; }
+    r.t += dt;
+    const k = Math.min(1, r.t / 1.8);
+    r.aoi.v.rig.anim && (r.aoi.v.rig.anim.hollow = 1 - k);
+    r.tomo.v.rig.anim && (r.tomo.v.rig.anim.hollow = 1 - Math.min(1, Math.max(0, (r.t - 1.2) / 1.5)));
+    if (r.t > 0.6) r.aoi.v.rig.face(r.sky);
+    const tk = Math.min(1, Math.max(0, (r.t - 1.8) / 1.4));
+    r.tomo.v.root.rotation.y = Math.PI * (1 - tk * tk * (3 - 2 * tk));
+    if (r.t > 3.0 && !r.said) { r.said = true; r.tomo.v.rig.say?.(0.9, { gesture: 'none' }); }
+  }
+  endReunion() {
+    const r = this.reunion; if (!r) return;
+    for (const s of [r.aoi, r.tomo]) {
+      const { v } = s; v.root.position.copy(s.pos); v.root.rotation.y = s.rot; v.root.scale.setScalar(s.sc); v.root.visible = s.vis; v.walks = s.walks;
+      v.eyes.forEach((e) => { e.visible = true; }); if (v.rig.anim) v.rig.anim.hollow = s.hollow; v.rig.face(null);
+    }
+    r.sky.removeFromParent(); this.reunion = null;
+  }
+
+  /** Tomo's paper kite over the square at dawn (the epilogue's last shot). */
+  updateKite(dt) {
+    const on = !!this.kiteOn && this.cine?.name === 'dawn';
+    if (!this.kite) {
+      if (!on) return;
+      const g = new THREE.Group();
+      const sh = new THREE.Shape(); sh.moveTo(0, 0.55); sh.lineTo(0.34, 0); sh.lineTo(0, -0.7); sh.lineTo(-0.34, 0); sh.closePath();
+      const body = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0xe0452a, side: THREE.DoubleSide, fog: false }));
+      const cross = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 1.25), new THREE.MeshBasicMaterial({ color: 0xf6ead0, side: THREE.DoubleSide, fog: false }));
+      cross.position.z = 0.002;
+      g.add(body, cross);
+      this.kiteTail = [];
+      for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf6ead0 : 0xe0452a, side: THREE.DoubleSide, fog: false })); this.kiteTail.push(b); g.add(b); }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xf6ead0, transparent: true, opacity: 0.7, fog: false }));
+      line.frustumCulled = false; this.kiteLine = line;
+      this.scene.add(g, line);
+      this.kite = g;
+    }
+    this.kite.visible = on; this.kiteLine.visible = on;
+    if (!on) return;
+    this.kiteT = (this.kiteT || 0) + dt;
+    const t = this.kiteT, rise = 1 - Math.exp(-t * 0.5), hand = this.v.set(0.8, 1.0, -3.5);
+    const x = 0.2 + Math.sin(t * 0.9) * 0.35, y = 2.4 + rise * 3.0 + Math.sin(t * 1.3) * 0.18, z = -5.6 + Math.sin(t * 0.7) * 0.3;
+    this.kite.position.set(x, y, z);
+    this.kite.rotation.set(0.35, Math.sin(t * 0.8) * 0.4, Math.sin(t * 1.4) * 0.25 - 0.15);
+    this.kiteTail.forEach((b, i) => { b.position.set(Math.sin(t * 3 + i * 0.9) * 0.1 * (i + 1) * 0.4, -0.85 - i * 0.2, 0); b.rotation.z = Math.sin(t * 3 + i) * 0.5; });
+    const pa = this.kiteLine.geometry.attributes.position;
+    pa.setXYZ(0, hand.x, hand.y, hand.z); pa.setXYZ(1, x, y - 0.1, z); pa.needsUpdate = true;
   }
 
   /** Leave a story scene: every actor it moved goes back to where the chapter had it. */
@@ -887,6 +989,7 @@ export class Stage {
       if (key === 'pilgrim') { actor.cineMotion = null; actor.rig?.anim?.release?.(); }
     }
     this.sceneTouched = {};
+    this.sceneFired?.clear(); this.sceneFiredName = null;
   }
 
   stopCine() {
@@ -947,7 +1050,7 @@ export class Stage {
     if (!this.sceneNow && !this.cine && this.sceneTouched && Object.keys(this.sceneTouched).length) this.endScene();
     this.whip = damp(this.whip || 0, 0, 5, dt);
     // letterbox for the fatality (story chapters get theirs from the page's cinematic classes)
-    this.setBars(this.sceneNow && this.sceneName === 'finisher' ? 1 : 0, dt);
+    this.setBars(this.sceneNow && (this.sceneName === 'finisher' || String(this.sceneName).startsWith('down_')) ? 1 : 0, dt);
     if (this.foe && game.stage) this.updateFoePlacement(game);
 
     // ---- camera transform
@@ -1199,6 +1302,11 @@ export class Stage {
       foePos: this.foe && this.foe.group.visible ? this.foePos : null, foeColor: tint,
       foePower: (tg ? p : 0) + this.pulse * 0.5 + (this.foe ? this.foe.hurt * 0.35 : 0),
     });
+    // the Warden's lanterns die with him: the lamp lights fade out over the aftermath beat, and come back after it
+    const ld = this.sceneNow && this.sceneName === 'down_warden' && this.lampDarkAt != null ? clamp((this.time - this.lampDarkAt) / 3.5) : 0;
+    this.lampDark = damp(this.lampDark || 0, ld, ld > 0 ? 3 : 1.2, dt);
+    if (this.lampDark > 0.01) this.world.lampLights?.forEach((l) => { l.intensity *= 1 - this.lampDark * 0.92; });
+    this.updateKite(dt); this.updateReunion(dt);
     this.fx.update(dt);
     this.seal.update(dt);
 
