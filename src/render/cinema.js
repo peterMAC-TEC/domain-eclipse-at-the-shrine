@@ -260,7 +260,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const pair = (v, d) => (v == null ? [d, d] : Array.isArray(v) ? v : [v, v]);
 
 const laid = new Map();
-const ACT_LINES = Object.fromEntries(Object.values(ACTS).map((a) => [a.shot, a.lines]));
+const ACT_LINES = Object.fromEntries(Object.values(ACTS).map((a) => [a.shot, a.lines.map((l) => (typeof l === 'string' ? l : l.text))]));
 
 const blankTrack = () => ({ p: [[0, 0], [0, 0]], y: [0, 0], f: [0, 0], m: 'idle', tg: null, awake: [1, 1], ph: [1, 1], pose: null, u: [0, 0], vis: false, ease: 'io' });
 

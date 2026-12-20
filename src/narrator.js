@@ -42,7 +42,7 @@ export class Narrator {
   static estimate(text) { return 0.9 + text.split(/\s+/).length * 0.4; }
 
   /** Speak one line; resolves when it has been said (or its subtitle time has passed). */
-  say(text) {
+  say(text, opts = {}) {
     const token = ++this.token;
     const est = Narrator.estimate(text);
     return new Promise((resolve) => {
@@ -55,7 +55,7 @@ export class Narrator {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.voice = this.voice; u.lang = this.voice.lang;
-        u.rate = 0.9; u.pitch = 0.82; u.volume = Math.min(1, this.volume);
+        u.rate = opts.rate ?? 0.9; u.pitch = opts.pitch ?? 0.82; u.volume = Math.min(1, this.volume);
         u.onend = finish; u.onerror = finish;
         speechSynthesis.speak(u);
       } catch (_) { /* fall back to the subtitle timer */ }

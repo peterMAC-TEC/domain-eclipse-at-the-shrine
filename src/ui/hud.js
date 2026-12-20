@@ -1,5 +1,6 @@
 import { signSVG } from './signs.js';
-import { TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, COMBOS } from '../data/content.js';
+import { TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, COMBOS, ACTS, ACT_OF } from '../data/content.js';
+import { PLACES, readTime } from '../data/story.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -286,6 +287,7 @@ export class HUD {
    */
   say(text, seconds = 4.5, prio = 1) {
     const now = performance.now();
+    if (prio === 1) seconds = Math.max(seconds, readTime(text.replace(/^[A-Z][A-Z .'’]{1,20} · /, '')));
     if (this.dialogueOn && now < (this.dlgReadUntil || 0)) {
       if (prio === 0 || prio < (this.dlgPrio ?? 0)) return;
       if (prio === 1) {
@@ -297,7 +299,7 @@ export class HUD {
       }
     }
     this.dlgPrio = prio;
-    this.dlgReadUntil = now + Math.min(seconds, 2.6) * 1000;
+    this.dlgReadUntil = now + Math.min(seconds, Math.max(2.6, Math.min(readTime(text), 4.2))) * 1000;
     this.sayNow(text, seconds);
   }
   clearDialogue() { this.dlgQueue = []; clearTimeout(this.dlgT); this.dialogueUntil = 0; this.dlgReadUntil = 0; }
@@ -326,7 +328,8 @@ export class HUD {
     const el = $('title-card');
     el.classList.toggle('boss', !!en);
     el.style.setProperty('--boss-hue', en?.hue || '#e4503a');
-    $('tc-level').textContent = en ? `LEVEL ${ch.level} · BOSS · ${en.element}` : `LEVEL ${ch.level}`;
+    const place = (PLACES[ch.id]?.place || '').toUpperCase(), kick = ACTS[ACT_OF[ch.id]]?.kicker || `LEVEL ${ch.level}`;
+    $('tc-level').textContent = en ? `${place} · ${en.element}` : (place && place !== ch.title.toUpperCase() ? `${kick} · ${place}` : kick);
     $('tc-title').textContent = ch.title;
     $('tc-kanji').textContent = en?.kanji || '';
     $('tc-epithet').textContent = en?.epithet || '';
