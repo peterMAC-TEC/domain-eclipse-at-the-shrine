@@ -15,7 +15,7 @@ const BEND = [1.25, 1.45, 1.0];
 // Both are tubes along one curve from the wrist back to an elbow anchor far below the lens, so the arm always enters
 // from the bottom of the screen (it used to point straight at the camera and blot the view out). The sleeve rings are
 // spring-followed with growing lag toward the elbow: the cloth drags behind the hand and settles with a sway.
-const ARM_RINGS = 9, ARM_RAD = 14;
+const ARM_RINGS = 12, ARM_RAD = 24;
 function tubeGeo(rings, rad) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rings * (rad + 1) * 3), 3));
@@ -120,27 +120,38 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
 
 function makeHand(side) {
   const root = new THREE.Group();
-  const skin = std(SKIN, { roughness: 0.55, emissive: 0x2a0a08 });
-  const sleeveMat = std(0x120c1a, { roughness: 0.7 });
-  const trimMat = glow(0xd0182a, 1.5);
+  const skin = std(SKIN, { roughness: 0.5, emissive: 0x2a0a08 });
+  const leather = std(0x4a3029, { roughness: 0.6 });
+  const cloth = std(0xd9cdb6, { roughness: 0.92 });
+  const plateMat = std(0x9aa3c4, { roughness: 0.42, metalness: 0.12, emissive: 0x1a1e30 });
+  const inlay = glow(0xd0182a, 1.6);
+  const ellip = (r, sx, sy, sz, mat, x = 0, y = 0, z = 0, seg = [16, 12]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg[0], seg[1]).scale(sx, sy, sz), mat);
+    m.position.set(x, y, z); root.add(m); return m;
+  };
 
-  // palm: a rounded slab (heel of the hand thicker than the fingers' base), not a box
-  const palmGeo = new THREE.SphereGeometry(0.5, 16, 12);
-  palmGeo.scale(0.088, 0.1, 0.034);
-  const palm = new THREE.Mesh(palmGeo, skin);
-  palm.position.set(0, 0.046, 0);
-  const heel = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8).scale(0.06, 0.045, 0.034), skin);
-  heel.position.set(-side * 0.012, 0.012, 0.004);
+  // anatomy: skin palm and heel underneath, a fingerless leather glove over the back of the hand, bare knuckles and fingers
+  ellip(0.5, 0.088, 0.1, 0.034, skin, 0, 0.046, 0);
+  ellip(0.5, 0.06, 0.045, 0.034, skin, -side * 0.012, 0.012, 0.004, [12, 8]);
   const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.03, 4, 10).scale(1.25, 1, 0.75), skin);
   wrist.position.y = -0.012;
-  root.add(palm, heel, wrist);
-  const knuckle = new THREE.Mesh(new THREE.CapsuleGeometry(0.0155, 0.07, 3, 8), skin);
-  knuckle.rotation.z = Math.PI / 2;
-  knuckle.position.set(0, 0.092, 0);
-  // (the knuckle bar was removed: it read as a bar across the finger bases)
+  root.add(wrist);
+  // steel back-of-hand guard (kote) strapped on with leather, red inlay; the rest of the back of the hand stays bare skin
+  ellip(0.5, 0.056, 0.046, 0.007, plateMat, 0, 0.05, 0.0178, [20, 10]);
+  ellip(0.5, 0.007, 0.034, 0.013, inlay, 0, 0.05, 0.0182, [8, 6]);
+  ellip(0.5, 0.044, 0.006, 0.013, inlay, 0, 0.058, 0.0182, [8, 6]);
+  const band = (y, sx, sz, tube, mat = cloth, tilt = 0) => {
+    const g = new THREE.TorusGeometry(1, 0.045, 5, 24); g.rotateX(Math.PI / 2); g.scale(sx, tube, sz);
+    const m = new THREE.Mesh(g, mat); m.position.y = y; m.rotation.z = tilt; root.add(m); return m;
+  };
+  band(0.022, 0.0405, 0.0185, 0.1, leather, 0.04); // leather strap holding the guard
+  band(0.0, 0.0345, 0.0235, 0.1, cloth, -0.05); band(-0.011, 0.0345, 0.0235, 0.1, cloth, 0.05); band(-0.022, 0.0355, 0.024, 0.1, cloth, -0.04);
+  // finger-base knuckles (skin) so the glove edge does not read as a flat cut
+  for (let i = 0; i < 4; i++) ellip(0.5, 0.027, 0.03, 0.026, skin, side * (-0.03 + i * 0.02), 0.086, 0.002, [10, 8]);
 
-  const nailMat = std(0xf0c6b6, { roughness: 0.3 });
+  const nailMat = std(0xf2cdbd, { roughness: 0.25 });
   const fingers = [];
+  const RAD = [0.0105, 0.0092, 0.0079];
   for (let i = 0; i < 4; i++) {
     const baseX = side * (-0.03 + i * 0.02);
     let parent = new THREE.Group();
@@ -150,12 +161,13 @@ function makeHand(side) {
     for (let j = 0; j < 3; j++) {
       const len = SEGS[j] * FINGER_LEN[i];
       const joint = new THREE.Group();
-      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095 - j * 0.0008, len, 3, 8), skin);
+      const r0 = RAD[j] * (1 - i * 0.03);
+      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(r0, len, 4, 10).scale(1, 1, 0.88), skin);
       seg.position.y = len / 2;
       joint.add(seg);
       if (j === 2) { // fingernail
-        const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6).scale(0.014, 0.012, 0.004), nailMat);
-        nail.position.set(0, len * 0.75, 0.0075);
+        const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8).scale(0.0125, 0.013, 0.0035), nailMat);
+        nail.position.set(0, len * 0.72, r0 * 0.78);
         joint.add(nail);
       }
       parent.add(joint);
@@ -172,13 +184,19 @@ function makeHand(side) {
   thumbBase.position.set(-side * 0.04, 0.018, 0.002);
   thumbBase.rotation.z = side * 0.75;
   root.add(thumbBase);
+  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10).scale(0.044, 0.05, 0.03), skin);
+  thenar.position.set(0, 0.006, 0.002); thumbBase.add(thenar);
   const thumb = [];
   let tp = thumbBase;
   [0.034, 0.03].forEach((len, j) => {
     const joint = new THREE.Group();
-    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115 - j * 0.0012, len, 3, 8), skin);
+    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0118 - j * 0.0014, len, 4, 10).scale(1, 1, 0.9), skin);
     seg.position.y = len / 2;
     joint.add(seg);
+    if (j === 1) {
+      const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8).scale(0.0135, 0.014, 0.0035), nailMat);
+      nail.position.set(0, len * 0.72, 0.0095); joint.add(nail);
+    }
     tp.add(joint);
     thumb.push(joint);
     const next = new THREE.Group();
@@ -187,11 +205,11 @@ function makeHand(side) {
     tp = next;
   });
 
-  // sigil ring at the wrist (the arm itself is a separate, camera-space tube: see makeArm)
+  // sigil ring: a thin line of light riding on the wrist wraps (the arm is a separate camera-space tube: see makeArm)
   const ringMat = glow(0xb68cff, 2.2);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.0035, 6, 28), ringMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.0021, 6, 32).scale(1, 0.72, 1), ringMat);
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = -0.02;
+  ring.position.y = -0.026;
   root.add(ring);
   const arm = makeArm(side);
 
@@ -216,28 +234,28 @@ const IDLE = {
 // finger index that finger spreading fans around (0.5 splits index from middle for the V), `out` swings the thumb away.
 const POSES = {
   red: { // open palm, fingers spread, presented to the enemy (Fireball)
-    R: { pos: [0.13, -0.11, -0.5], rot: [-0.3, 0.06, 0.02], curl: [0, 0, 0, 0, 0], spread: 1.1, out: 0.3 },
+    R: { pos: [0.21, -0.2, -0.5], rot: [-0.3, 0.06, 0.02], curl: [0, 0, 0, 0, 0], spread: 1.1, out: 0.3 },
     L: { pos: [-0.27, -0.27, -0.5], rot: [-0.62, 0.22, -0.28], curl: [0.45, 0.42, 0.46, 0.52, 0.58], spread: 0.3 },
   },
   blue: { // L: index up, thumb out (Singularity)
-    R: { pos: [0.13, -0.12, -0.5], rot: [-0.32, 0.12, -0.06], curl: [-0.1, 0, 1, 1, 1], spread: 0.1, out: 1.05 },
+    R: { pos: [0.21, -0.2, -0.5], rot: [-0.32, 0.12, -0.06], curl: [-0.1, 0, 1, 1, 1], spread: 0.1, out: 1.05 },
     L: { pos: [-0.27, -0.27, -0.5], rot: [-0.62, 0.22, -0.28], curl: [0.45, 0.42, 0.46, 0.52, 0.58], spread: 0.3 },
   },
   guard: { // both fists up front, knuckles toward the enemy
-    R: { pos: [0.1, -0.13, -0.5], rot: [-0.7, -0.15, 0.45], curl: [0.85, 1, 1, 1, 1], spread: 0 },
-    L: { pos: [-0.1, -0.13, -0.52], rot: [-0.7, 0.15, -0.45], curl: [0.85, 1, 1, 1, 1], spread: 0 },
+    R: { pos: [0.17, -0.2, -0.5], rot: [-0.7, -0.15, 0.45], curl: [0.85, 1, 1, 1, 1], spread: 0 },
+    L: { pos: [-0.17, -0.2, -0.52], rot: [-0.7, 0.15, -0.45], curl: [0.85, 1, 1, 1, 1], spread: 0 },
   },
   slash: { // V: index and middle split (Sever)
-    R: { pos: [0.14, -0.12, -0.5], rot: [-0.4, 0, 0.0], curl: [0.9, 0, 0, 1, 1], spread: 2.6, c: 0.5, out: 0.2 },
+    R: { pos: [0.2, -0.19, -0.5], rot: [-0.4, 0, 0.0], curl: [0.9, 0, 0, 1, 1], spread: 2.6, c: 0.5, out: 0.2 },
     L: { pos: [-0.27, -0.27, -0.5], rot: [-0.62, 0.22, -0.28], curl: [0.45, 0.42, 0.46, 0.52, 0.58], spread: 0.3 },
   },
   domain: { // Circle: thumb and index tips meet in a ring held up to the eye, other fingers open
-    R: { pos: [0.06, -0.1, -0.46], rot: [-0.3, 0.8, 0.1], curl: [0.55, 0.85, 0.05, 0.08, 0.14], spread: 0.9, out: 0.0 },
+    R: { pos: [0.19, -0.17, -0.47], rot: [-0.3, 0.8, 0.1], curl: [0.55, 0.85, 0.05, 0.08, 0.14], spread: 0.9, out: 0.0 },
     L: { pos: [-0.27, -0.27, -0.5], rot: [-0.62, 0.22, -0.28], curl: [0.45, 0.42, 0.46, 0.52, 0.58], spread: 0.3 },
   },
   finisher: { // crossed seal: both hands, two fingers each, forming an X
-    R: { pos: [0.05, -0.15, -0.55], rot: [-0.5, 0, 0.8], curl: [0.9, 0, 0, 1, 1], spread: 0.1 },
-    L: { pos: [-0.05, -0.15, -0.57], rot: [-0.5, 0, -0.8], curl: [0.9, 0, 0, 1, 1], spread: 0.1 },
+    R: { pos: [0.17, -0.27, -0.55], rot: [-0.5, 0, 0.95], curl: [0.9, 0, 0, 1, 1], spread: 0.1 },
+    L: { pos: [-0.17, -0.27, -0.57], rot: [-0.5, 0, -0.95], curl: [0.9, 0, 0, 1, 1], spread: 0.1 },
   },
 };
 const HOLD = { red: 0.7, blue: 0.95, guard: 1.4, slash: 0.5, domain: 1.1, finisher: 1.5 };
@@ -345,7 +363,7 @@ export class Hands {
       if (act === 'red' && h.side > 0) {
         // draw back a beat, then thrust past the rest pose and settle
         const e = this.t - 0.06;
-        oz = e < 0 ? 0.07 * (this.t / 0.06) : -0.17 * Math.exp(-e * 5) + 0.07 * Math.exp(-e * 45);
+        oz = e < 0 ? 0.05 * (this.t / 0.06) : -0.08 * Math.exp(-e * 5) + 0.05 * Math.exp(-e * 45);
       }
       if (act === 'blue') oz = -0.05 * Math.sin(clamp(this.t / HOLD.blue) * Math.PI);
       if (act === 'domain' || act === 'finisher') oz = -0.03 * Math.sin(this.time * 30) * (1 - clamp(this.t / HOLD[act]));
@@ -361,8 +379,10 @@ export class Hands {
       const wx = Math.sin(bob) * 0.008 * walk, wy = -Math.abs(Math.sin(bob)) * 0.014 * speed;
       // flinch: up toward the face, tremble
       const fxl = fl * fl, shake = Math.sin(this.time * 70 + h.side) * 0.006 * fxl;
-      const px = (pose.pos[0] + ox) * fx - h.side * 0.07 * fxl + wx + this.leanX * 0.05;
-      const py = pose.pos[1] + oy + fy + breathe * 0.004 * reach + wy + 0.12 * fxl + shake;
+      // constant micro-motion: a faint tremor (stronger while a sign is held under tension) and a slow pulse
+      const tr = key ? 0.0011 : 0.0006, trx = Math.sin(this.time * 9.3 + h.side * 2) * tr + Math.sin(this.time * 17.1 + h.side) * tr * 0.5, try_ = Math.sin(this.time * 7.7 + 1 + h.side) * tr + Math.sin(this.time * 13.9) * tr * 0.5;
+      const px = (pose.pos[0] + ox) * fx - h.side * 0.07 * fxl + wx + this.leanX * 0.05 + trx;
+      const py = pose.pos[1] + oy + fy + breathe * 0.004 * reach + wy + 0.12 * fxl + shake + try_;
       const pz = pose.pos[2] + oz + fz + 0.08 * fxl;
       const S = h.sp;
       if (!S.inited) { S.inited = true; S.pos.forEach((q, i) => { q.x = c.pos.getComponent(i); }); S.rot.forEach((q, i) => { q.x = [c.rot.x, c.rot.y, c.rot.z][i]; }); S.curl.forEach((q, i) => { q.x = c.curl[i]; }); }
@@ -374,7 +394,7 @@ export class Hands {
       c.rot.z = spr(S.rot[2], pose.rot[2] + (act === 'slash' && h.side > 0 ? (this.t / HOLD.slash < 0.16 ? -0.35 * (this.t / HOLD.slash / 0.16) : 0.75 * Math.sin(clamp((this.t / HOLD.slash - 0.16) / 0.6) * Math.PI)) : 0), act === 'slash' ? 30 : rate, dt);
       // fingers close in a wave (index leads, pinky trails) and fidget a little at rest
       for (let i = 0; i < 5; i++) {
-        const fidget = key ? 0 : Math.sin(this.time * (0.7 + i * 0.23) + i * 1.7 + h.side) * 0.06;
+        const fidget = Math.sin(this.time * (key ? 6.1 + i * 0.9 : 0.7 + i * 0.23) + i * 1.7 + h.side) * (key ? 0.012 : 0.06);
         c.curl[i] = Math.max(-0.12, Math.min(1.12, spr(S.curl[i], clamp(pose.curl[i] + fidget + fxl * 0.4), rate * (1.5 - i * 0.12), dt, 0.6)));
       }
       c.spread = damp(c.spread, pose.spread, rate, dt);
@@ -406,7 +426,6 @@ export class Hands {
       // sigil glow
       const col = act ? COLORS[act] : key ? COLORS[key] : 0xb68cff;
       h.ringMat.color.setHex(col).multiplyScalar(act ? 3.2 : 2.0);
-      h.ring.rotation.z += dt * (act ? 6 : 1.2);
       const on = act && (act !== 'red' && act !== 'blue' && act !== 'slash' ? true : h.side > 0);
       h.aura.material.color.setHex(col);
       h.aura.material.opacity = damp(h.aura.material.opacity, on ? 0.42 : 0, 14, dt); // was 0.9: a palm-sized glow, not a mist between the camera and the boss
