@@ -189,5 +189,31 @@ const L = (pose, extra = {}) => ({ lm: toImage(hand(pose, { mirror: true, ...ext
   ok(ev.map((e) => e.fired).join(',') === 'domain', `palm -> circle = Seal only (${ev.map((e) => e.fired)})`);
 }
 
+{ // debug hook: per-frame finger curls and the chosen gesture for a tuning overlay
+  globalThis.window = {};
+  const tr = tracker();
+  run(tr, 0, 300, () => [R('fist')]);
+  const d = globalThis.window.__gesture;
+  ok(d && d.gesture === 'fist' && d.curl[0].length === 4 && d.curl[0].every((c) => c > 0.6), `window.__gesture exposes curls ${JSON.stringify(d?.curl)} and gesture ${d?.gesture}`);
+  delete globalThis.window;
+}
+{ // low handedness confidence (dim room) no longer drops the sign
+  const tr = tracker();
+  const ev = run(tr, 0, 600, () => [{ ...R('fist'), mp: 'Left' }].map((h) => ({ ...h })));
+  const dim = tracker(); let got = [];
+  for (let t = 0; t < 600; t += 33) { const h = R('fist'); const i = HandTracker.interpret(dim, { landmarks: [h.lm], worldLandmarks: [], handedness: [[{ categoryName: 'Left', score: 0.3 }]] }, 1, t); if (i.fired) got.push(i.fired); }
+  ok(got.join() === 'guard', `fist with handedness 0.3 still raises the Shield (${got})`);
+}
+{ // input buffer: a Shield sign 0.2 s before its cooldown ends is not lost
+  const { Game } = await import('../src/game/engine.js');
+  const g = new Game(() => {}); g.bossIntro = 0; g.start({ from: 'rival' });
+  for (let i = 0; i < 30 && g.status !== 'fight'; i++) g.step(0.5);
+  g.energy = 100; g.cast('guard'); g.step(0.1);
+  g.cd.guard = g.t + 0.2; g.guardUntil = 0;
+  ok(g.cast('guard') === false, 'cooldown refuses the early Shield');
+  for (let i = 0; i < 9; i++) g.step(1 / 30);
+  ok(g.guarding, 'buffered Shield goes up the moment the cooldown ends');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
