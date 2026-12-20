@@ -8,7 +8,10 @@ import { ExecFX } from './execution.js';
 import { Post } from './post.js';
 import { clamp, damp, lerp, smooth, rand, addOutline, rimify, additive } from './util.js';
 import { CHAPTERS } from '../data/content.js';
-import { STORY_CINEMA, cinemaFrame } from './cinema.js';
+import { sceneFrame, sceneExists, sceneGround, sceneActors, dueCues, poseOffsets, risePose } from './cinema.js';
+
+const AK = (k) => (k === 'ren' ? 'pilgrim' : k);
+const RAD = Math.PI / 180;
 
 const camY = (z) => terrainY(z) + 1.65;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -69,6 +72,8 @@ export class Stage {
     Object.entries(HURT).forEach(([k, c]) => { if (this.actors[k]) this.actors[k].hurtColor = c; });
     Object.entries(this.RIM).forEach(([k, c]) => rimify(this.actors[k].group, c, k === 'beast' || k === 'abbot' ? 0.45 : 0.7));
     this.actors.pilgrim.group.rotation.y = Math.PI;
+    this.sceneTouched = {}; this.cineState = {};
+    this.bars = null;
     // streak-shaped slash arcs thrown at the camera when a strike lands
     this.arcs = [];
     this.foeKey = null;
@@ -464,7 +469,9 @@ export class Stage {
 
   enterChapter(id, game) {
     const ch = CHAPTERS.find((c) => c.id === id);
-    Object.entries(this.actors).forEach(([, a]) => { a.group.visible = false; a.group.rotation.x = 0; a.group.rotation.z = 0; a.group.scale.setScalar(1); });
+    Object.entries(this.actors).forEach(([, a]) => { a.group.visible = false; a.group.rotation.x = 0; a.group.rotation.z = 0; a.group.scale.setScalar(1); a._poseOff = null; });
+    this.actors.pilgrim.group.rotation.y = Math.PI; this.actors.pilgrim.cineMotion = null;
+    this.sceneTouched = {};
     this.deathDone = true;
     this.foe = null; this.foeKey = null;
     this.world.setMood(ch.level);
@@ -531,6 +538,7 @@ export class Stage {
     let rate = 3.2;
     let fp = true;
     this.handsVisible = true;
+    this.cineState = {}; this.cineRoll = 0; this.cineLens = null; this.lensBase = 0; this.lid = 0; this.sceneNow = false;
 
     if (status === 'idle' || !id) {
       // title screen: slow orbit round the Abbot on the summit
@@ -547,6 +555,9 @@ export class Stage {
       // execution cinematography (see render/execution.js); hands only show for the ritual beat
       this.handsVisible = this.handsVisible && status === 'execution' && this.exec.shot === 'ritual';
       rate = 99;
+    } else if (status === 'finisher' && this.runScene('finisher', Math.max(0, game.t - game.finisherAt), pos, look, game)) {
+      // the cross-seal fatality: anticipation, freeze-frame impact, whip, reaction (see SCENES.finisher in cinema.js)
+      rate = 99;
     } else if (status === 'down' && this.foe) {
       // death cinematic: the camera swings round the falling boss
       const k = clamp((game.t - game.downAt) / game.downLen);
@@ -559,22 +570,13 @@ export class Stage {
       this.handsVisible = false;
     } else switch (id) {
       case 'wake': {
-        const k = ease(st / 5.4);
-        pos.set(lerp(-3.0, -0.9, k), lerp(1.75, 1.6, k), lerp(3.9, 2.2, k));
-        const end = ease((st - 5.4) / 1.4);
-        pos.lerp(this.v.set(0, 1.65, -0.2), end);
-        look.set(lerp(0, 0, k), lerp(1.4, 1.8, k), -0.5);
-        look.lerp(this.v.set(0, 1.9, -10), end);
-        rate = 99;
-        this.actors.pilgrim.group.visible = st < 6.2;
-        this.handsVisible = st > 6.2;
-        if (st > 3.2 && !this.wakeBell) { this.wakeBell = true; this.fx.bellWave(this.v.set(0, 6, -40)); this.kickShake(0.2); }
-        break;
+        if (this.runScene('wake', st, pos, look, game)) { rate = 99; break; }
+        pos.set(0, 1.65, -0.2); look.set(0, 1.9, -10); rate = 99; break;
       }
       case 'reveal': {
+        if (this.runScene('reveal', st, pos, look, game)) { rate = 99; break; }
         pos.set(0, camY(-108), -108);
-        const k = ease(st / 4.2);
-        look.set(0, lerp(camY(-108), 42, k), lerp(-130, -200, k));
+        look.set(0, lerp(camY(-108), 42, ease(st / 4.2)), lerp(-130, -200, ease(st / 4.2)));
         rate = 99;
         break;
       }
@@ -586,26 +588,16 @@ export class Stage {
         break;
       }
       case 'meditate': {
-        const land = 3.65;
-        if (st < land) {
-          const k = clamp(st / land);
-          const fall = k * k;
-          pos.set(0, lerp(18 + 24, camY(-176), fall), lerp(-166, -176, k));
-          look.set(0, lerp(18 + 8, 18 + 3.2, k), -188);
-          this.handsVisible = false;
-        } else {
-          pos.set(0, camY(-176), -176);
-          look.set(0, 18 + 3, -188);
-        }
-        rate = 99;
-        break;
+        if (this.runScene('meditate', st, pos, look, game)) { rate = 99; break; }
+        pos.set(0, camY(-176), -176); look.set(0, 21, -188); rate = 99; break;
       }
       case 'epilogue': {
-        // the Abbot fades from the altar (or, if spared, kneels there), then the view lifts slowly to the sun coming back
+        // the Abbot fades from the altar (or, if spared, kneels there), the camera leaves Ren's eyes for the first time
+        this.dawnTarget = 1;
+        if (this.runScene('epilogue', st, pos, look, game)) { rate = 99; this.handsVisible = false; break; }
         const up = ease((st - 1.2) / 4.6);
         pos.set(0, camY(-176) - up * 0.4, -176 + up * 1.5);
         look.set(0, 18 + 3 + up * 2.5, -188);
-        this.dawnTarget = 1;
         rate = 99;
         this.handsVisible = false;
         break;
@@ -620,20 +612,12 @@ export class Stage {
         rate = sp ? 3.8 : 2.6;
       }
     }
-    this.cineLens = null;
     if (this.cine) {
       const c = this.cine;
-      const frame = cinemaFrame(c);
-      const { shot, blend: k } = frame;
-      const at = (v, w) => [lerp(v[0], w[0], k), lerp(v[2], w[2], k)];
-      const [px, pz] = at(shot.from, shot.to), [lx, lz] = at(shot.lookFrom, shot.lookTo);
-      pos.set(px, terrainY(pz) + lerp(shot.from[1], shot.to[1], k), pz);
-      look.set(lx, terrainY(lz) + lerp(shot.lookFrom[1], shot.lookTo[1], k), lz);
-      this.cineLens = shot.lens + (this.camera.aspect < 0.9 ? 12 : 0);
-      rate = 99; fp = false; this.handsVisible = false;
-      this.stageCineActors(c, frame);
-      if (this.foe && this.foeKey === 'wisp') this.foe.group.visible = false;
+      const f = this.runScene(c.name, c.t, pos, look, game, c);
+      if (f) { rate = 99; fp = false; this.handsVisible = false; }
     }
+    if (this.sceneNow) fp = false;
     this.fpCam = fp;
     // smoothing (cinematics set the position directly)
     if (this.snapCamera || rate >= 99) { this.camPos.copy(pos); this.camLook.copy(look); this.snapCamera = false; }
@@ -662,33 +646,167 @@ export class Stage {
     return this.hands.R.root.getWorldPosition(new THREE.Vector3()).add(up);
   }
 
-  /** Start a staged sequence while the existing narrator owns its duration. */
+  // ------------------------------------------------------------------ story direction (scenes are authored in cinema.js)
+  /** Start an act scene behind the narrator (interlude). The narrator owns the duration; the shots are pinned to its lines. */
   playCine(name, dur = 14) {
-    const sequence = STORY_CINEMA[name];
-    if (!sequence) return;
+    if (!sceneExists(name)) return;
     if (this.cine) this.stopCine();
     const saved = Object.fromEntries(Object.entries(this.actors).map(([key, actor]) => [key, {
-      visible: actor.group.visible, position: actor.group.position.clone(), rotation: actor.group.quaternion.clone()
+      visible: actor.group.visible, position: actor.group.position.clone(), rotation: actor.group.quaternion.clone(),
     }]));
-    this.cine = { name, sequence, t: 0, dur, saved };
+    const used = new Set(sceneActors(name).map(AK));
+    for (const [key, actor] of Object.entries(this.actors)) if (!used.has(key)) actor.group.visible = false;
+    this.cine = { name, t: 0, dur, saved, fired: new Set() };
     this.snapCamera = true;
     if (name === 'dawn') this.abbotGone = true;
   }
 
-  stageCineActors(c, frame) {
-    const { hero, foe, travel } = c.sequence;
-    const ren = this.actors.pilgrim;
-    const z = hero[1] + (travel || 0) * frame.progress;
-    ren.group.visible = true;
-    ren.group.position.set(hero[0], terrainY(z) + (c.name === 'village' ? 0.35 : 0.02), z);
-    ren.group.rotation.y = Math.PI;
-    ren.cineMotion = travel && frame.progress > 0.2 ? 'walk' : 'idle';
-    if (foe) {
-      const actor = this.actors[foe[0]];
-      actor.group.visible = true;
-      actor.group.position.set(0, terrainY(foe[1]), foe[1]);
-      actor.group.rotation.y = 0;
+  /** Tutorial demonstration (see data/demo.js): play the same hands + spell the real cast uses, without touching game state. */
+  demoCast(id, game) {
+    if (id === 'dodge') { this.on('dodge', 1, game); return; }
+    if (id === 'finisher') { this.on('finisher', null, game); return; }
+    this.on('cast', id, game);
+  }
+
+  setBars(target, dt) {
+    if (!this.bars) {
+      const mk = (top) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;right:0;${top ? 'top' : 'bottom'}:0;height:0;background:#000;pointer-events:none;z-index:2`; this.parent.appendChild(d); return d; };
+      this.bars = { k: 0, top: mk(true), bottom: mk(false) };
     }
+    const b = this.bars;
+    const was = b.k;
+    b.k = damp(b.k, target, 9, dt);
+    if (Math.abs(b.k - was) > 1e-4 || b.k > 0.001) { const h = `${(b.k * 10.5).toFixed(2)}%`; b.top.style.height = h; b.bottom.style.height = h; }
+  }
+
+  /** One frame of a scene: camera, lens, roll, eyelids, actors and cues. Returns the frame, or null if there is no such scene. */
+  runScene(name, t, pos, look, game, owner = null) {
+    const f = sceneFrame(name, t);
+    if (!f) return null;
+    this.sceneNow = true;
+    this._game = game;
+    this.sceneTimed = !owner;
+    this.sceneName = name;
+    if (f.fp) {
+      const s = station(game);
+      pos.set(this.exec.laneX, camY(s.cam), s.cam);
+      if (s.foe !== undefined) look.set(0, terrainY(s.foe) + (AIM[this.foeKey] ?? 2) * 0.9 + 0.1, s.foe); else look.set(0, camY(s.cam), s.cam - 30);
+      this.handsVisible = true;
+    } else {
+      const abs = name === 'meditate';
+      pos.set(f.pos[0], (abs ? 0 : terrainY(f.pos[2])) + f.pos[1], f.pos[2]);
+      look.set(f.look[0], (abs ? 0 : terrainY(f.look[2])) + f.look[1], f.look[2]);
+      this.handsVisible = f.hands != null && t >= f.hands;
+    }
+    this.cineRoll = f.roll;
+    this.cineLens = f.lens ? f.lens + (this.camera.aspect < 0.9 ? 12 : 0) : null;
+    this.lensBase = f.lensBase;
+    this.lid = f.lid || 0;
+    if (f.whip) this.whip = Math.max(this.whip || 0, f.whip);
+    if (f.rumble) this.shake = Math.max(this.shake, f.rumble * (this.reduced ? 0.3 : 1));
+    this.stageSceneActors(f, name, t);
+    if (owner) {
+      for (const [id, cue] of dueCues(f)) if (!owner.fired.has(id)) { owner.fired.add(id); this.fireCue(cue); }
+    } else {
+      this.sceneFired ||= new Set();
+      if (this.sceneFiredName !== name) { this.sceneFired.clear(); this.sceneFiredName = name; }
+      for (const [id, cue] of dueCues(f)) if (!this.sceneFired.has(id)) { this.sceneFired.add(id); this.fireCue(cue); }
+    }
+    return f;
+  }
+
+  stageSceneActors(f, name, t) {
+    const ground = sceneGround(name);
+    this.sceneTouched ||= {};
+    const yawOf = (a, self) => {
+      const one = (v) => {
+        if (typeof v === 'number') return v * RAD;
+        const o = this.actors[AK(v)];
+        return o ? Math.atan2(o.group.position.x - self.x, o.group.position.z - self.z) : 0;
+      };
+      const y0 = one(a.f0), y1 = one(a.f1);
+      let d = y1 - y0; d = Math.atan2(Math.sin(d), Math.cos(d));
+      return y0 + d * a.fk;
+    };
+    for (const [k, a] of Object.entries(f.actors)) {
+      const key = AK(k), actor = this.actors[key];
+      if (!actor) continue;
+      if (!this.sceneTouched[key]) this.sceneTouched[key] = { visible: actor.group.visible, position: actor.group.position.clone(), quaternion: actor.group.quaternion.clone() };
+      let vis = a.vis;
+      if (key === 'pilgrim' && f.hideRen != null && t >= f.hideRen) vis = false;
+      actor.group.visible = vis;
+      if (!vis) continue;
+      const yaw = yawOf(a, a);
+      let y = terrainY(a.z) + a.y + (key === 'pilgrim' ? ground : 0), tilt = 0, dz = 0;
+      let off = null;
+      if (key === 'pilgrim') {
+        if (a.pose === 'rise') { const p = risePose(a.u); tilt = p.tilt; y += p.hip - 0.95 * Math.cos(p.tilt); dz = -0.95 * Math.sin(p.tilt); }
+        if (a.pose) off = poseOffsets(a.pose, a.u, this.time); else off = poseOffsets(null, 0, this.time);
+        actor.cineMotion = a.m === 'idle' ? null : a.m;
+      }
+      actor.group.position.set(a.x + Math.sin(yaw) * dz, y, a.z + Math.cos(yaw) * dz);
+      actor.group.rotation.set(tilt, yaw, 0, 'YXZ');
+      actor._poseOff = off;
+      this.cineState[key] = { tg: a.tg, awake: a.awake, phase: a.ph, shieldRatio: 1, frozen: false, stagger: false, warn: 0 };
+    }
+  }
+
+  /** After an actor's own update: layer the story pose on its skeleton (undone before the next mixer step). */
+  applyBonePose(actor) {
+    const rig = actor.rig;
+    if (!rig) return;
+    if (actor._boneApplied) { for (const [bone, q] of actor._boneApplied) bone.quaternion.multiply(q.clone().invert()); actor._boneApplied = null; }
+  }
+  layerBonePose(actor) {
+    const rig = actor.rig, off = actor._poseOff;
+    if (!rig || !off) return;
+    actor._boneApplied = [];
+    const e = new THREE.Euler();
+    for (const [name, v] of Object.entries(off)) {
+      const bone = (actor._bones ||= {})[name] ||= rig.scene.getObjectByName(name);
+      if (!bone) continue;
+      const q = new THREE.Quaternion().setFromEuler(e.set(v[0], v[1], v[2]));
+      bone.quaternion.multiply(q);
+      actor._boneApplied.push([bone, q]);
+    }
+  }
+
+  /** One-shot effects fired from inside a shot (see `cues` in cinema.js). */
+  fireCue(c) {
+    const at = (key = 'ren') => { const a = this.actors[AK(key)]; return a ? a.group.position.clone() : new THREE.Vector3(0, 0, -10); };
+    const mid = (key) => { const p = at(key); p.y += (AIM[AK(key)] ?? 1.7) * 0.7 + (key === 'ren' ? 0 : 0); return p; };
+    const fx = this.fx;
+    switch (c.do) {
+      case 'shake': this.kickShake(c.v ?? 0.5); break;
+      case 'flash': this.flashScreen(c.color ?? 0xffffff, c.v ?? 0.3); break;
+      case 'lightning': this.skyFlash = 1; this.skyFlicker = 0.12; this.doLater(0.6, () => this.onThunder?.()); break;
+      case 'thunderFar': this.onThunder?.(); break;
+      case 'bellGlint': fx.flash(this.world.bellPos, 0xffc070, 9, 1.3); fx.sparks(this.world.bellPos, 0xffd9a0, 14); break;
+      case 'wakeBell': fx.bellWave(this.v.set(0, 6, -40)); this.kickShake(0.2); break;
+      case 'bell': this.world.swingBell(0.5); this.bellSwing = 1; fx.bellWave(this.world.bellPos); this.dawnTarget = 1; this.flashScreen(0xffe0b0, 0.5); break;
+      case 'landing': { const p = at(c.at); fx.landing(p); fx.ring(p.clone().setY(p.y + 0.08), 0x7ad8ff, 9, 0.7); this.kickShake(0.9); this.flashScreen(0x9fe0ff, 0.25); this.skyFlash = 1; break; }
+      case 'dust': { const p = at(c.at); fx.burst(p.clone().setY(p.y + 0.15), 0x9a8870, 46, 3.4, 1.1, 0.22, -1); fx.ring(p.clone().setY(p.y + 0.06), 0xb8a888, 5, 0.9); break; }
+      case 'ring': { const p = at(c.at); fx.ring(p.clone().setY(p.y + 0.08), c.color ?? 0xffffff, c.size ?? 8, 0.9); fx.burst(p.clone().setY(p.y + 0.3), c.color ?? 0xffffff, 50, 6, 0.8, 0.16, -1); break; }
+      case 'sparks': fx.sparks(mid(c.at), c.color ?? 0xffffff, 26); fx.flash(mid(c.at), c.color ?? 0xffffff, 4, 0.4); break;
+      case 'kick': { const a = this.actors[AK(c.at)]; if (a) a.kick = c.v ?? 1; break; }
+      case 'bladeGlint': { const a = this.actors[AK(c.at)]; const p = a?.blade ? a.blade.getWorldPosition(new THREE.Vector3()) : mid(c.at); fx.flash(p, 0xcfe8ff, 5, 0.5); fx.sparks(p, 0xcfe8ff, 22); this.skyFlash = 1; this.kickShake(0.2); break; }
+      case 'tailFire': { const tl = this.actors.beast.tails?.[c.n]; const p = tl ? tl.getWorldPosition(new THREE.Vector3()) : mid('beast'); fx.burst(p, 0xff7a2a, 50, 4.5, 0.9, 0.22, -3); fx.flash(p, 0xffa040, 6, 0.6); this.kickShake(0.35); break; }
+      case 'sealGlow': { const p = at('ren'); p.y += 1.3; fx.flash(p, 0xb68cff, 4, 0.9); fx.ring(p, 0xb68cff, 3, 0.7, { faceCamera: true }); this.kickShake(0.2); break; }
+      default: break;
+    }
+  }
+
+  /** Leave a story scene: every actor it moved goes back to where the chapter had it. */
+  endScene() {
+    for (const [key, saved] of Object.entries(this.sceneTouched || {})) {
+      const actor = this.actors[key];
+      actor.group.visible = saved.visible;
+      actor.group.position.copy(saved.position);
+      actor.group.quaternion.copy(saved.quaternion);
+      actor._poseOff = null;
+      if (key === 'pilgrim') actor.cineMotion = null;
+    }
+    this.sceneTouched = {};
   }
 
   stopCine() {
@@ -698,12 +816,17 @@ export class Stage {
       actor.group.visible = saved.visible;
       actor.group.position.copy(saved.position);
       actor.group.quaternion.copy(saved.rotation);
+      actor._poseOff = null;
     }
     this.actors.pilgrim.cineMotion = null;
+    this.sceneTouched = {};
     this.cine = null;
     this.cineLens = null;
+    this.cineRoll = 0;
+    this.lid = 0;
     this.snapCamera = true;
   }
+
   update(dt, game) {
     if (this.cine) this.cine.t += dt;
     if (this.chargeLevel || this.fx.charge) {
@@ -722,6 +845,10 @@ export class Stage {
 
     this.exec.update(dt, game);
     this.director(dt, game);
+    if (!this.sceneNow && !this.cine && this.sceneTouched && Object.keys(this.sceneTouched).length) this.endScene();
+    this.whip = damp(this.whip || 0, 0, 5, dt);
+    // letterbox for the fatality (story chapters get theirs from the page's cinematic classes)
+    this.setBars(this.sceneNow && this.sceneName === 'finisher' ? 1 : 0, dt);
     if (this.foe && game.stage) this.updateFoePlacement(game);
 
     // ---- camera transform
@@ -742,11 +869,12 @@ export class Stage {
     cam.position.y += Math.abs(Math.sin(this.bobPhase)) * 0.06 * bobAmp + Math.sin(this.time * 1.3) * 0.006;
     cam.position.x += Math.cos(this.bobPhase * 0.5) * 0.03 * bobAmp + nz(1, 0) * sh * 0.1;
     cam.position.y += nz(1.13, 4) * sh * 0.1;
-    cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03, 'YXZ');
+    cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03 + (this.reduced ? (this.cineRoll || 0) * 0.4 : (this.cineRoll || 0)), 'YXZ');
     cam.translateZ(this.punch * 0.12);
     this.shake = damp(this.shake, 0, 7, dt);
     this.fovKick = damp(this.fovKick, 0, 6, dt);
-    cam.fov = (this.cineLens ?? this.baseFov) + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed);
+    const lensNow = this.cineLens != null && this.lensBase ? lerp(this.cineLens, this.baseFov, this.lensBase) : (this.cineLens ?? this.baseFov);
+    cam.fov = lensNow + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
     cam.updateProjectionMatrix();
 
     // ---- actors
@@ -783,6 +911,15 @@ export class Stage {
 
     for (const [key, a] of Object.entries(this.actors)) {
       if (!a.group.visible) continue;
+      const cs = this.cineState?.[key];
+      if (cs) {
+        // directed by a story scene: it supplies the pose state (wind-up, awakening, phase) instead of the rules engine
+        if (this.sceneTimed && key === 'abbot') cs.awake = this.abbotAwake ?? cs.awake;
+        this.applyBonePose(a);
+        key === 'pilgrim' ? a.update(dt) : a.update(dt, cs);
+        this.layerBonePose(a);
+        continue;
+      }
       if (a === this.foe || key === 'abbot') {
         if (key === 'abbot') { this.actors.abbot.group.position.set(0, terrainY(-188) + 0.01, -188); if (a !== this.foe) a.group.position.set(0, 18, -188); }
         const slow = game.status === 'down' && a === this.foe ? 0.12 : this.exec.freeze ? 0.05 : 1;
@@ -946,7 +1083,7 @@ export class Stage {
     this.seal.update(dt);
 
     const u = this.post.u;
-    const cine = ['wake', 'reveal', 'meditate', 'epilogue'].includes(game.stage);
+    const cine = this.sceneNow || ['wake', 'reveal', 'meditate', 'epilogue'].includes(game.stage);
     this.hit = damp(this.hit, 0, 2.8, dt);
     this.flash = damp(this.flash, 0, 5, dt);
     u.uTime.value = this.time;
@@ -954,14 +1091,16 @@ export class Stage {
     u.uFlash.value = this.flash;
     u.uFlashColor.value.copy(this.flashColor);
     u.uDomain.value = this.domainK;
-    u.uSpeed.value = this.reduced ? 0 : damp(u.uSpeed.value, tg && p > 0.55 ? (p - 0.55) * 2.2 : 0, 8, dt);
+    this._speedSm = damp(this._speedSm || 0, tg && p > 0.55 ? (p - 0.55) * 2.2 : 0, 8, dt);
+    u.uSpeed.value = this.reduced ? 0 : Math.max(this._speedSm, (this.whip || 0) * 1.4);
     this.impact = Math.max(0, (this.impact || 0) - dt);
     u.uInvert.value = this.impact > 0 && !this.reduced && this.flashScale > 0 ? 1 : 0;
     u.uInk.value = (this.reduced ? 0.15 : 1) * this.domainK * 0.9;
     u.uVignette.value = cine ? 0.85 : 0.6;
     u.uChroma.value = this.reduced ? 0.0004 : 0.0016 + this.shake * 0.0015;
     u.uGrain.value = this.reduced ? 0.004 : 0.01; // clean image: grain only as a whisper against banding
-    u.uDim.value = damp(u.uDim.value, this.dim, 3, dt);
+    this._dimSm = damp(this._dimSm || 0, this.dim, 3, dt);
+    u.uDim.value = Math.max(this._dimSm, (this.lid || 0) * 1.55); // eyelids: the waking blink darkens the whole frame
     // screen flashes no longer pump bloom over everything (that is what washed the boss out on hits)
     this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.2 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
     this.post.render();
