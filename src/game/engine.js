@@ -681,6 +681,7 @@ export class Game {
     this.status = 'down';
     this.downAt = this.t;
     this.downLen = executed ? (this.demo ? 6.3 : 9.6) : this.demo ? 4.8 : 6.4; // room for the sealing: portal, shatter, shards into the belt
+    if (!this.demo && this.chapter.defeatDur) this.downLen = Math.max(this.downLen, this.chapter.defeatDur); // room for the aftermath beat (story lines)
     this.downLine = 0;
     this.emit('bossDown', id);
   }
