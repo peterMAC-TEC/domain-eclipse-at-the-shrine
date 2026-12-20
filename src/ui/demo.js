@@ -145,11 +145,11 @@ export function initDemo({ audio, onClose, getStage, getGame } = {}) {
   function next() { if (idx >= list.length - 1) { close(true); return; } go(idx + 1); }
   function show() {
     list = steps(); idx = 0; energy = MAX_E; tried.clear(); for (const k of Object.keys(cd)) cd[k] = 0; done = false;
-    root.hidden = false; open = true; last = performance.now(); render(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    document.body.classList.add('demo-open'); root.hidden = false; open = true; last = performance.now(); render(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     $('#demo-next').focus({ preventScroll: true });
   }
   function close(finished) {
-    if (!open) return; open = false; root.hidden = true; cancelAnimationFrame(raf);
+    if (!open) return; open = false; document.body.classList.remove('demo-open'); root.hidden = true; cancelAnimationFrame(raf);
     try { getStage?.()?.setHint?.(''); } catch { /* ignore */ }
     try { localStorage.setItem('domain2-demo-seen', '1'); } catch { /* ignore */ }
     onClose?.(!!finished);

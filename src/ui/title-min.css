@@ -1,0 +1,77 @@
+/* Minimal cinematic title and menus. Ink backdrop, one wordmark, few quiet buttons. Overrides the earlier ornate title. */
+#intro .kicker, #intro .road, #intro .hud-v, #intro .title-hud { display: none; }
+#intro .hilt, #intro .wpn { display: none; }
+#intro .intro-inner { max-width: min(520px, 90vw); gap: 0; }
+#intro .logo { display: block; margin: 0 0 6px; position: relative; }
+#intro .hanko.big { position: absolute; left: 3px; top: -26px; width: auto; height: auto; padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: var(--gold); font: 300 1rem var(--serif); letter-spacing: 0; opacity: .85; }
+#intro .hanko.big::after { content: ""; display: inline-block; width: 44px; height: 1px; margin-left: 12px; vertical-align: middle; background: linear-gradient(90deg, var(--gold), transparent); }
+#intro h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(2.6rem, 9vw, 6.2rem); line-height: 1; letter-spacing: .2em; margin: 0; filter: none; }
+#intro h1 span { background: none; color: #ece3d9; -webkit-text-fill-color: #ece3d9; text-shadow: 0 0 40px rgba(228, 80, 58, .25); font-weight: 300; }
+#intro .logo-sub { margin: 14px 0 0 4px; font: 500 .66rem var(--hud); letter-spacing: .5em; color: var(--dim); }
+#intro .lede { margin: 18px 0 26px; max-width: 34ch; font: italic .98rem/1.6 var(--serif); color: #b9aeaa; }
+#intro .lede b { color: #e6d9ce; font-weight: 400; }
+#intro .title-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; }
+#intro .title-menu button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: baseline; gap: 14px; min-height: 44px; padding: 8px 0; font: 400 .8rem var(--hud); letter-spacing: .36em; text-transform: uppercase; color: #a99d9f; position: relative; transition: color .25s, letter-spacing .35s cubic-bezier(.2, .8, .2, 1), padding-left .35s cubic-bezier(.2, .8, .2, 1); clip-path: none; background: none; box-shadow: none; filter: none; }
+#intro .title-menu button em { font-style: normal; }
+#intro .title-menu button small { font-size: .62em; letter-spacing: .2em; color: var(--dim); }
+#intro .title-menu button::before { content: ""; width: 0; height: 1px; background: var(--gold); transition: width .35s cubic-bezier(.2, .8, .2, 1); align-self: center; }
+#intro .title-menu button:hover, #intro .title-menu button:focus-visible { color: #fff4e6; padding-left: 4px; }
+#intro .title-menu button:hover::before, #intro .title-menu button:focus-visible::before { width: 28px; }
+#intro .title-menu button:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 4px; }
+#intro .title-menu button:active { opacity: .7; }
+#intro .title-menu #start-camera { font-size: 1.02rem; color: #f3ebe2; letter-spacing: .42em; padding-bottom: 10px; }
+#intro .title-menu #start-camera::before { width: 28px; }
+#intro .title-menu #start-keyboard { font-size: .66rem; letter-spacing: .26em; color: #8d8184; min-height: 36px; padding-top: 0; margin-bottom: 14px; }
+#intro .title-menu #continue { color: var(--gold); }
+#intro .difficulty { all: unset; display: block; margin-top: 22px; font: 500 .6rem var(--hud); letter-spacing: .3em; color: var(--dim); text-transform: uppercase; }
+#intro .difficulty legend { display: inline; padding: 0; margin-right: 14px; }
+#intro .difficulty .opts { display: inline-flex; gap: 2px; vertical-align: middle; }
+#intro .difficulty label { cursor: pointer; }
+#intro .difficulty input { position: absolute; opacity: 0; pointer-events: none; }
+#intro .difficulty label > span { display: block; padding: 6px 12px; border: 1px solid transparent; letter-spacing: .24em; transition: color .2s, border-color .2s; min-height: 32px; }
+#intro .difficulty .dots, #intro .difficulty small { display: none; }
+#intro .difficulty b { font-weight: 500; }
+#intro .difficulty label:hover > span { color: var(--ink); }
+#intro .difficulty input:checked + span { color: var(--ink); border-color: var(--line-strong); }
+#intro .difficulty input:focus-visible + span { outline: 1px solid var(--gold); }
+#intro .difficulty:has(input[value="peace"]:checked)::after { content: "Relaxed. Bosses follow a script."; }
+#intro .difficulty:has(input[value="mid"]:checked)::after { content: "Default. Bosses learn your habits."; }
+#intro .difficulty:has(input[value="lapse"]:checked)::after { content: "Bosses play to win."; }
+#intro .difficulty::after { display: block; margin: 6px 0 0 0; font: italic 400 .76rem var(--serif); letter-spacing: .02em; text-transform: none; color: #8d8184; }
+#intro .more { margin-top: 14px; } #intro .more summary { font: 500 .6rem var(--hud); letter-spacing: .34em; color: var(--dim); text-transform: uppercase; cursor: pointer; list-style: none; min-height: 32px; display: flex; align-items: center; }
+#intro .more summary::-webkit-details-marker { display: none; } #intro .more summary:hover { color: var(--ink); }
+#intro .intro-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; }
+#intro .intro-links .link { all: unset; cursor: pointer; font: 400 .66rem var(--hud); letter-spacing: .24em; text-transform: uppercase; color: var(--dim); min-height: 36px; display: inline-flex; align-items: center; gap: 8px; }
+#intro .intro-links .link:hover, #intro .intro-links .link:focus-visible { color: var(--ink); }
+#intro .intro-links .link small { color: var(--gold); letter-spacing: .1em; }
+#intro .hero-rail { opacity: .92; }
+#intro .sign-head span, #intro .sign-head em { letter-spacing: .3em; }
+body:not(.running) #intro::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(120% 90% at 78% 40%, transparent 30%, rgba(4, 2, 6, .72) 100%), linear-gradient(90deg, rgba(4, 2, 6, .82), transparent 62%); }
+#intro .intro-inner { position: relative; z-index: 1; }
+@media (max-width: 700px) {
+  #intro h1 { font-size: clamp(2.3rem, 13vw, 3.6rem); letter-spacing: .16em; }
+  #intro .lede { margin: 12px 0 14px; font-size: .88rem; }
+  #intro .title-menu button { min-height: 44px; }
+  #intro .difficulty .opts { display: flex; margin-top: 6px; } #intro .difficulty legend { display: block; margin: 0; }
+}
+@media (max-height: 460px) and (orientation: landscape) { #intro .lede, #intro .difficulty::after { display: none; } #intro .title-menu button { min-height: 36px; padding: 4px 0; } #intro h1 { font-size: 2.4rem; } #intro .hanko.big { top: -18px; } }
+@media (prefers-reduced-motion: reduce) { #intro .title-menu button, #intro .title-menu button::before { transition: none; } }
+
+/* menus: pause, settings, help, rush, end share a calmer sheet look */
+.screen.modal .sheet, .screen.pause .sheet { border: 1px solid var(--line); border-top: 1px solid var(--line-strong); background: var(--grain), rgba(10, 8, 12, .94); box-shadow: 0 40px 100px #000; border-radius: 2px; }
+.screen.modal h2, .screen.end h2 { font-weight: 300; letter-spacing: .14em; }
+.screen .primary { letter-spacing: .2em; text-transform: uppercase; font-weight: 500; }
+
+/* defeat the katana-blade treatment from menu.css */
+#intro .title-menu .blade { translate: none !important; filter: none !important; }
+#intro .title-menu .blade em { background: none !important; clip-path: none !important; box-shadow: none !important; filter: none !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; padding: 0 !important; margin: 0 !important; font: inherit !important; letter-spacing: inherit !important; text-transform: inherit !important; border: 0 !important; min-width: 0 !important; transform: none !important; }
+#intro .title-menu .blade em::after { display: none !important; }
+#intro .title-menu .blade::before { content: '' !important; position: static !important; inset: auto !important; left: auto !important; top: auto !important; width: 0 !important; height: 1px !important; background: var(--gold) !important; border-radius: 0; animation: none !important; rotate: none !important; transform: none !important; opacity: 1 !important; }
+#intro .title-menu .blade:hover::before, #intro .title-menu .blade:focus-visible::before, #intro .title-menu #start-camera.blade::before { width: 28px !important; }
+#intro .logo > div::before, #intro .logo::before { display: none !important; }
+#intro .no-cam { display: none; }
+#intro .hero-foot .privacy { font-size: .62rem; line-height: 1.4; max-width: 70ch; opacity: .75; }
+#intro .title-menu .blade em::before { display: none !important; }
+#intro .title-menu .blade, #intro .title-menu .blade em { text-decoration: none !important; border-bottom: 0 !important; background-image: none !important; }
+#intro .title-menu .blade { overflow: visible; }
+@media (max-width: 700px) { #intro .title-menu { align-items: center; } #intro .title-menu button { justify-content: center; } #intro .title-menu .blade::before, #intro .title-menu button::before { display: none !important; } #intro .more summary { justify-content: center; } #intro .intro-links { justify-content: center; } }

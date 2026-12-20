@@ -1,5 +1,6 @@
 import './styles.css';
 import './ui/ux.css';
+import './ui/title-min.css';
 import { Game } from './game/engine.js';
 import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
@@ -845,5 +846,5 @@ function killCine(executed) {
 }
 
 // small debugging / testing hook
-window.__domain = { demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
+window.__domain = { onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };
