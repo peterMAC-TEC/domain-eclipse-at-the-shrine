@@ -687,6 +687,12 @@ export class Stage {
         if (s.foe !== undefined) look.set(0, terrainY(s.foe) + (this.foeKey === 'wisp' ? 1.9 : AIM[this.foeKey] ?? 2) * 0.9 + 0.1, s.foe);
         else look.set(0, camY(z) + 0.15, z - 30);
         rate = sp ? 3.8 : 2.6;
+        if (status === 'choice' && !this.reduced) {
+          // THE FINAL CHOICE: a slow 7 s push toward the kneeling Abbot, the lens tightening and a faint dutch tilt, under the slam and the cards
+          const u = ease(clamp((game.t - (game.choiceAt || 0)) / 7));
+          pos.z -= u * 2.6; pos.y -= u * 0.12; look.y += u * 0.2;
+          this.cineLens = lerp(46, 27, u); this.cineRoll = lerp(0, -2.5, u) * Math.PI / 180; rate = 99;
+        }
       }
     }
     if (this.cine) {

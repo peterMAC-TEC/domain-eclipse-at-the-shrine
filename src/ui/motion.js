@@ -113,7 +113,7 @@ function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.cl
 const SCREENS = {
   intro(el) { el.querySelectorAll('.kicker').forEach((k) => decode(k)); },
   boon(el) { splitLetters(el.querySelector('h2'), { brush: true }); el.querySelectorAll('.kicker').forEach((k) => decode(k)); },
-  choice(el) { splitLetters(el.querySelector('#choice-title'), { brush: true }); decode(el.querySelector('#choice-kicker'), { duration: 900 }); },
+  choice(el) { slam({ kicker: document.getElementById('choice-kicker')?.textContent || '', title: 'Ring it, or reach out.', hue: '#e8c36a', hold: 2.6 }); splitLetters(el.querySelector('#choice-title'), { brush: true }); decode(el.querySelector('#choice-kicker'), { duration: 900 }); },
   end(el) {
     decode(el.querySelector('#end-kicker'), { duration: 900 });
     const title = el.querySelector('#end-title');
@@ -137,8 +137,40 @@ function onShow(el) {
   else if (el.classList.contains('modal')) SCREENS.modal(el);
 }
 
+// ------------------------------------------------------------------ title slam: one big beat-synced card for the three set pieces
+let slamEl, slamT = 0, lastSlam = -1e9;
+/** A full-width title that slams in on the beat (the execution's impact, a guardian's fall, the final choice). */
+export function slam({ kicker = '', title = '', line = '', hue = '#ffd36a', hold = 3.2 } = {}) {
+  if (!title) return;
+  if (!slamEl) { slamEl = document.createElement('div'); slamEl.id = 'cine-slam'; slamEl.setAttribute('aria-hidden', 'true'); slamEl.innerHTML = '<i class="cs-band"></i><small class="cs-kick"></small><strong class="cs-title"></strong><em class="cs-line"></em><i class="cs-rule"></i>'; document.body.append(slamEl); }
+  slamEl.style.setProperty('--cs-hue', hue); slamEl.style.setProperty('--cs-dur', `${hold}s`);
+  slamEl.querySelector('.cs-kick').textContent = kicker;
+  slamEl.querySelector('.cs-title').textContent = title;
+  slamEl.querySelector('.cs-line').textContent = line;
+  const b = document.body;
+  b.classList.add('slamming');
+  restart(slamEl, 'show');
+  lastSlam = performance.now();
+  if (!reduced()) {
+    restart(b, 'm-shake');
+    const w = innerWidth / 2, h = innerHeight * 0.4;
+    setTimeout(() => burst(w, h, { color: hue, sparks: 22, size: 12, power: 1.8 }), 120);
+  }
+  clearTimeout(slamT);
+  slamT = setTimeout(() => { slamEl.classList.remove('show'); b.classList.remove('slamming'); }, hold * 1000);
+}
+addEventListener('cine:slam', (e) => slam(e.detail || {}));
+
 export function initMotion() {
   fx();
+  // the result banner after a boss falls: its name is slammed once (or was already slammed by the execution), never printed twice
+  const defeat = document.getElementById('defeat');
+  if (defeat) new MutationObserver(() => {
+    if (defeat.hidden) { defeat.classList.remove('slammed'); return; }
+    if (defeat.classList.contains('slammed')) return;
+    defeat.classList.add('slammed');
+    if (performance.now() - lastSlam > 6000) slam({ kicker: document.getElementById('defeat-sub')?.textContent || '', title: document.getElementById('defeat-title')?.textContent || '', hue: getComputedStyle(defeat).getPropertyValue('--boss-hue').trim() || '#ffd36a', hold: 3 });
+  }).observe(defeat, { attributes: true, attributeFilter: ['hidden'] });
   // clicks: shockwave and embers from the exact point pressed (keyboard presses burst from the button's centre)
   document.addEventListener('pointerdown', (e) => {
     const el = e.target.closest?.(BTN);

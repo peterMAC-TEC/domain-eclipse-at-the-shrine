@@ -194,6 +194,8 @@ export class ExecFX {
         break;
       }
       case 'goldenPulse': {
+        // the title slams on the beat of the golden pulse
+        { const d = game?.exec?.def; if (d && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cine:slam', { detail: { kicker: d.cls === 'elemental' ? 'ELEMENTAL EXECUTION' : 'FINISHER', title: d.name.toUpperCase(), line: 'Kagero is released', hue: '#ffd36a', hold: 3.4 } })); }
         this.sealOut = s.time;
         this.freeze = 0;
         fx.ring(aim, GOLD, 16, 1.1, { faceCamera: true });
@@ -211,6 +213,7 @@ export class ExecFX {
       case 'dissolve': {
         // released into blue light: no gore, he simply comes apart into lightning motes
         const g = foe?.group;
+        s.slowMo(1.6, 0.3); // he comes apart in slow motion
         if (!g) break;
         const base = g.scale.x;
         fx.add(2.4, (p) => {
@@ -293,8 +296,8 @@ export class ExecFX {
       case 'ritual': at(0, 2.0, 7.2); lk(0, 2.1, 0); s.handsVisible = true; break;
       case 'blade': { const k = R ? ease(t / 1.4) : 0.5; at(lerp(-1.6, -1.0, k), 1.3, 3.2); lk(0.3, 2.1, 0); roll = lerp(8, 5, k); lens = 27; break; }
       case 'pullback': { const k = R ? ease(t / 1.4) : 1; at(0, lerp(2.3, 3.0, k), lerp(4.8, 9, k)); lk(0, 2.0, 0); roll = lerp(6, 0, k); lens = lerp(30, 44, k); break; }
-      case 'impact': { at(0.3, 2.1, 5.4); lk(0, 2.1, 0); roll = -6; lens = 34 + (R ? Math.max(0, 1 - t / 0.2) * 26 : 0); break; } // a zoom punch on the strike
-      case 'orbit': { const a = R ? 0.3 + t * 0.22 : 0.4; at(Math.sin(a) * 6.8, 2.3, Math.cos(a) * 6.8); lk(0, 1.9, 0); roll = Math.sin(t * 0.5) * 3; lens = 38; break; }
+      case 'impact': { const k = R ? ease(t / 0.9) : 1; at(lerp(0.3, 0.1, k), 2.1, lerp(5.4, 4.7, k)); lk(0, 2.1, 0); roll = lerp(-9, -3, k); lens = lerp(34, 30, k) + (R ? Math.max(0, 1 - t / 0.35) * 34 : 0); break; } // a zoom punch on the strike
+      case 'orbit': { const a = R ? 0.3 + t * 0.3 : 0.4, k = R ? ease(t / 2.4) : 0; at(Math.sin(a) * lerp(6.8, 5.2, k), lerp(2.3, 2.9, k), Math.cos(a) * lerp(6.8, 5.2, k)); lk(0, lerp(1.9, 2.4, k), 0); roll = Math.sin(t * 0.5) * 3; lens = lerp(38, 32, k); break; }
       case 'sword': { const k = R ? ease(t / 3) : 0; at(lerp(2.3, 1.7, k), lerp(1.4, 1.1, k), lerp(3.6, 2.8, k)); lk(0.25, 0.9, 0.6); roll = lerp(0, -2, k); lens = lerp(46, 60, k); break; }
       default: return false;
     }
