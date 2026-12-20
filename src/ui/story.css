@@ -34,7 +34,7 @@ body.storytime .story-obj, body.cinematic .story-obj { display: none; }
   .interlude #il-text { font-size: .98rem; left: 5vw; right: 5vw; }
 }
 /* in-fight and chapter subtitles: character-colour name plate with a kanji emblem */
-.dialogue.sub[style*="--c"] .who { display: flex; align-items: center; gap: .6em; width: max-content; max-width: 100%; margin: 0 auto 5px; padding: 0 12px 0 0; color: var(--c); background: rgba(6, 4, 8, .88); border-left: 3px solid var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 30%, transparent); }
+.dialogue.sub[style*="--c"] .who { clip-path: none; display: flex; align-items: center; gap: .6em; width: max-content; max-width: 100%; margin: 0 auto 5px; padding: 0 12px 0 0; color: var(--c); background: rgba(6, 4, 8, .88); border-left: 3px solid var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 30%, transparent); }
 .dialogue.sub .who .kj { display: grid; place-items: center; width: 1.9em; height: 1.9em; font: 700 1.5em 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; letter-spacing: 0; font-style: normal; color: #0b0608; background: var(--c); }
 .dialogue.sub em { font-style: normal; color: #ffd9a0; }
 @media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .dialogue.sub .who .kj { width: 1.6em; height: 1.6em; } }
