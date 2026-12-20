@@ -178,8 +178,8 @@ function route(type, payload) {
     case 'retry': audio.play('retry'); hud.fallen(payload); break;
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); later(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
-    case 'choice': audio.setIntensity(0); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
-    case 'ending': hud.hideChoice(); audio.play('boon'); noteEnding(payload); break;
+    case 'choice': audio.setIntensity(0); audio.play('choiceHush'); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
+    case 'ending': hud.hideChoice(); audio.play('ending', payload); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); later(() => hud.showEnd('won', game, payload), 1500); break;
@@ -238,7 +238,7 @@ function onChapter(id) {
   const prev = CHAPTERS[idx - 1];
   const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
   document.body.classList.toggle('cinematic', cinematic);
-  audio.play('chapter');
+  audio.play('chapter', ch.kind === 'boss' ? 'boss' : ch.kind === 'story' ? 'story' : undefined);
   let intensity = INTENSITY[ch.kind] ?? 0;
   if (ch.kind === 'boss' && ch.enemy !== 'abbot') intensity = ch.enemy === 'beast' ? 2 : 1 + (ch.enemy === 'warden' ? 1 : 0);
   if (id === 'final') intensity = 2;
@@ -268,6 +268,7 @@ function onChapter(id) {
 // Before each act the camera flies over the place it happens while the storyteller reads the narration (subtitled
 // at the bottom, letterboxed). Game time is frozen behind it, so nothing attacks. Tap or press a key to skip.
 const narrator = new Narrator();
+narrator.onState = (on) => audio.voiceBed?.(on);
 let shownAct = null, interlude = null;
 // distinct voices for speakers (pitch / rate of the device voice)
 const VOICE = { REN: { pitch: 0.95, rate: 0.88 }, KAGERO: { pitch: 1.15, rate: 1.0 }, BEAST: { pitch: 0.2, rate: 0.78 }, WARDEN: { pitch: 0.55, rate: 0.82 }, SORAI: { pitch: 0.7, rate: 0.8 } };

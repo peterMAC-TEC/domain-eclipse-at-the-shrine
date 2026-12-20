@@ -29,3 +29,8 @@ Duty (save my teacher) -> Doubt (my brother says he caused this) -> Betrayal (th
 
 ## 60-second first-play hook (as built)
 0:00 Training teaches the signs. 0:20 the sun dies and the village hollows. 0:40 Ren whispers "No one else is coming" and takes the cedar path. The goal, the deadline and the stakes are stated before the first fight.
+
+## Sound-of-the-story beats (as built)
+- Narration: the music sits under the storyteller's voice and rises in the gaps; punchy and trailing-off lines are followed by a held breath.
+- Boss intros: near-silence, a rising dread, then the gong lands as the boss name appears.
+- The choice at the bell: music stops, two heartbeats, one far bell. Each ending has its own bell payoff before the dawn stinger.

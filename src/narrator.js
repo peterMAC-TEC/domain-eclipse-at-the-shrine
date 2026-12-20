@@ -12,6 +12,7 @@ export class Narrator {
     this.enabled = true;
     this.volume = 1;
     this.token = 0;
+    this.onState = null; // (speaking:boolean) => void, lets the music sit under the voice
     if (!this.ok) return;
     const pick = () => { this.voice = this.pickVoice(); };
     pick();
@@ -49,8 +50,16 @@ export class Narrator {
       let done = false;
       const t0 = performance.now();
       const minMs = (1.4 + text.length * 0.05) * 1000; // a line is never on screen for less than this, even if speech fails or ends at once
-      const finish = () => { if (done) return; done = true; clearTimeout(guard); resolve(token === this.token); };
+      const finish = () => {
+        if (done) return; done = true; clearTimeout(guard);
+        const mine = token === this.token;
+        if (mine) this.onState?.(false);
+        // a breath after the line: short punchy lines and trailing-off lines land harder with silence after them
+        const words = text.split(/\s+/).length, tail = opts.fast ? 0 : (/\.\.\.|\u2026/.test(text) ? 900 : words <= 7 ? 700 : /[?!]$/.test(text) ? 450 : 0);
+        if (tail && mine) setTimeout(() => resolve(token === this.token), tail); else resolve(mine);
+      };
       const soon = () => { const left = minMs - (performance.now() - t0); if (left <= 30) finish(); else { clearTimeout(guard); guard = setTimeout(finish, left); } };
+      if (this.enabled && !opts.fast) this.onState?.(true);
       const speaking = this.ok && this.enabled && this.voice && this.volume > 0.01;
       let guard = setTimeout(finish, (speaking ? est * 1.9 + 2 : est) * 1000);
       if (!speaking) return;
@@ -58,12 +67,13 @@ export class Narrator {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.voice = this.voice; u.lang = this.voice.lang;
-        u.rate = opts.rate ?? (/\.\.\.|\u2026/.test(text) ? 0.84 : 0.9); u.pitch = opts.pitch ?? (/^[A-Z ]{6,}[.!,]/.test(text) ? 0.7 : 0.82); // trailing-off lines slow down, shouted ones sit lower u.volume = Math.min(1, this.volume);
+        u.rate = opts.rate ?? (/\.\.\.|\u2026/.test(text) ? 0.84 : 0.9); u.pitch = opts.pitch ?? (/^[A-Z ]{6,}[.!,]/.test(text) ? 0.7 : 0.82); // trailing-off lines slow down, shouted ones sit lower
+        u.volume = Math.min(1, this.volume);
         u.onend = soon; u.onerror = () => { clearTimeout(guard); guard = setTimeout(finish, Math.max(minMs, est * 1000)); };
         speechSynthesis.speak(u);
       } catch (_) { /* fall back to the subtitle timer */ }
     });
   }
 
-  stop() { this.token++; if (this.ok) try { speechSynthesis.cancel(); } catch (_) { /* ignore */ } }
+  stop() { this.token++; this.onState?.(false); if (this.ok) try { speechSynthesis.cancel(); } catch (_) { /* ignore */ } }
 }
