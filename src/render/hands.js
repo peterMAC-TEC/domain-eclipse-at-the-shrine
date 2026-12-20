@@ -108,8 +108,8 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
     pos.needsUpdate = true; col.needsUpdate = true;
     mesh.geometry.computeVertexNormals();
   };
-  fill(arm.wrap, 0, 0.3, 0.026, 0.032, 'wrap');
-  fill(arm.sleeve, 0.1, 1, 0.04, 0.13, 'sleeve');
+  fill(arm.wrap, 0, 0.3, 0.031, 0.04, 'wrap');
+  fill(arm.sleeve, 0.1, 1, 0.052, 0.17, 'sleeve');
   // the hem: a red trim ring at the sleeve mouth, tilted to the cloth
   const w1 = 0.1 * (ARM_RINGS - 1), j0 = Math.floor(w1), f1 = w1 - j0;
   _a.c.copy(lag[j0]).lerp(lag[j0 + 1], f1);

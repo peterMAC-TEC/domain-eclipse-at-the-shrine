@@ -13,7 +13,7 @@ export const SCULPTS = {
     build(s) {
       // chest, ribcage and haunches flow into one body
       s.ellipsoid([0, 0.12, 0.75], [0.85, 0.98, 0.9], { color: FUR }); // deep chest
-      s.ellipsoid([0, 0.12, -0.42], [0.62, 0.6, 1.15], { color: FUR, k: 0.45 }); // tucked waist
+      s.ellipsoid([0, 0.1, -0.42], [0.52, 0.55, 1.15], { color: FUR, k: 0.45 }); // tucked waist (leaner: a hunter, not a hog)
       s.ellipsoid([0, 0.18, -1.35], [0.74, 0.74, 0.72], { color: FUR_D, k: 0.35 });
       s.sphere([0.5, 0.5, 0.92], 0.48, { color: FUR, k: 0.3, mirror: true }); // shoulder humps
       s.sphere([0.5, 0.2, -1.32], 0.48, { color: FUR_D, k: 0.3, mirror: true }); // haunches
@@ -22,10 +22,14 @@ export const SCULPTS = {
       for (let i = 0; i < 20; i++) {
         const a = -PI * 0.1 + (i / 19) * PI * 1.2; // upper arc and sides
         const ca = Math.cos(a), sa = Math.sin(a);
-        const len = 0.75 + (i % 2) * 0.25;
+        const len = 0.95 + (i % 3) * 0.32;
         s.capsule([ca * 0.78, 0.28 + sa * 0.78, 1.28], [ca * (0.95 + len * 0.55), 0.28 + sa * (0.9 + len * 0.5), 1.28 - len * 0.7], 0.2, 0.035, { color: i % 2 ? FUR_D : FUR, k: 0.1 });
         s.sphere([ca * (0.95 + len * 0.55), 0.28 + sa * (0.9 + len * 0.5), 1.28 - len * 0.7], 0.16, { op: 'paint', color: EMBER });
       }
+      // shoulder spines and ember-lit rib plates so the front view reads as armoured predator, not a round body
+      for (let i = 0; i < 4; i++) s.cone([0.62 + i * 0.1, 0.78 - i * 0.14, 1.0 - i * 0.24], 0.1 - i * 0.012, 0.62 - i * 0.07, { color: BONE, k: 0.04, mirror: true, rot: [-0.3, 0, -0.9 - i * 0.12] });
+      for (let i = 0; i < 5; i++) s.ellipsoid([0.84, 0.28, 0.75 - i * 0.34], [0.07, 0.42, 0.09], { color: BONE, k: 0.03, mirror: true, rot: [0.15, 0, 0.25] });
+      s.ellipsoid([0, 0.2, 1.55], [0.42, 0.55, 0.2], { op: 'paint', color: EMBER_D }); // glowing chest fur
       // bone ridge down the spine
       for (let i = 0; i < 6; i++) s.cone([0, 1.0 - i * 0.04, 0.35 - i * 0.42], 0.14 - i * 0.012, 0.62 - i * 0.05, { color: BONE, k: 0.05, rot: [-0.55, 0, 0] });
       // markings: ember flame stripes along the flanks, a darker belly
@@ -63,7 +67,7 @@ export const SCULPTS = {
   'beast.head': {
     res: 56,
     build(s) {
-      s.ellipsoid([0, 0.02, 0], [0.64, 0.54, 0.58], { color: FUR });
+      s.ellipsoid([0, 0.02, 0], [0.58, 0.5, 0.58], { color: FUR });
       s.ellipsoid([0, -0.12, 0.78], [0.3, 0.22, 0.56], { color: FUR, k: 0.25 }); // long wedge muzzle
       s.capsule([0, 0.12, 0.45], [0, 0.0, 1.18], 0.16, 0.1, { color: FUR, k: 0.2 }); // bridge of the nose
       s.capsule([0.12, 0.27, 0.48], [0.46, 0.33, 0.3], 0.13, 0.08, { color: FUR_D, k: 0.1, mirror: true }); // heavy brow ridges
@@ -75,6 +79,18 @@ export const SCULPTS = {
       s.sphere([0.05, -0.06, 1.39], 0.03, { op: 'sub', k: 0.01, mirror: true }); // nostrils
       s.sphere([0.28, 0.12, 0.56], 0.11, { op: 'sub', k: 0.05, mirror: true }); // eye sockets (the glowing eyes sit inside)
       for (const x of [0.2, 0.08]) s.cone([x, -0.26, 1.08 - x * 0.6], 0.05, 0.3, { color: BONE, k: 0, mirror: true, rot: [PI, 0, 0] }); // upper fangs
+      // swept antlers of fused bone, ember at the tines: the head now has a crown silhouette
+      for (const sx of [1, -1]) {
+        const X = (v) => v * sx;
+        s.capsule([X(0.3), 0.42, 0.0], [X(0.5), 0.98, -0.18], 0.12, 0.08, { color: BONE, k: 0.05 });
+        s.capsule([X(0.5), 0.98, -0.18], [X(0.78), 1.42, -0.5], 0.08, 0.05, { color: BONE, k: 0.04 });
+        s.capsule([X(0.78), 1.42, -0.5], [X(0.74), 1.9, -0.9], 0.05, 0.015, { color: BONE, k: 0.03 });
+        s.capsule([X(0.58), 1.1, -0.24], [X(0.98), 1.2, 0.0], 0.06, 0.015, { color: BONE, k: 0.03 }); // forward tine
+        s.capsule([X(0.7), 1.3, -0.4], [X(1.12), 1.62, -0.52], 0.05, 0.012, { color: BONE, k: 0.03 });
+        s.sphere([X(0.76), 1.62, -0.7], 0.2, { op: 'paint', color: EMBER });
+        s.sphere([X(0.98), 1.2, 0.0], 0.14, { op: 'paint', color: EMBER });
+      }
+      s.capsule([0.18, -0.2, 0.85], [0.3, -0.6, 1.02], 0.06, 0.02, { color: BONE, k: 0.02, mirror: true }); // lower tusks
       s.ellipsoid([0, -0.26, 0.82], [0.32, 0.06, 0.5], { op: 'paint', color: FUR_D }); // dark lip line
       s.capsule([0.12, 0.42, 0.4], [0.05, 0.1, 0.62], 0.05, 0.03, { op: 'paint', color: EMBER, mirror: true }); // war marks over the eyes
     },
@@ -180,7 +196,7 @@ export const SCULPTS = {
       s.ellipsoid([0.3, 0.08, 0.1], [0.17, 0.1, 0.28], { color: IRON, k: 0.05, mirror: true });
       s.sphere([0.31, 0.78, 0.2], 0.09, { color: GOLD, k: 0.03, mirror: true }); // knee cop
       // cuirass and abdomen
-      s.ellipsoid([0, 2.25, 0.02], [0.62, 0.62, 0.44], { color: PLATE, k: 0.08 });
+      s.ellipsoid([0, 2.25, 0.02], [0.72, 0.66, 0.5], { color: PLATE, k: 0.08 });
       s.capsule([0, 1.95, 0], [0, 1.45, 0], 0.48, 0.44, { color: IRON, k: 0.12 });
       for (let i = 0; i < 4; i++) s.box([0, 1.88 + i * 0.16, 0], [0.8, 0.012, 0.8], 0, { op: 'paint', color: LACE }); // lacing rows
       s.box([0, 2.4, 0.4], [0.2, 0.2, 0.1], 0.04, { op: 'paint', color: GOLD, rot: [0, 0, PI / 4] }); // crest on the chest
@@ -191,7 +207,7 @@ export const SCULPTS = {
         s.box([Math.sin(a) * 0.53, 1.0, Math.cos(a) * 0.41], [0.21, 0.012, 0.06], 0, { op: 'paint', color: LACE, rot: [0.2, a, 0] });
       }
       // sode: three layered shoulder plates per side
-      for (let i = 0; i < 3; i++) s.box([0.78 + i * 0.05, 2.82 - i * 0.17, 0], [0.33, 0.045, 0.33], 0.03, { color: i === 0 ? PLATE : IRON, k: 0.02, mirror: true, rot: [0, 0, -0.42] });
+      for (let i = 0; i < 3; i++) s.box([0.84 + i * 0.07, 2.84 - i * 0.2, 0], [0.46, 0.05, 0.4], 0.03, { color: i === 0 ? PLATE : IRON, k: 0.02, mirror: true, rot: [0, 0, -0.42] });
       s.box([0.84, 2.77, 0.0], [0.34, 0.012, 0.34], 0, { op: 'paint', color: GOLD, mirror: true, rot: [0, 0, -0.42] });
       // right arm: shoulder -> elbow -> hand on the glaive (the staff pivots at the hand)
       s.capsule([0.62, 2.55, 0], [0.86, 2.0, 0.18], 0.17, 0.14, { color: CLOTH, k: 0.06 });
@@ -209,6 +225,16 @@ export const SCULPTS = {
       s.ellipsoid([0, 3.03, 0.18], [0.27, 0.22, 0.22], { color: MASK, k: 0.03 }); // menpo
       s.box([0, 3.1, 0.37], [0.2, 0.022, 0.05], 0.01, { op: 'sub', k: 0.005 }); // eye slit (the glowing eyes sit in it)
       s.box([0, 3.45, 0.3], [0.04, 0.12, 0.04], 0.02, { color: GOLD, k: 0.02 }); // maedate crest base
+      // war-banner pole (sashimono) and flag rising behind the shoulders, shoulder spikes, kabuto wings (fukigaeshi)
+      s.capsule([0, 2.2, -0.56], [0, 4.5, -0.6], 0.04, 0.03, { color: IRON, k: 0.02 });
+      s.box([0.0, 4.0, -0.6], [0.02, 0.6, 0.26], 0.01, { color: CLOTH, k: 0.01 });
+      s.box([0.0, 4.3, -0.6], [0.025, 0.3, 0.2], 0, { op: 'paint', color: LACE });
+      s.cone([0.98, 2.96, 0.0], 0.09, 0.5, { color: GOLD, k: 0.03, mirror: true, rot: [0, 0, -0.5] });
+      s.box([0.6, 3.1, -0.05], [0.3, 0.25, 0.03], 0.02, { color: PLATE, k: 0.02, mirror: true, rot: [0, 0.7, 0.45] });
+      s.box([0.6, 3.1, -0.05], [0.3, 0.025, 0.035], 0, { op: 'paint', color: GOLD, mirror: true, rot: [0, 0.7, 0.45] });
+      s.cone([0, 3.5, 0.0], 0.06, 0.55, { color: GOLD, k: 0.02 }); // central crest spike
+      s.box([0, 2.55, 0.46], [0.3, 0.06, 0.08], 0.02, { color: GOLD, k: 0.02 }); // gorget collar
+
     },
   },
 
@@ -230,6 +256,9 @@ export const SCULPTS = {
       s.capsule([0, 2.1, 0.33], [0, 0.1, 1.02], 0.1, 0.22, { color: ROBE_D, k: 0.06 });
       s.capsule([0.16, 2.25, 0.46], [0.27, 0.1, 1.06], 0.03, 0.04, { op: 'paint', color: VIOLET, mirror: true });
       s.box([0, 0.06, 0], [2, 0.07, 2], 0, { op: 'paint', color: VIOLET });
+      // heavy mantle draped over the shoulders, trailing violet-hemmed tatters: a proper silhouette from the front
+      s.capsule([-0.9, 2.3, -0.05], [0.9, 2.3, -0.05], 0.22, 0.22, { color: ROBE, k: 0.2 });
+      for (let i = 0; i < 7; i++) { const x = -0.84 + i * 0.28; s.capsule([x, 2.25, 0.1], [x * 1.12, 1.55 - (i % 2) * 0.22, 0.12], 0.09, 0.02, { color: ROBE_D, k: 0.06 }); s.sphere([x * 1.12, 1.6 - (i % 2) * 0.22, 0.12], 0.04, { op: 'paint', color: VIOLET }); }
       // sash with hanging tassel
       s.torus([0, 1.55, 0], 0.74, 0.08, { color: VIOLET, k: 0.04 });
       s.capsule([0.2, 1.5, 0.75], [0.26, 0.9, 0.86], 0.05, 0.03, { color: VIOLET, k: 0.03 });

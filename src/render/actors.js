@@ -188,6 +188,16 @@ class Actor {
     for (const m of this.flashMats) m.emissive?.setRGB(hk * c[0], hk * c[1], hk * c[2]);
   }
   track(mat) { this.flashMats.push(mat); return mat; }
+  /** Idle gesture scheduler: every few seconds a short, varied behaviour (n cycles 0,1,2) plays while no attack is
+   *  telegraphed, so a waiting boss keeps living instead of looping one breath. Returns { on, p (0..1..0), u, n }. */
+  idleBeat(dt, allowed, gapMin = 3, gapMax = 7, dur = 1.8) {
+    const b = (this._ib ||= { next: 1.5 + Math.random() * 2.5, t: -1, n: Math.floor(Math.random() * 3) });
+    if (!allowed) { if (b.t >= 0 && b.t < dur) b.t = Math.min(dur, b.t + dt * 3); else b.t = -1; if (b.t >= dur) b.t = -1; }
+    else if (b.t < 0) { b.next -= dt; if (b.next <= 0) { b.t = 0; b.n = (b.n + 1) % 3; } }
+    else { b.t += dt; if (b.t >= dur) { b.t = -1; b.next = gapMin + Math.random() * (gapMax - gapMin); } }
+    const u = b.t < 0 ? 0 : b.t / dur;
+    return { on: b.t >= 0, p: b.t < 0 ? 0 : Math.sin(Math.PI * u), u, n: b.n };
+  }
 }
 
 // ---------------------------------------------------------------- THE HOLLOW ABBOT
@@ -340,6 +350,12 @@ export class Abbot extends Actor {
     spreadL += Math.sin(t * 0.43) * 0.07 * still; spreadR += Math.sin(t * 0.37 + 2) * 0.07 * still;
     fwdL += Math.sin(t * 0.31 + 1) * 0.06 * still; fwdR += (Math.sin(t * 0.29) * 0.06 + bk * 0.95) * still;
     spreadR -= bk * 0.12;
+    const ib = this.idleBeat(dt, !tg && !frozen, 3.5, 7, 2.6);
+    if (ib.on) {
+      if (ib.n === 0) { spreadL = spreadR = 0.22 - 0.38 * ib.p; fwdL = fwdR = 0.95 * ib.p; headX += 0.2 * ib.p; } // hands drawn into prayer
+      else if (ib.n === 1) { spreadL += 0.55 * ib.p; spreadR += 0.55 * ib.p; rise += 0.22 * ib.p; headX -= 0.12 * ib.p; } // slow open-armed breath, rising
+      else { fwdL += 0.5 * ib.p; spreadL -= 0.12 * ib.p; headX += 0.08 * ib.p; } // left hand lifts, palm-up
+    }
     if (tg) {
       const e = ease(p);
       // anticipation: the arms draw in and the head dips for the first moments, then open into the real pose
@@ -619,6 +635,13 @@ export class Beast extends Actor {
     else if (key === 'descent') { pitch = -0.55 * p; lift = 0.5 * p; headP = 0.5 * p; fRear = -1.25 * p; hRear = 0.2 * p; tailUp = -0.3 * p; jawT = 0.03 + p * 0.25; }
     else if (key === 'roar') { pitch = -0.6 * p; lift = 0.55 * p; headP = -0.1 * p; fRear = -1.0 * p; hRear = 0.15 * p; jawT = 0.95 * p; stretch = 1 + 0.05 * p; tailUp = 0.5 * p; }
     else if (key) { pitch = -0.2 * p; lift = 0.2 * p; fRear = -0.4 * p; }
+    const ib = this.idleBeat(dt, !key && !(s.stagger), 2.6, 6, 2.0);
+    let idleYaw = 0, pawL = 0, earFlick = 0;
+    if (ib.on) {
+      if (ib.n === 0) { headP += 0.42 * ib.p; lift -= 0.12 * ib.p; pitch += 0.06 * ib.p; idleYaw = Math.sin(ib.u * 9) * 0.1 * ib.p; } // low sniff, nose working
+      else if (ib.n === 1) { idleYaw = Math.sin(ib.u * Math.PI * 2) * 0.62 * ib.p; headP -= 0.1 * ib.p; earFlick = ib.p; } // slow scan left then right
+      else { pawL = ib.p; headP += 0.2 * ib.p; lift -= 0.08 * ib.p; jawT += 0.06 * ib.p; idleYaw = -0.15 * ib.p; } // scrapes a paw, jaw loose
+    }
     const k = this.kick;
     if (this._m2 === undefined) this._m2 = key;
     if (edge) { B.tails.forEach((c, i) => c.kick(-7 - i, (i - 1.5) * 4)); B.pitch.v += (this._lastKey === 'descent' || this._lastKey === 'roar') ? 5 : -3.5; B.lift.v += this._lastKey === 'descent' ? -6 : 2.5; }
@@ -650,7 +673,7 @@ export class Beast extends Actor {
       const ph = (lsx * sz > 0 ? 0 : Math.PI);
       const swing = Math.sin(g + ph);
       const [rs, ls] = B.legs[i];
-      const rot = rs.step((front ? fRear : hRear) + swing * 0.34 * amp * (front ? 1 : 0.8), dt);
+      const rot = rs.step((front ? fRear : hRear) + swing * 0.34 * amp * (front ? 1 : 0.8) + (i === 1 ? -pawL * (0.9 + Math.sin(this.time * 14) * 0.35) : 0), dt);
       const lift2 = ls.step(Math.max(0, Math.cos(g + ph)) * 0.16 * amp + (front && key === 'descent' ? p * 0.35 : 0), dt);
       l.rotation.x = rot;
       l.position.y = 0.1 + lift2;
@@ -660,8 +683,8 @@ export class Beast extends Actor {
     // played back as counter-rotation), so every pitch and yaw of the body arrives in the head half a second later
     const nk = B.neck.step(ptc, dt), nkY = B.neckY.step(yw, dt);
     const hp = B.head.step(headP - ptc * 0.55 - (nk - ptc) * 0.9 + Math.sin(t * 1.3) * 0.03 + (this.kick > 0.3 ? 0.2 : 0), dt);
-    const hy = B.headYaw.step(-yw * 0.7 - (nkY - yw) * 1.1 + Math.sin(t * 0.43) * 0.1 + (this.vx || 0) * 0.08, dt);
-    this.heads.rotation.set(hp, hy, Math.sin(t * 1.3) * 0.05 - rl * 0.6);
+    const hy = B.headYaw.step(-yw * 0.7 - (nkY - yw) * 1.1 + Math.sin(t * 0.43) * 0.1 + (this.vx || 0) * 0.08 + idleYaw, dt);
+    this.heads.rotation.set(hp, hy, Math.sin(t * 1.3) * 0.05 - rl * 0.6 + earFlick * Math.sin(t * 9) * 0.04 + idleYaw * 0.2);
     const jw = B.jaw.step(jawT + (breath * 0.5 + 0.5) * 0.025, dt);
     this.jaw.rotation.x = jw * 0.75;
     this.maw.material.color.setRGB(2 + jw * 3, 0.6 + jw, 0.2);
@@ -1094,6 +1117,12 @@ export class Warden extends Actor {
     const shift = Math.sin(t * 0.62) * (1 - kneel);
     const breath = Math.sin(t * 1.15);
     let staffX = 0.2, staffZ = -0.1, yaw = 0, lean = 0, drop = 0;
+    const ib = this.idleBeat(dt, !key && !stagger, 3, 6.5, 2.2);
+    if (ib.on) {
+      if (ib.n === 0) { staffZ += Math.sin(ib.u * Math.PI * 2) * 0.9 * ib.p; staffX += 0.25 * ib.p; } // lazy glaive twirl
+      else if (ib.n === 1) { yaw += Math.sin(ib.u * Math.PI) * 0.22; lean += 0.03 * ib.p; W.lamps.forEach((l, i) => { l.v += Math.sin(ib.u * 20 + i) * 0.4; }); } // turns his helm to look you over, lamps rattle
+      else { drop -= 0.05 * ib.p; staffX -= 0.5 * ib.p; lean -= 0.05 * ib.p; if (ib.u > 0.55 && !this._thump) { this._thump = true; W.settle.v += 3; W.cape.a[0].v -= 3; } if (ib.u < 0.2) this._thump = false; } // plants the glaive butt with a thump
+    }
     if (key) {
       // a "gather": the weapon first pulls the other way (first 25 %), then loads toward the real wind-up pose
       const gather = Math.max(0, 1 - tg.p / 0.25) * Math.min(1, tg.p / 0.06);
