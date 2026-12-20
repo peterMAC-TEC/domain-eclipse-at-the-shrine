@@ -21,7 +21,7 @@ body.storytime .ascent, body.cinematic .ascent, body.menu-open .ascent { opacity
 /* one-line objective, centred under the ascent bar; read in a glance, gone after six seconds */
 .story-obj { position: fixed; left: 50%; top: 40px; translate: -50% 0; z-index: 6; pointer-events: none; display: flex; align-items: baseline; gap: .8em; max-width: 88vw; padding: .35em 1.2em; background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .78) 14%, rgba(6, 4, 8, .78) 86%, transparent); opacity: 0; }
 .story-obj[hidden] { display: none; }
-.story-obj.show { animation: so 6.2s ease both; }
+.story-obj.show { animation: so 6.2s var(--so-delay, 0s) ease both; }
 .story-obj small { font: 700 .54rem var(--hud, sans-serif); letter-spacing: .36em; color: var(--gold, #e7c27a); }
 .story-obj span { font: 500 .92rem var(--serif); letter-spacing: .04em; color: #f3ebe2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes so { 0% { opacity: 0; transform: translateY(-6px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
@@ -59,3 +59,4 @@ body.storytime .place-card { display: none; }
 .interlude .il-skip { opacity: 0; padding: .45em 1.1em; border: 1px solid rgba(241, 232, 226, .28); border-radius: 99px; width: max-content; margin: 0 auto; color: #e9dfd2 !important; background: rgba(6, 4, 8, .6); letter-spacing: .24em; }
 .interlude.lines .il-skip, .interlude.in .il-skip { animation: ilFade .6s 1s ease forwards; }
 @keyframes ilFade { to { opacity: .9; } }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .place-card { top: 9%; gap: .35em; } .place-card .pc-em { font-size: 1.1rem; } .place-card .pc-t { font-size: 1.2rem; } body.has-sub .place-card { top: 7%; } }

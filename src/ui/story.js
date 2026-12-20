@@ -57,7 +57,9 @@ export function chapterProgress(id, { objective = true, bar = true } = {}) {
   if (!objective || !p.objective) { o.hidden = true; return; }
   o.querySelector('span').textContent = p.objective;
   o.hidden = false; o.classList.remove('show'); void o.offsetWidth; o.classList.add('show');
-  objT = setTimeout(() => { o.hidden = true; }, 6200);
+  const late = matchMedia('(max-width: 560px), (max-height: 520px) and (pointer: coarse)').matches; // phones: wait for the place card to clear
+  o.style.setProperty('--so-delay', late ? '2.7s' : '0s');
+  objT = setTimeout(() => { o.hidden = true; }, 6300 + (late ? 2700 : 0));
 }
 export function hideStoryHud() { clearTimeout(objT); const o = $('story-obj'); if (o) o.hidden = true; const a = $('ascent'); if (a) a.hidden = true; }
 export { SPEAKERS };
