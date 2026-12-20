@@ -25,6 +25,7 @@ export function initSubtitles({ getStatus = () => '', reduced = () => false } = 
     if (el.hidden) { clearInterval(timer); el.classList.remove('typing'); document.body.classList.remove('has-sub'); return; }
     const textNode = [...el.childNodes].reverse().find((n) => n.nodeType === 3);
     document.body.classList.toggle('has-sub', getStatus() !== 'fight');
+    document.body.classList.toggle('sub-bars', ['down', 'execution', 'story'].includes(getStatus())); // letterbox bars are up: sit above them
     const who = el.querySelector('.who');
     el.classList.toggle('plated', !!who);
     const sp = who && speakerOf(who.textContent);

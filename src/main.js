@@ -251,7 +251,7 @@ function onChapter(id) {
   const opening = act && act !== shownAct && !game.demo ? act : null;
   if (act) shownAct = act;
   const beats = () => {
-    chapterProgress(id, { objective: ch.kind !== 'boon' });
+    chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
     if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) hud.titleCard(ch);
     if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }

@@ -38,3 +38,4 @@ body.storytime .story-obj, body.cinematic .story-obj { display: none; }
 .dialogue.sub .who .kj { display: grid; place-items: center; width: 1.9em; height: 1.9em; font: 700 1.5em 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; letter-spacing: 0; font-style: normal; color: #0b0608; background: var(--c); }
 .dialogue.sub em { font-style: normal; color: #ffd9a0; }
 @media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .dialogue.sub .who .kj { width: 1.6em; height: 1.6em; } }
+body.sub-bars.has-sub .dialogue.sub { bottom: calc(11vh + 20px) !important; }

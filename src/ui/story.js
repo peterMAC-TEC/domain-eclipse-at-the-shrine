@@ -44,10 +44,10 @@ export function initStory() {
 
 let objT = 0;
 /** Update the ascent bar for chapter `id` and flash its one-line objective. */
-export function chapterProgress(id, { objective = true } = {}) {
+export function chapterProgress(id, { objective = true, bar = true } = {}) {
   initStory();
   const p = PLACES[id]; const a = $('ascent'); if (!p || !a) return;
-  a.hidden = id === 'train';
+  a.hidden = id === 'train' || !bar;
   a.style.setProperty('--alt', p.alt);
   a.querySelector('.as-place').textContent = p.place;
   a.querySelectorAll('.as-mark').forEach((m) => m.classList.toggle('done', p.alt > parseFloat(m.style.getPropertyValue('--a')) / 100 + 0.005));
