@@ -264,22 +264,32 @@ export const SCULPTS = {
       s.torus([0, 0.44, -0.08], 0.26, 0.04, { color: 0x6a24b8, k: 0.02, rot: [-0.18, 0, 0] });
     },
   },
+  // the sleeve is two parts so it can bend: the upper sleeve hangs from the shoulder, the forearm + cuff + hand
+  // hang from an elbow pivot 0.72 below it (see Abbot in actors.js, where each is on its own spring chain)
   'abbot.arm': {
+    res: 44,
+    build(s) {
+      const ROBE = 0x22142c, ROBE_D = 0x120a18;
+      s.capsule([0, 0, 0], [0, -0.74, 0.03], 0.18, 0.3, { color: ROBE, k: 0.1 });
+      s.capsule([0, -0.2, 0.17], [0, -0.7, 0.24], 0.02, 0.05, { op: 'sub', color: ROBE_D, k: 0.06 }); // a fold
+    },
+  },
+  'abbot.forearm': {
     res: 52,
     build(s) {
       const ROBE = 0x22142c, ROBE_D = 0x120a18, VIOLET = 0x6a24b8, BONE = 0xe9dfd0;
-      // long hanging sleeve that flares to a wide cuff (the pivot is the shoulder)
-      s.capsule([0, 0, 0], [0, -1.45, 0.05], 0.18, 0.4, { color: ROBE, k: 0.1 });
-      s.ellipsoid([0, -1.6, 0.05], [0.36, 0.14, 0.36], { op: 'sub', k: 0.05 }); // hollow cuff
-      s.box([0, -1.47, 0.05], [0.6, 0.03, 0.6], 0, { op: 'paint', color: VIOLET });
-      s.capsule([0, -0.4, 0.18], [0, -1.35, 0.4], 0.02, 0.06, { op: 'sub', color: ROBE_D, k: 0.06 }); // a fold
+      // forearm flaring into a wide cuff (the pivot is the elbow)
+      s.capsule([0, 0, 0], [0, -0.78, 0.03], 0.29, 0.4, { color: ROBE, k: 0.1 });
+      s.ellipsoid([0, -0.9, 0.03], [0.36, 0.14, 0.36], { op: 'sub', k: 0.05 }); // hollow cuff
+      s.box([0, -0.77, 0.03], [0.6, 0.03, 0.6], 0, { op: 'paint', color: VIOLET });
+      s.capsule([0, -0.1, 0.2], [0, -0.65, 0.4], 0.02, 0.06, { op: 'sub', color: ROBE_D, k: 0.06 }); // a fold
       // long bony hand with fingers
-      s.ellipsoid([0, -1.6, 0.05], [0.1, 0.13, 0.07], { color: BONE, k: 0.04 });
+      s.ellipsoid([0, -0.9, 0.03], [0.1, 0.13, 0.07], { color: BONE, k: 0.04 });
       for (let i = 0; i < 4; i++) {
         const x = -0.06 + i * 0.04;
-        s.capsule([x, -1.68, 0.06], [x * 1.3, -1.93 + Math.abs(i - 1.5) * 0.03, 0.1], 0.022, 0.012, { color: BONE, k: 0.02 });
+        s.capsule([x, -0.98, 0.04], [x * 1.3, -1.23 + Math.abs(i - 1.5) * 0.03, 0.08], 0.022, 0.012, { color: BONE, k: 0.02 });
       }
-      s.capsule([0.08, -1.6, 0.08], [0.14, -1.78, 0.14], 0.022, 0.014, { color: BONE, k: 0.02 }); // thumb
+      s.capsule([0.08, -0.9, 0.06], [0.14, -1.08, 0.12], 0.022, 0.014, { color: BONE, k: 0.02 }); // thumb
     },
   },
 

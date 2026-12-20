@@ -118,7 +118,12 @@ const MOVES = {
   execCaught: () => ({ dur: 99, hold: true, fadeIn: 0.12, fadeOut: 0.4, keys: [K(0), K(0.2, { ...twoHand([-0.1, 0.38, 0.1], [0, 0.95, 0.2]), ch: [-0.3, 0, 0.05], hd: [-0.3, 0, 0], hip: [0, -0.1, -0.08] }, 'out5')] }),
   execStruggle: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.4, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.9, 0.4]), ch: [0.2, 0, 0.05], hd: [0.0, 0, 0], hip: [0, -0.22, 0.05], fR: [-0.08, 0, 0.22], fL: [0.13, 0, -0.25] }, 'io'), K(1.3, { ...twoHand([-0.08, 0.1, 0.35], [0, 0.6, 0.8]), ch: [0.4, 0, 0.05], hd: [0.2, 0, 0], hip: [0, -0.3, 0.05], fR: [-0.08, 0, 0.26], fL: [0.13, 0, -0.3] }, 'io')] }),
   execKneel: () => ({ dur: 99, hold: true, fadeIn: 0.45, fadeOut: 0.5, keys: [K(0), K(0.6, kneelPose({ ch: [0.34, 0, 0], hd: [0.32, 0, 0] }), 'io5')] }),
-  dissolve: () => ({ dur: 99, hold: true, fadeIn: 0.5, fadeOut: 0.5, keys: [K(0), K(0.9, kneelPose({ ch: [0.5, 0, 0], sp: [0.18, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.3, 0.05], hR: [-0.1, -0.5, 0.2], bd: [0, -1, 0.1] }), 'io5')] }),
+  // released into light: no tumble. From the kneel he lets go slowly, the sword hand opens, the head lifts and the whole
+  // body settles with a long, soft sag (nothing snaps, every channel eases on its own schedule)
+  dissolve: () => ({ dur: 99, hold: true, fadeIn: 0.9, fadeOut: 0.6, keys: [K(0),
+    K(0.7, kneelPose({ ch: [0.38, 0, 0.03], hd: [0.3, 0, 0.05], hR: [-0.1, -0.46, 0.26], hL: [0.2, -0.3, 0.2] }), 'io5'),
+    K(1.8, kneelPose({ ch: [0.3, 0, 0.05], sp: [0.12, 0, 0.02], hd: [-0.12, 0.1, 0.06], hip: [0, -0.31, 0.03], hR: [-0.1, -0.52, 0.2], hL: [0.14, -0.4, 0.14], bd: [0, -1, 0.1], bw: 0.4 }), 'io5'),
+    K(3.2, kneelPose({ ch: [0.34, 0, 0.04], sp: [0.14, 0, 0.02], hd: [-0.2, 0.06, 0.04], hip: [0, -0.32, 0.03], hR: [-0.12, -0.55, 0.18], hL: [0.1, -0.44, 0.1], bd: [0, -1, 0.1], bw: 0.2 }), 'io5')] }),
   death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.25, -0.04], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.32, 0.08] }), 'io5')] }),
   victory: () => ({ dur: 99, hold: true, fadeIn: 0.4, fadeOut: 0.5, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5')] }),
   dodgeL: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
