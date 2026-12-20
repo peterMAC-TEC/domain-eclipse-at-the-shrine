@@ -195,7 +195,7 @@ function surfMat(color, kind = 0, o = {}) {
         #if SURF == 1
           float macro = fbm3(q*.05), mid = fbm3(q*.42+4.), fine = fbm3(q*3.4+9.), grain = N2(q*13.);
           float slope = 1. - clamp(wn.y,0.,1.);
-          vec3 dirt = vec3(.062,.052,.05), moss = vec3(.034,.062,.046), leaf = vec3(.085,.045,.042), rock = vec3(.075,.078,.095);
+          vec3 dirt = vec3(.095,.082,.078), moss = vec3(.05,.092,.066), leaf = vec3(.12,.065,.06), rock = vec3(.095,.1,.12);
           float mossK = smoothstep(.36,.6, macro*.75 + mid*.45);
           c = mix(dirt, moss, mossK);
           c = mix(c, leaf, smoothstep(.55,.82,mid)*.55*(1.-mossK*.4));
@@ -207,7 +207,7 @@ function surfMat(color, kind = 0, o = {}) {
           c = mix(c, vec3(.34,.2,.24)*(.5+fine), petals*.55);
           float puddle = smoothstep(.56,.64, macro*.6+mid*.4) * (1.-alt);
           c *= 1. - .35*puddle - .25*uWet*smoothstep(.3,.6,macro);
-          sWet = puddle*uWet; sH = macro*.4 + mid*.35 + fine*.35 + grain*.1; sBump = 3.2;
+          sWet = puddle*uWet*.4; sH = macro*.4 + mid*.35 + fine*.35 + grain*.1; sBump = 1.3;
           diffuseColor.rgb = c;
         #elif SURF == 2
           vec2 g = q*vec2(1./1.7, 1./1.15); float row = floor(g.y); g.x += mod(row,2.)*.5 + h21(vec2(row,3.))*.7;
@@ -258,7 +258,8 @@ function surfMat(color, kind = 0, o = {}) {
         if (sWet > .02) {
           vec3 vd = normalize(vViewPosition); vec3 rv = inverseTransformDirection(reflect(-vd, normal), viewMatrix);
           float fr = .05 + .95*pow(1. - clamp(dot(normal, vd), 0., 1.), 4.);
-          totalEmissiveRadiance += skyRefl(vec3(rv.x, abs(rv.y)*.9+.02, rv.z)) * fr * sWet * .34;
+          vec3 rf = skyRefl(vec3(rv.x, abs(rv.y)*.9+.02, rv.z)); rf = mix(vec3(dot(rf, vec3(.3,.59,.11))), rf, .6);
+          totalEmissiveRadiance += min(rf, vec3(1.6)) * fr * sWet * .26;
         }`);
   };
   return m;
@@ -415,7 +416,7 @@ function makeHall({ w = 14, d = 9, h = 4.6, roofH = 3.2 } = {}) {
   mk(box(w + 1.0, 0.2, 0.4, 0, 0, 0), M.lacquer, 0, 0.9 + h * 0.62, front);
   mk(box(w, 0.22, 1.5, 0, 0, 0), M.wood, 0, 1.0, front - 0.2); // porch deck
   // sliding doors, dim warm paper
-  const paper = new THREE.MeshStandardMaterial({ color: 0x1a1008, emissive: new THREE.Color(1.0, 0.6, 0.3), emissiveIntensity: 0.16, roughness: 1 });
+  const paper = new THREE.MeshStandardMaterial({ color: 0x1a1008, emissive: new THREE.Color(1.0, 0.6, 0.3), emissiveIntensity: 0.11, roughness: 1 });
   for (let i = 0; i < 8; i++) for (const k of [0.25, 0.5, 0.75]) mk(box(0.04, h * 0.62, 0.14, 0, 0, 0), M.darkWood, -w / 2 + (i + k) * (w / 8), 0.9 + h * 0.3 + 0.2, front - 0.2);
   for (let i = 0; i < 8; i++) mk(box(w / 8 - 0.18, h * 0.62, 0.1, 0, 0, 0), paper, -w / 2 + (i + 0.5) * (w / 8), 0.9 + h * 0.3 + 0.2, front - 0.25);
   // temple steps
@@ -631,7 +632,7 @@ export class World {
   }
 
   buildLights() {
-    this.ambient = new THREE.AmbientLight(0x2a3252, 0.6);
+    this.ambient = new THREE.AmbientLight(0x2a3252, 0.8);
     this.hemi = new THREE.HemisphereLight(0x4b5a8c, 0x2a1519, 0.8);
     // red eclipse light rakes in from the horizon behind the pilgrim's goal, cold moonlit fill comes over the shoulder
     this.key = new THREE.DirectionalLight(0xc2433c, 1.2);
@@ -717,7 +718,7 @@ export class World {
     const kerbs = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), M.rock, 420);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     let ki = 0;
-    for (let z = 8; z > -178 && ki < 418; z -= 0.9 + r() * 0.5) for (const s of [-1, 1]) {
+    for (let z = 8; z > -126 && ki < 418; z -= 0.9 + r() * 0.5) for (const s of [-1, 1]) {
       const x = s * (2.5 + r() * 0.25), sc = 0.28 + r() * 0.3;
       e.set(r() * 3, r() * 3, r() * 3); q.setFromEuler(e);
       m4.compose(new THREE.Vector3(x, terrainY(z) - 0.02, z), q, new THREE.Vector3(sc * 1.5, sc * 0.55, sc * 1.1));
@@ -1344,8 +1345,8 @@ export class World {
     fog.color.copy(this.fogColor).lerp(dawnCol, dawn * 0.85).lerp(domCol, domain * 0.92);
     fog.density = this.mood.density * (1 - dawn * 0.4) * (1 + domain * 0.5);
     const sky = this.skyFlash || 0; // lightning in the clouds lights the whole scene for a moment
-    this.ambient.intensity = (0.62 + dawn * 1.0 + sky * 0.8) * (1 + smooth(-100, -176, cam.z) * 0.12);
-    this.hemi.intensity = 0.82 + dawn * 1.1 - domain * 0.35 + sky * 1.5;
+    this.ambient.intensity = (0.85 + dawn * 1.0 + sky * 0.8) * (1 + smooth(-100, -176, cam.z) * 0.12);
+    this.hemi.intensity = 1.0 + dawn * 1.1 - domain * 0.35 + sky * 1.5;
     this.key.intensity = 1.25 + dawn * 1.3 - domain * 0.8;
     this.fill.intensity = (0.95 + sky * 0.8) * (1 - domain * 0.7) + dawn * 0.5;
 

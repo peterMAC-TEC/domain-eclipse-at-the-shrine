@@ -8,10 +8,10 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 
 const GradeShader = {
   uniforms: {
-    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.55 }, uChroma: { value: 0.0006 },
+    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.62 }, uChroma: { value: 0.0006 },
     uHit: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uDomain: { value: 0 },
-    uInk: { value: 0 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
-    uSpeed: { value: 0 }, uInvert: { value: 0 }, uSat: { value: 1.12 },
+    uInk: { value: 0 }, uGrain: { value: 0.03 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0 },
+    uSpeed: { value: 0 }, uInvert: { value: 0 }, uSat: { value: 0.94 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: /* glsl */ `
@@ -32,10 +32,15 @@ const GradeShader = {
       col *= 1. - uDim*.65;
       col = mix(col, col*vec3(.78,.55,1.3) + vec3(.02,0.,.06), uDomain*.55);
       col += uFlashColor * uFlash;
-      // cel-ish grade: saturation lift + gentle contrast curve
+      // grade: restrained saturation, split-toned (cold teal-blue shadows, dusty rose highlights), gentle S-curve,
+      // then a soft lift so blacks never crush to flat nothing
       float lum = dot(col, vec3(.299,.587,.114));
       col = mix(vec3(lum), col, uSat);
-      col = col * (1.0 + .08 * (1. - lum));
+      float sh = 1. - smoothstep(.0, .35, lum), hi = smoothstep(.35, 1.4, lum);
+      col = mix(col, col * vec3(.86,.97,1.14) + vec3(.004,.008,.016), sh * .55);
+      col = mix(col, col * vec3(1.06,.97,.93), hi * .4);
+      col = max(col, vec3(0.));
+      col = col * (1.0 + .06 * (1. - lum)) + vec3(.006,.006,.012);
       // radial speed lines when an attack is about to land
       float ang = atan(c.y, c.x);
       float sl = step(.9, hash(vec2(floor(ang*40.), floor(uTime*9.))));
@@ -44,7 +49,9 @@ const GradeShader = {
       // solid black shape for several frames and read as the enemy vanishing on hit.) Colours and silhouettes stay readable.
       vec3 pop = clamp((col - .5) * 1.45 + .5, 0., 1.6) * 1.08;
       col = mix(col, pop, uInvert * .85);
-      col += (hash(vUv*uRes + fract(uTime)) - .5) * uGrain;
+      float gl = 1. - smoothstep(.0, .8, lum) * .6; // grain lives in the shadows, like film
+      vec3 gr = vec3(hash(vUv*uRes + fract(uTime)), hash(vUv*uRes*1.3 + fract(uTime*1.7) + 3.1), hash(vUv*uRes*.9 + fract(uTime*.6) + 7.7)) - .5;
+      col += (gr * vec3(.7,.55,1.) + (gr.r) * .5) * uGrain * gl;
       gl_FragColor = vec4(col, 1.);
     }`,
 };
@@ -65,7 +72,7 @@ export class Post {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = clamp(c, 0.0, 48.0); }',
     }));
-    this.bloom = new UnrealBloomPass(size.clone().multiplyScalar(0.5), 0.55, 0.62, 0.9) /* higher threshold + tighter radius: bodies stay crisp, only lights and FX glow */;
+    this.bloom = new UnrealBloomPass(size.clone().multiplyScalar(0.5), 0.55, 0.5, 1.0) /* higher threshold + tighter radius: bodies stay crisp, only lights and FX glow */;
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     this.composer.addPass(this.grade);
