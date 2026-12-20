@@ -72,6 +72,9 @@ export class BossBrain {
     const guardCd = Math.max(0, (g.cd.guard || 0) - g.t);
     const charging = g.charging || 0;
     const fav = favourite(g);
+    // adapt: how much of its reading of you it may use. Bounded by difficulty, lower on the first boss, and lower again
+    // each time you fall in the same chapter, so the adaptive AI stays visible but never makes an early fight unfair.
+    const ad = (d.adapt ?? 1) * (g.chapter?.id === 'rival' ? 0.7 : 1);
     let best = null;
     for (const key of pool) {
       const a = ATTACKS[key];
@@ -88,22 +91,22 @@ export class BossBrain {
       if ((this.value[key] ?? 0) > 0.6 && (this.tries[key] || 0) >= 2) why.push('it keeps landing this one');
       // can't block right now: blockable attacks are free hits
       const lands = Math.max(0.7, a.lead * d.lead - 0.12 * (g.phase - 1)); // same warning time the engine gives
-      if (guardCd > lands + 0.05 && !a.unblockable && !a.perfectOnly) { s += (this.bait ? 1.4 : 0.7) * d.iq; why.push('your Shield is recharging'); }
+      if (guardCd > lands + 0.05 && !a.unblockable && !a.perfectOnly) { s += (this.bait ? 1.4 : 0.7) * d.iq * ad; why.push('your Shield is recharging'); }
       // variety: a move it just used twice is worth less (and easier to read)
       if (this.history.slice(-2).every((k) => k === key)) s -= 0.45;
       // you block a lot: answer with what a block does not solve
       if (h.block > 0.45) {
-        if (a.unblockable) { s += 0.6; why.push('you block too much'); }
-        if (a.perfectOnly) { s += 0.4; why.push('you block too much'); }
-        if (a.followUp) s += 0.3;
+        if (a.unblockable) { s += 0.6 * ad; why.push('you block too much'); }
+        if (a.perfectOnly) { s += 0.4 * ad; why.push('you block too much'); }
+        if (a.followUp) s += 0.3 * ad;
       }
       // you dodge a lot: double strikes catch the second step
-      if (h.dodge > 0.4 && a.followUp) { s += 0.45; why.push('you dodge too much'); }
+      if (h.dodge > 0.4 && a.followUp) { s += 0.45 * ad; why.push('you dodge too much'); }
       // a Fireball is charging: interrupt with the fastest thing it has
-      if (charging > 0.2) { s += (1.6 - a.lead) * 0.8 * (this.plan?.focus === 'punish-charge' ? 1.6 : 1); if (a.lead < 1.5) why.push('you are charging'); }
+      if (charging > 0.2) { s += (1.6 - a.lead) * 0.8 * ad * (this.plan?.focus === 'punish-charge' ? 1.6 : 1); if (a.lead < 1.5) why.push('you are charging'); }
       // finish a weak player, break a long Seal streak
-      if (g.health < 35) s += a.damage / 60;
-      if (g.streak >= 4) { s += (2.4 - a.lead) * 0.5; if (a.lead < 1.6) why.push('your Seal is nearly full'); }
+      if (g.health < 35) s += (ad >= 0.9 ? 1 : -1) * a.damage / 70; // finish a weak player only on the hard setting; otherwise ease off
+      if (g.streak >= 4) { s += (2.4 - a.lead) * 0.5 * ad; if (a.lead < 1.6) why.push('your Seal is nearly full'); }
       // Ward only makes sense against a favourite
       if (key === 'ward') s += fav.share > 0.5 ? 0.5 : -0.8;
       // a little unpredictability; more on easier settings
@@ -128,9 +131,9 @@ export class BossBrain {
     // Shield bait: you just blocked, so your Shield is recharging. Time the next (still fully telegraphed)
     // attack to land before it is back: dodge it, or eat it. Never closer than the normal minimum warning.
     const guardCd = Math.max(0, (g.cd.guard || 0) - g.t);
-    const punish = Math.min(1, d.punish + (this.plan?.focus === 'bait-shield' ? 0.2 * d.iq : 0));
+    const punish = Math.min(1, (d.punish + (this.plan?.focus === 'bait-shield' ? 0.2 * d.iq : 0)) * (d.adapt ?? 1));
     if (punish && guardCd > 1.2 && rand() < punish) {
-      gap = Math.min(gap, 0.35); // pick the next move while the Shield is still recharging
+      gap = Math.min(gap, g.diff.adapt >= 0.9 ? 0.35 : 0.9); // pick the next move while the Shield is still recharging
       this.bait = true;
     } else this.bait = false;
     return gap;

@@ -3,19 +3,19 @@
 export const TECHNIQUES = {
   // Gesture system v1.0 ("4 + 1"). Ids are internal and stable; names, signs and keys are what the player sees.
   red: {
-    name: 'Fireball', key: '1', cost: 22, cooldown: 2.0, damage: 110, poise: 16, glyph: '✹', color: '#ff7a2a',
+    name: 'Fireball', key: '1', cost: 20, cooldown: 1.8, damage: 120, poise: 16, glyph: '✹', color: '#ff7a2a',
     sign: 'Open palm — hold to charge, thrust to launch', short: '✋ Open palm', blurb: 'Hold the palm to charge a bigger fireball (up to +60%), then thrust it forward. Either hand.',
   },
   blue: {
-    name: 'Singularity', key: '2', cost: 30, cooldown: 4.6, damage: 150, poise: 14, glyph: '◉', color: '#5a9aff',
+    name: 'Singularity', key: '2', cost: 28, cooldown: 4.2, damage: 160, poise: 14, glyph: '◉', color: '#5a9aff',
     sign: 'L — index finger and thumb', short: 'L-sign', blurb: 'A gravity sphere that pulls everything to its centre. Breaks shields and drags Kagero out of a Substitution.',
   },
   guard: {
-    name: 'Shield', key: '3', cost: 15, cooldown: 2.4, damage: 0, poise: 0, glyph: '◇', color: '#5ad8c8',
+    name: 'Shield', key: '3', cost: 12, cooldown: 1.6, damage: 0, poise: 0, glyph: '◇', color: '#5ad8c8',
     sign: 'Closed fist', short: '✊ Fist', blurb: 'An energy barrier around Ren. Raise it late for a Perfect Block and a counter.',
   },
   slash: {
-    name: 'Sever', key: '4', cost: 11, cooldown: 0.9, damage: 62, poise: 22, glyph: '⟋', color: '#ffa0c8',
+    name: 'Sever', key: '4', cost: 10, cooldown: 0.9, damage: 68, poise: 22, glyph: '⟋', color: '#ffa0c8',
     sign: 'V — index and middle finger', short: '✌ V-sign', blurb: 'A supernatural slash that cuts through armour and Afterimages.',
   },
   domain: {
@@ -26,47 +26,47 @@ export const TECHNIQUES = {
 
 // Enemy attacks. `lead` is the telegraph time before the strike lands.
 export const ATTACKS = {
-  cleave:  { name: 'Grave Cleave',   lead: 1.55, damage: 21, hint: 'Time your Shield' },
-  descent: { name: 'Black Descent',  lead: 2.12, damage: 32, hint: 'Heavy — block or take a lot' },
-  rapture: { name: 'Twin Rapture',   lead: 1.85, damage: 17, followUp: 0.84, followDamage: 14, hint: 'Two strikes — block the first, then again' },
-  ward:    { name: 'Ashen Ward',     lead: 1.8,  damage: 15, hint: 'It will resist your favourite technique' },
-  sweep:   { name: 'Lantern Sweep',  lead: 1.2,  damage: 18, hint: 'Fast — be ready' },
-  toll:    { name: 'Eclipse Toll',   lead: 2.35, damage: 22, followUp: 1.05, followDamage: 30, hint: 'The second bell hits hardest' },
-  dash:    { name: 'Lightning Dash', lead: 1.1,  damage: 16, hint: 'Very fast — guard early, or dodge (A / D) at the last moment' },
-  mirage:  { name: 'Afterimage',     lead: 2.2,  damage: 34, counter: 'slash', hint: 'Only one of them is real — Sever cuts through' },
-  splitter: { name: 'Heaven Splitter', lead: 2.3, damage: 30, hint: 'Huge horizontal slash — Shield late, or dodge' },
-  stormfall: { name: 'Stormfall',    lead: 1.9,  damage: 26, counter: 'dodge', unblockable: true, hint: 'Lightning marks the ground — step out of the lit lanes (A / D)' },
-  roar:    { name: 'Tailed Roar',    lead: 2.7,  damage: 40, perfectOnly: true, hint: 'Only a Perfect Block holds the line' },
+  cleave:  { name: 'Grave Cleave',   lead: 1.8, damage: 17, hint: 'Time your Shield' },
+  descent: { name: 'Black Descent',  lead: 2.3, damage: 26, hint: 'Heavy — block or take a lot' },
+  rapture: { name: 'Twin Rapture',   lead: 2.05, damage: 14, followUp: 1.0, followDamage: 11, hint: 'Two strikes — block the first, then again' },
+  ward:    { name: 'Ashen Ward',     lead: 2.0,  damage: 12, hint: 'It will resist your favourite technique' },
+  sweep:   { name: 'Lantern Sweep',  lead: 1.5,  damage: 14, hint: 'Fast — be ready' },
+  toll:    { name: 'Eclipse Toll',   lead: 2.5, damage: 18, followUp: 1.2, followDamage: 24, hint: 'The second bell hits hardest' },
+  dash:    { name: 'Lightning Dash', lead: 1.45, damage: 13, hint: 'Very fast — guard early, or dodge (A / D) at the last moment' },
+  mirage:  { name: 'Afterimage',     lead: 2.4,  damage: 26, counter: 'slash', hint: 'Only one of them is real — Sever cuts through' },
+  splitter: { name: 'Heaven Splitter', lead: 2.5, damage: 24, hint: 'Huge horizontal slash — Shield late, or dodge' },
+  stormfall: { name: 'Stormfall',    lead: 2.2,  damage: 20, counter: 'dodge', unblockable: true, hint: 'Lightning marks the ground — step out of the lit lanes (A / D)' },
+  roar:    { name: 'Tailed Roar',    lead: 2.9,  damage: 32, perfectOnly: true, hint: 'Only a Perfect Block holds the line' },
 };
 
 export const WRAITHS = {
-  hollow:  { name: 'Hollow Wraith',  hp: 83,  shield: 0, bite: 3.3, firstBite: 5.5, damage: 15, tag: '' },
-  swift:   { name: 'Swift Wraith',   hp: 60,  shield: 0, bite: 2.1, firstBite: 3.8, damage: 11, tag: 'Fast' },
-  armored: { name: 'Armored Wraith', hp: 90,  shield: 90, bite: 3.0, firstBite: 5.5, damage: 17, tag: 'Resists Fireball · use Singularity or Sever' },
+  hollow:  { name: 'Hollow Wraith',  hp: 70,  shield: 0, bite: 3.8, firstBite: 6.5, damage: 11, tag: '' },
+  swift:   { name: 'Swift Wraith',   hp: 50,  shield: 0, bite: 2.7, firstBite: 4.6, damage: 8, tag: 'Fast' },
+  armored: { name: 'Armored Wraith', hp: 80,  shield: 70, bite: 3.4, firstBite: 6.2, damage: 12, tag: 'Resists Fireball · use Singularity or Sever' },
 };
 
 // `rounds`: how many rounds the fight is shown as. The first two bosses are one quick round each (their attacks
 // still sharpen as their health drops, without a break between rounds); the last two are fought over three rounds.
 export const ENEMIES = {
   beast: {
-    name: 'THE FOURFOLD BEAST', element: 'FIRE', hue: '#ff5a2a', kanji: '炎', epithet: 'Four souls, one hunger. Its tails multiply as it burns.', hp: 1900, rounds: 1, shield: 0, poise: 300, first: 3.15,
+    name: 'THE FOURFOLD BEAST', element: 'FIRE', hue: '#ff5a2a', kanji: '炎', epithet: 'Four souls, one hunger. Its tails multiply as it burns.', hp: 1650, rounds: 1, shield: 0, poise: 260, first: 3.6,
     phaseNames: ['I / PACK', 'II / PACK', 'III / PACK'],
-    pattern: ['rapture', 'descent'], intervals: [0, 3.1, 2.55, 1.95],
+    pattern: ['rapture', 'descent'], intervals: [0, 3.5, 3.0, 2.5],
   },
   rival: {
-    name: 'KAGERO, THE SHADOW HEIR', element: 'LIGHTNING', hue: '#5ac8ff', kanji: '雷', epithet: 'He strikes before the thunder lands. Guard early.', hp: 1500, rounds: 1, shield: 0, poise: 240, execution: true, execThreshold: 0.3, first: 2.6,
+    name: 'KAGERO, THE SHADOW HEIR', element: 'LIGHTNING', hue: '#5ac8ff', kanji: '雷', epithet: 'He strikes before the thunder lands. Guard early.', hp: 1100, rounds: 1, shield: 0, poise: 190, execution: true, execThreshold: 0.35, first: 3.8,
     phaseNames: ['I / BLADE', 'II / CLONES', 'III / STORM EYES'],
-    pattern: ['dash', 'rapture', 'dash', 'cleave'], intervals: [0, 2.6, 2.1, 1.7],
+    pattern: ['dash', 'rapture', 'dash', 'cleave'], intervals: [0, 3.5, 2.9, 2.4],
   },
   warden: {
-    name: 'THE LANTERN WARDEN', element: 'SPIRIT JADE', hue: '#40ff9a', kanji: '翠', epithet: 'Keeper of the stair. Break the lantern shield first.', hp: 2600, rounds: 3, shield: 320, poise: 280, first: 2.5,
+    name: 'THE LANTERN WARDEN', element: 'SPIRIT JADE', hue: '#40ff9a', kanji: '翠', epithet: 'Keeper of the stair. Break the lantern shield first.', hp: 2300, rounds: 3, shield: 260, poise: 250, first: 3.2,
     phaseNames: ['I / GUARDED', 'II / GUARDED', 'III / BROKEN'],
-    pattern: ['sweep', 'cleave', 'sweep', 'descent'], intervals: [0, 2.7, 2.3, 1.9],
+    pattern: ['sweep', 'cleave', 'sweep', 'descent'], intervals: [0, 3.2, 2.7, 2.3],
   },
   abbot: {
-    name: 'THE HOLLOW ABBOT', element: 'VOID', hue: '#b060ff', kanji: '虚', epithet: 'He called the eclipse. Ring the bell before dawn.', hp: 4200, rounds: 3, shield: 0, poise: 380, first: 2.7,
+    name: 'THE HOLLOW ABBOT', element: 'VOID', hue: '#b060ff', kanji: '虚', epithet: 'He called the eclipse. Ring the bell before dawn.', hp: 3800, rounds: 3, shield: 0, poise: 340, first: 3.2,
     phaseNames: ['I / VESSEL', 'II / VEIL', 'III / HOLLOW'],
-    pattern: ['descent', 'cleave'], intervals: [0, 3.1, 2.55, 1.95],
+    pattern: ['descent', 'cleave'], intervals: [0, 3.5, 3.0, 2.4],
   },
 };
 
@@ -218,9 +218,11 @@ export const BOONS = [
 export const DIFFICULTY = {
   // iq: how often the brain overrules the script. learn: how fast it learns you. explore: randomness.
   // pace: gap between attacks. chain: chance of a quick follow-on attack. jitter: timing variation (never shorter).
-  peace: { label: 'Peace', note: 'Relaxed: long warnings, extra health. Bosses mostly follow their script.', lead: 1.4, taken: 0.6, regen: 1.25, health: 140, boss: 0.85, iq: 0.15, learn: 0.1, explore: 1.2, pace: 1.3, chain: 0, jitter: 0, punish: 0 },
-  mid:   { label: 'Mid',   note: 'The intended fight. Bosses learn your habits and punish them.',         lead: 1.0, taken: 1.0, regen: 1.0,  health: 100, boss: 1.0,  iq: 0.8,  learn: 0.3, explore: 0.3, pace: 0.95, chain: 0.16, jitter: 0.15, punish: 0.3 },
-  lapse: { label: 'Lapse', note: 'Ruthless: short warnings, harder hits. Bosses play to win.',            lead: 0.84, taken: 1.3, regen: 0.9,  health: 100, boss: 1.2,  iq: 0.95, learn: 0.45, explore: 0.12, pace: 0.88, chain: 0.22, jitter: 0.25, punish: 0.55 },
+  // adapt: ceiling on the brain's situational bonuses (the adaptive AI stays visible, but bounded so early fights stay fair).
+  // mercy: extra leniency per life lost in the same chapter (longer warnings, softer hits, less boss health).
+  peace: { label: 'Peace', note: 'Relaxed: long warnings, extra health, soft hits. Bosses mostly follow their script.', lead: 1.45, taken: 0.55, regen: 1.5, health: 150, boss: 0.75, iq: 0.15, learn: 0.1, explore: 1.2, pace: 1.3, chain: 0, jitter: 0, punish: 0, adapt: 0.4, mercy: 1.5 },
+  mid:   { label: 'Mid',   note: 'Forgiving by default: generous warnings and blocks. Bosses still learn your habits, gently.', lead: 1.2, taken: 0.72, regen: 1.3, health: 120, boss: 0.85, iq: 0.55, learn: 0.22, explore: 0.5, pace: 1.12, chain: 0.05, jitter: 0.06, punish: 0.1, adapt: 0.6, mercy: 1 },
+  lapse: { label: 'Lapse', note: 'Ruthless: short warnings, harder hits. Bosses play to win.', lead: 0.9, taken: 1.2, regen: 0.95, health: 100, boss: 1.15, iq: 0.95, learn: 0.4, explore: 0.15, pace: 0.9, chain: 0.2, jitter: 0.22, punish: 0.5, adapt: 1, mercy: 0.5 },
 };
 // saves from before the rename
 export const DIFFICULTY_ALIAS = { wanderer: 'peace', pilgrim: 'mid', penitent: 'lapse' };
@@ -263,5 +265,5 @@ export const RANKS = [
 
 export const defaultStats = () => ({
   maxHealth: 100, regen: 1, cdMul: 1, dmgMul: 1, armor: 1, streakWindow: 5,
-  perfectWindow: 0.45, blockEnergy: 12, perfectEnergy: 26, healOnKill: 0, sliceHits: 1,
+  perfectWindow: 0.6, blockEnergy: 16, perfectEnergy: 30, healOnKill: 0, sliceHits: 1,
 });
