@@ -151,7 +151,7 @@ export class Skel {
       b[`LowerArm_${s}`].quaternion.copy(qU.clone().invert().multiply(qF));
       // hand: wrist euler on top of the forearm, blended toward blade aim (right hand; left hand when two-handed)
       let qH = qF.clone().multiply(eul(s === 'L' ? p.wL : p.wR));
-      const w = s === 'R' ? p.bw : Math.max(p.th * p.bw, 0);
+      const w = s === 'R' ? p.bw : Math.max(p.th * p.th * p.bw, 0); // squared: the off-hand's blend toward the blade aim is tiny while the grip is loose (no slerp branch flips)
       if (w > 0) qH = qH.slerp(qBR, w);
       b[`Hand_${s}`].position.copy(rp[`Hand_${s}`]);
       b[`Hand_${s}`].quaternion.copy(qF.clone().invert().multiply(qH));

@@ -420,13 +420,13 @@ export class Animator {
     // keep the legs inside the range the hakama skin can take without tearing into flat panels
     for (const f of [out.fL, out.fR]) { f[2] = Math.max(-0.34, Math.min(0.42, f[2])); f[0] = Math.max(-0.4, Math.min(0.4, f[0])); }
     this.pose = out;
+    // floor guard for the blade: after the solve, lift the hands by any deficit (capped per frame)
     this.skel.apply(out);
-    // the blade never goes through the floor: measure the tip after the solve and lift the hands by any deficit
     if (this.tipFn && this.atk.w > 0.05) {
       for (let it = 0; it < 2; it++) {
         const y = this.tipFn();
         if (y == null || y > 0.03) break;
-        const up = (0.03 - y) / Math.max(1e-3, this.rig.scene.scale.x) * 1.15;
+        const up = Math.min(0.4, (0.03 - y) / Math.max(1e-3, this.rig.scene.scale.x) * 1.15);
         out.hR[1] += up; out.hL[1] += up * out.th;
         this.skel.apply(out);
       }
@@ -435,12 +435,12 @@ export class Animator {
   }
 
   /**
-   * Last line of defence against a pop: no limb bone may turn faster than ~2400 deg/s (40 deg per frame at 60 fps).
+   * Last line of defence against a pop: no limb bone may turn faster than ~1500 deg/s (25 deg per frame at 60 fps).
    * IK elbow-plane flips and keyframe jumps that would snap a forearm in one frame are spread over a few frames instead.
    */
   limitSpin(dt) {
     if (dt < 1e-4) return;
-    const maxA = (2400 * Math.PI / 180) * Math.max(dt, 1 / 90);
+    const maxA = (1500 * Math.PI / 180) * Math.max(dt, 1 / 90);
     const prev = this._lq || (this._lq = {});
     for (const n of LIMB_BONES) {
       const b = this.skel.b[n];
@@ -448,7 +448,7 @@ export class Animator {
       const q = prev[n];
       if (q) {
         const ang = q.angleTo(b.quaternion);
-        if (ang > maxA && ang < 3.0) b.quaternion.copy(q.clone().rotateTowards(b.quaternion, maxA));
+        if (ang > maxA) b.quaternion.copy(q.clone().rotateTowards(b.quaternion, maxA));
         q.copy(b.quaternion);
       } else prev[n] = b.quaternion.clone();
     }
