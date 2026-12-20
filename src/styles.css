@@ -81,7 +81,7 @@ body.in-run .brand, body:has(#intro:not([hidden])) .brand { display: none; }
 
 /* ---------------------------------------------------------------- meters */
 .meter { position: relative; height: 6px; border-radius: 1px; background: rgba(255, 255, 255, .09); overflow: hidden; border: 1px solid rgba(255, 255, 255, .07); }
-.meter i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, #b8321f, #ff7a55); transition: width .15s linear; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, #b8321f, #ff7a55); transition: width .28s cubic-bezier(.2, .7, .2, 1); }
 .meter.mana i { background: linear-gradient(90deg, #4b46c9, #a898ff); }
 .meter.small { height: 5px; } .meter.shield i { background: linear-gradient(90deg, #c88a1e, #ffd27a); }
 
