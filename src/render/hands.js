@@ -37,6 +37,7 @@ function makeArm(side) {
   wrap.frustumCulled = sleeve.frustumCulled = false;
   const hem = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 6, 28), glow(0xd0182a, 1.4));
   hem.frustumCulled = false;
+  hem.visible = false;
   group.add(wrap, sleeve, hem);
   const pts = Array.from({ length: ARM_RINGS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), init: false }));
   return { group, wrap, sleeve, hem, pts, side, sway: 0 };
@@ -99,8 +100,9 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
         pos.array[k3] = _a.c.x + _a.N.x * cx + _a.B.x * sy;
         pos.array[k3 + 1] = _a.c.y + _a.N.y * cx + _a.B.y * sy;
         pos.array[k3 + 2] = _a.c.z + _a.N.z * cx + _a.B.z * sy;
-        if (kind === 'sleeve') { col.array[k3] = 0.1 * shade + 0.015; col.array[k3 + 1] = 0.085 * shade + 0.012; col.array[k3 + 2] = 0.2 * shade + 0.03; }
-        else { col.array[k3] = 0.9 * shade; col.array[k3 + 1] = 0.84 * shade; col.array[k3 + 2] = 0.72 * shade; }
+        if (kind === 'sleeve') { const band = u < 0.025 ? 1 : 0; // the red trim is painted into the cloth, so it can never tilt away from it
+          col.array[k3] = band ? 0.62 * shade : 0.1 * shade + 0.015; col.array[k3 + 1] = band ? 0.03 : 0.085 * shade + 0.012; col.array[k3 + 2] = band ? 0.06 : 0.2 * shade + 0.03; }
+        else { col.array[k3] = 0.86 * shade; col.array[k3 + 1] = 0.55 * shade; col.array[k3 + 2] = 0.46 * shade; } // forearm in the hand's skin tone
       }
     }
     pos.needsUpdate = true; col.needsUpdate = true;
@@ -301,7 +303,7 @@ export class Hands {
     // portrait phones: a narrow view and a tall HUD at the bottom. Bring the hands in from the edges and up above
     // the technique cards, or Ren's casting happens entirely off screen.
     const tall = clamp((0.95 - aspect) / 0.45);
-    const fx = 1 - 0.5 * tall, fy = 0.0 * tall, fz = 0.0 * tall;
+    const fx = 1 - 0.68 * tall, fy = -0.02 * tall, fz = 0.0 * tall;
     this.flinchT = Math.max(0, (this.flinchT || 0) - dt * 2.2);
     const fl = this.flinchT || 0;
     // lean spring

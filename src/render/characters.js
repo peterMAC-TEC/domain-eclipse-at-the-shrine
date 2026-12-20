@@ -183,7 +183,31 @@ export class CharacterRig {
     }
   }
 
+  // ---- dialogue acting API (see NOTES-B.md)
+  say(dur, o) { return this.anim?.say(dur, o); }
+  stopSay() { this.anim?.stopSay(); }
+  /** listen(true | target): listening pose, and with an Object3D (or another rig) the head turns to it */
+  listen(on = true) {
+    this._faceTarget = on && typeof on === 'object' ? on.root || on.group || on : null;
+    this.anim?.listen(!!on);
+    if (!on) this.anim?.setLook(0, 0);
+  }
+  /** head turn toward a world object (or null to stop); also used by the speaker */
+  face(target) {
+    this._faceTarget = target ? target.root || target.group || target : null;
+    if (!target) this.anim?.setLook(0, 0);
+  }
+  emote(name, o) { return this.play(name, o); }
   update(dt) {
+    if (this._faceTarget && this.anim) {
+      const me = this.scene.getWorldPosition(this._p1 || (this._p1 = new THREE.Vector3()));
+      const to = this._faceTarget.getWorldPosition(this._p2 || (this._p2 = new THREE.Vector3()));
+      const q = this.scene.getWorldQuaternion(this._q1 || (this._q1 = new THREE.Quaternion())).invert();
+      const d = to.sub(me).applyQuaternion(q);
+      // the rig faces +Z with +x as its left, so a target on its left gives a positive yaw
+      const yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(d.x, d.z)));
+      this.anim.setLook(yaw, Math.max(-0.3, Math.min(0.3, -Math.atan2(d.y - 1.5, Math.hypot(d.x, d.z)) * 0.5)));
+    }
     if (this.anim) { this.anim.update(dt); return; }
     this.mixer.update(dt);
   }
@@ -208,6 +232,13 @@ export async function loadCharacter(manifest, key, { url = null } = {}) {
     console.warn(`[characters] could not load ${href} for ${def.id} (${e?.message || e}). Keeping the TEMPORARY procedural model.`);
     return null;
   }
+}
+
+/** Load a character's raw GLTF once (for cloned crowds such as render/villagers.js). Returns { gltf, def } or null. */
+export async function loadCharacterGltf(manifest, key) {
+  const def = manifest?.characters?.[key];
+  if (!def) return null;
+  try { return { gltf: await loader.loadAsync(`${BASE}/${manifest.base}${def.file}`), def }; } catch (e) { console.warn(`[villagers] could not load ${def.file} (${e?.message || e})`); return null; }
 }
 
 /** Load a separate weapon GLB (e.g. Kagero's katana). */
@@ -241,6 +272,7 @@ export async function loadAllCharacters(stage, { probe = false } = {}) {
   if (missing.length && import.meta.env?.DEV) {
     console.warn(`[characters] ${missing.length} character models not supplied; TEMPORARY procedural models are in use:\n${missing.map((d) => `  ${d.id} ${d.name}: public/${manifest.base}${d.file}`).join('\n')}\nSee ASSET_MANIFEST.md`);
   }
+  stage.addVillagers?.(manifest);
   return { manifest, loaded, missing };
 }
 
