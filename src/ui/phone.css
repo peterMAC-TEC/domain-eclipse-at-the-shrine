@@ -1,0 +1,43 @@
+/* Phone declutter: in a fight show only the boss bar, your health/energy, the technique buttons and the current telegraph.
+   Nothing sits over the central 60% of the screen (hands and enemy stay clear). */
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) {
+  body.running #objective, body.running .route, body.running .boss-note, body.running .poise-row small, body.running #boon-line, body.running .journey,
+  body.running .coach, body.running .toasts, body.running .help-toggle, body.running #foe-hint, body.running .charge-ring small { display: none !important; }
+  .boss-ui { transform: scale(.82); transform-origin: top center; }
+  .boss-ui .boss-phase small { font-size: .7em; }
+  .run-hud { opacity: .7; } #run-line { font-size: .8em; }
+  .top .ibtn { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; opacity: .8; border-color: transparent; background: rgba(8, 6, 10, .45); }
+  body.running #ai-chip, body.running #btn-sound, body.running #btn-camera { display: none; } /* still in Pause > Sound / Camera; AI panel: press I on a keyboard or the title icon */
+  /* telegraph: one slim line near the top, not a card */
+  body.running .cue, body.running .cue.has-sign { top: 104px !important; bottom: auto !important; width: auto !important; max-width: 82vw !important; padding: 5px 12px 7px !important; background: rgba(6, 4, 8, .5) !important; border: 0 !important; box-shadow: none !important; display: flex; align-items: center; gap: 10px; }
+  body.running .cue small, body.running .cue #cue-hint { display: none !important; }
+  body.running .cue strong { font-size: 1rem !important; letter-spacing: .08em; margin: 0; }
+  body.running .cue .cue-sign { transform: scale(.45); transform-origin: left center; width: 40px !important; height: 40px !important; margin: -6px -8px -6px 0; }
+  body.running .cue .cue-sign * { max-width: 100%; }
+  /* vitals: values only */
+  .vital label { font-size: 0 !important; justify-content: flex-end !important; margin-bottom: 1px; } .vital label span { font-size: .72rem !important; }
+  .vital.hp .meter { height: 8px !important; } .vital.en .meter { height: 4px !important; }
+  /* technique buttons: small, evenly spaced, thumb zone, cooldown ring/fill visible */
+  .abilities { gap: 6px !important; width: 100%; } .ability { height: 62px !important; min-width: 0; flex: 1 1 0; width: auto !important; padding: 6px 2px !important; background: rgba(8, 6, 10, .55) !important; border-color: rgba(255, 255, 255, .12) !important; }
+  .ability strong { display: none !important; } .ability kbd { display: none !important; } .ability mark { margin-top: 2px !important; } .ability mark svg { width: 30px; height: 30px; }
+  .ability small { font-size: .56rem !important; margin-top: 2px !important; min-height: 0 !important; } .ability .seal { display: none; }
+  /* subtitles: a smaller plate, short, low */
+  .dialogue.sub { font-size: .78rem !important; line-height: 1.35 !important; padding: .35em .9em .4em !important; max-width: 86vw !important; max-height: 5.2em; overflow: hidden; bottom: calc(var(--bottom-h) + 4px) !important; }
+  .dialogue.sub .who { font-size: .55rem !important; padding: 1px 8px 1px 10px !important; margin-bottom: 2px !important; }
+  .dialogue.sub.typing::after { display: none; }
+  body.has-sub .dialogue.sub { bottom: calc(min(7vh, 64px) + 12px) !important; }
+  .caption { display: none !important; } .hits { transform: scale(.8); }
+  #tracking { opacity: .85; } body.running #tracking .preview { width: 84px; }
+}
+@media (max-width: 560px) { :root { --bottom-h: 124px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --bottom-h: 84px; } .ability { height: 52px !important; } .ability small { display: none; }
+  .bottom, #combat-ui { padding-bottom: 4px; } .boss-ui { transform: scale(.72); }
+  .vitals { max-width: 210px; }
+  body.running .cue, body.running .cue.has-sign { top: 56px !important; }
+}
+/* title/menu/demo: fewer words on phones */
+@media (max-width: 560px) {
+  #intro .hero-rail .sign-zone { display: none; } #intro .hero-foot .privacy { font-size: .55rem; max-width: 36ch; margin: 0 auto; text-align: center; }
+  .demo-kicker { display: none; } .demo-actions .link { font-size: .72rem; }
+}

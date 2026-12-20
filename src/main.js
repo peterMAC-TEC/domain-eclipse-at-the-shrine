@@ -1,6 +1,4 @@
 import './styles.css';
-import './ui/ux.css';
-import './ui/title-min.css';
 import { Game } from './game/engine.js';
 import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
@@ -20,6 +18,9 @@ import { initMotion } from './ui/motion.js';
 import { initDemo } from './ui/demo.js';
 import { initSubtitles } from './ui/subtitles.js';
 import { initProof } from './ui/proof.js';
+import './ui/ux.css';
+import './ui/title-min.css';
+import './ui/phone.css'; // last, so these win over the other sheets
 
 // ------------------------------------------------------------------ settings
 const DEFAULTS = {
@@ -173,13 +174,13 @@ function route(type, payload) {
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
     case 'retry': audio.play('retry'); hud.fallen(payload); break;
-    case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); setTimeout(() => hud.showEnd('defeat', game), 1400); break;
+    case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); later(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'choice': audio.setIntensity(0); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
     case 'ending': hud.hideChoice(); audio.play('boon'); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
-      if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); setTimeout(() => hud.showEnd('won', game, payload), 1500); break;
+      if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); later(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
     case 'drillDone': audio.play('drillDone'); hud.toast('Training complete. The story begins.', 'good'); $('drill-skip').hidden = true; break;
@@ -266,7 +267,13 @@ function onChapter(id) {
 const narrator = new Narrator();
 let shownAct = null, interlude = null;
 const SPOKEN_KICKER = { PROLOGUE: 'Prologue', 'CHAPTER I': 'Chapter one', 'CHAPTER II': 'Chapter two', 'CHAPTER III': 'Chapter three', 'FINAL CHAPTER': 'The final chapter', EPILOGUE: 'Epilogue' };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// pause-aware waiting for the story interludes: Esc freezes the narration timers and the voice too
+const wait = (ms) => new Promise((r) => { let left = ms; const t = setInterval(() => { if (!paused) left -= 100; if (left <= 0) { clearInterval(t); r(); } }, 100); });
+const whilePaused = async () => { while (paused) await new Promise((r) => setTimeout(r, 120)); };
+// end-of-run cards are delayed; a restart or the title must cancel them (stale callbacks never fire into a new run)
+let runEpoch = 0; const endTimers = new Set();
+function later(fn, ms) { const e = runEpoch; const id = setTimeout(() => { endTimers.delete(id); if (e === runEpoch) fn(); }, ms); endTimers.add(id); }
+function cancelEndTimers() { runEpoch++; endTimers.forEach(clearTimeout); endTimers.clear(); }
 async function showInterlude(a, then) {
   const el = $('interlude');
   if (interlude) endInterlude();
@@ -288,6 +295,7 @@ async function showInterlude(a, then) {
     const t = $('il-text');
     t.classList.remove('show'); void t.offsetWidth; t.textContent = line; t.classList.add('show');
     await narrator.say(line);
+    await whilePaused();
     if (!live()) return;
     await wait(300);
     if (!live()) return;
@@ -314,6 +322,7 @@ addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
+  cancelEndTimers(); pendingDefeat = false; hud.hideEnd();
   dismissBoot(true);
   await audio.unlock();
   lastStart = { from, sealed, demo };
@@ -354,6 +363,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (wantAwake && !wakeLock) keepAwake(true); }, { passive: true }); // retry if a phone refused it once
 
 function toTitle() {
+  cancelEndTimers(); pendingDefeat = false;
   cancelInterlude(); shownAct = null;
   keepAwake(!!tracker);
   audio.setMusicState('shrine');
@@ -373,6 +383,7 @@ function toTitle() {
 function setPaused(p) {
   if (game.status === 'idle' || game.status === 'won' || game.status === 'defeat') return;
   paused = p;
+  try { if (p) speechSynthesis.pause(); else speechSynthesis.resume(); } catch { /* no speech */ }
   $('pause').hidden = !p;
   if (p) $('pause-resume').focus({ preventScroll: true });
 }
@@ -848,5 +859,6 @@ function killCine(executed) {
 }
 
 // small debugging / testing hook
-window.__domain = { onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
-if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };
+// test hook: only in dev builds or with ?qa in the URL (never exposed to normal players)
+if (import.meta.env.DEV || /[?&]qa\b/.test(location.search)) window.__domain = { onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
+if (window.__domain && import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };
