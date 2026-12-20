@@ -13,8 +13,8 @@
 import { ACTS } from '../data/content.js';
 
 const R = Math.PI / 180;
-export const TITLE_T = 2.6; // how long the act's title card is up before the first narrated line
-const readT = (s) => 0.9 + s.split(/\s+/).length * 0.4 + 0.3; // Narrator.estimate + the 300 ms pause main.js waits
+export const TITLE_T = 2.4; // how long the act's title card is up before the first narrated line
+const readT = (s) => 0.55 + s.split(/\s+/).length * 0.4; // calibrated on measured headless narration (about 0.7 s under Narrator.estimate plus the pause)
 
 const T = (spec) => ({ w: ['T'], ...spec });
 const L = (i, f0, f1, spec) => ({ w: [i, f0, f1], ...spec });
@@ -42,7 +42,7 @@ export const SCENES = {
         a: { ren: { pose: 'rise', u: [0, 0.06] } } }),
       // L2: he wakes. Close on the face, then he props himself up and sits
       L(2, 0, 0.38, { cam: [[1.5, 0.75, -0.9], [1.2, 0.7, -1.2]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
-        a: { ren: { pose: 'none', u: 0 } }, cues: [{ k: 0.0, do: 'move', name: 'wake' }] }),
+        a: { ren: { pose: 'none', u: 0 } }, cues: [{ k: 0.0, do: 'move', name: 'wake', speed: 1.03 }] }),
       L(2, 0.38, 1, { cam: [[-4.2, 1.2, -1.5], [-3.5, 1.3, -1.3]], look: [[0, 0.5, -1.55], [0, 0.7, -1.5]], lens: [38, 44], sway: 0.012,
         a: { ren: { pose: 'none', u: 0 } } }),
       // L3: he stands. Low angle from the road side, then from behind as he faces the mountain
@@ -75,15 +75,15 @@ export const SCENES = {
         cues: [{ k: 0.0, do: 'move', a: 'kagero', name: 'drop' }, { k: 0.97, do: 'landing', at: 'rival' }] }),
       L(2, 0, 0.5, { cam: [[2.6, 2.1, -52.4], [1.7, 2.35, -53.6]], look: [[0, 2.7, -57.5], [0, 2.8, -57.5]], lens: [42, 40], roll: [-2, 0], sway: 0.014,
         a: { rival: { p: [0, -57.5], y: 0, face: 0, tg: ['dash', 0.1, 0] } }, cues: [{ k: 0.35, do: 'move', name: 'brace' }] }),
-      L(2, 0.5, 1, { cam: [[-0.75, 1.6, -48.8], [-0.4, 1.65, -49.3]], look: [[0.3, 2.7, -57.5], [0.1, 2.8, -57.5]], lens: [50, 58], roll: [-3, -1], sway: 0.012 }),
-      L(3, 0, 0.5, { cam: [[-9.5, 5.5, -50.5], [-8.5, 5.0, -50.5]], look: [[0, 1.4, -54], [0, 1.5, -54]], lens: [32, 32], sway: 0.01,
+      L(2, 0.5, 1, { cam: [[1.5, 1.35, -52.8], [1.05, 1.4, -52.2]], look: [[0, 1.35, -50], [0, 1.45, -50]], lens: [40, 34], roll: [-3, -1], sway: 0.01 }),
+      L(3, 0, 0.5, { cam: [[-1.6, 7.6, -45.5], [-1.2, 6.9, -46.5]], look: [[0, 0.8, -54], [0, 0.9, -54]], lens: [36, 36], sway: 0.01,
         cues: [{ k: 0.3, do: 'lightning' }] }),
       L(3, 0.5, 1, { cam: [[0.45, 3.0, -54.7], [0.2, 3.05, -55.5]], look: [[0, 3.1, -57.5], [0, 3.15, -57.5]], lens: [60, 66], roll: [4, 6], sway: 0.008 }),
       // L4: he draws the blade slowly, so Ren will hear it
       L(4, 0, 0.55, { cam: [[1.4, 1.1, -54.6], [1.05, 1.8, -55.4]], look: [[0.3, 1.9, -57.3], [0.2, 2.2, -57.4]], lens: [38, 42], roll: [-3, 0],
         a: { rival: { tg: ['dash', 0, 0.65] } }, cues: [{ k: 0.25, do: 'move', name: 'draw' }, { k: 0.78, do: 'bladeGlint', at: 'rival' }] }),
-      L(4, 0.55, 1, { cam: [[-5.0, 0.5, -47], [-4.2, 0.6, -47.6]], look: [[0, 2, -54], [0, 2.2, -54]], lens: [28, 30], roll: [-6, -6], sway: 0.01,
-        a: { rival: { tg: ['dash', 0.65, 0.65] } }, cues: [{ k: 0.5, do: 'lightning' }, { k: 0.5, do: 'thunderFar' }] }),
+      L(4, 0.55, 1, { cam: [[-1.5, 1.3, -52.6], [-1.0, 1.35, -52.0]], look: [[0, 1.4, -50], [0, 1.45, -50]], lens: [36, 32], roll: [-4, -2], sway: 0.01,
+        a: { rival: { tg: ['dash', 0.65, 0.65] } }, cues: [{ k: 0.05, do: 'move', name: 'draw' }, { k: 0.5, do: 'lightning' }, { k: 0.5, do: 'thunderFar' }] }),
     ],
   },
 
