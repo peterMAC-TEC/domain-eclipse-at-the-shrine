@@ -73,8 +73,8 @@ const ATTACKS = {
       K(1.5, {}, 'io5')],
   },
   dash: {
-    wind: [K(0), K(0.5, { ...twoHand([-0.24, -0.24, 0.1], [-0.55, -0.05, -0.8], { th: 0.3 }), ch: [0.35, 0.0, 0], sp: [0.1, 0, 0], hip: [0, -0.28, -0.05], hd: [-0.35, 0, 0] }, 'io'),
-      K(1, { ...twoHand([-0.32, -0.22, 0.04], [-0.8, 0.0, -0.6], { th: 0.2 }), ch: [0.48, 0.1, 0], sp: [0.16, 0, 0], hd: [-0.42, 0, 0], hip: [0, -0.34, -0.1], hipR: [0.15, 0.3, 0], fL: [0.1, 0, -0.38], fR: [-0.1, 0, 0.2] }, 'in')],
+    wind: [K(0), K(0.5, { ...twoHand([-0.3, -0.06, 0.26], [-0.55, -0.05, -0.8], { th: 0.3 }), ch: [0.35, 0.0, 0], sp: [0.1, 0, 0], hip: [0, -0.28, -0.05], hd: [-0.35, 0, 0] }, 'io'),
+      K(1, { ...twoHand([-0.36, -0.04, 0.2], [-0.8, 0.0, -0.6], { th: 0.2 }), eR: [-0.9, 0.2, -0.3], ch: [0.48, 0.1, 0], sp: [0.16, 0, 0], hd: [-0.42, 0, 0], hip: [0, -0.34, -0.1], hipR: [0.15, 0.3, 0], fL: [0.1, 0, -0.38], fR: [-0.1, 0, 0.2] }, 'in')],
     strike: [K(0), K(0.08, { ...twoHand([-0.04, -0.02, 0.53], [0, -0.02, 1], { th: 0.5 }), ch: [0.65, 0, 0], sp: [0.28, 0, 0], hd: [-0.3, 0, 0], hip: [0, -0.3, 0.3], fR: [-0.07, 0, 0.7], fL: [0.1, 0.1, -0.5], fpL: [0.6, 0.35], hipR: [0.2, 0.1, 0] }, 'out5'),
       K(0.35, { ...twoHand([-0.05, -0.05, 0.5], [0, -0.1, 1], { th: 0.5 }), ch: [0.6, 0, 0], hip: [0, -0.3, 0.3], fR: [-0.07, 0, 0.7], fL: [0.1, 0.05, -0.5] }, 'io'),
       K(1.2, {}, 'io5')],
@@ -110,11 +110,17 @@ for (const a of Object.values(ATTACKS)) {
 for (const a of Object.values(ATTACKS)) {
   if (a.__smoothed) continue;
   a.__smoothed = true;
-  const k1 = a.strike[1], want = 0.17;
+  const k1 = a.strike[1], want = 0.3;
   if (k1 && k1.t < want) {
     const shift = want - k1.t;
     for (let i = 1; i < a.strike.length; i++) a.strike[i] = { ...a.strike[i], t: a.strike[i].t + shift };
     a.strike[1].ease = 'io';
+  }
+  // later segments of multi-hit strikes (rapture's sweeps) get the same treatment: no hop under 0.2 s, softer attack
+  for (let i = 2; i < a.strike.length - 1; i++) {
+    const gap = a.strike[i].t - a.strike[i - 1].t;
+    if (gap < 0.2) { const sh = 0.2 - gap; for (let j = i; j < a.strike.length; j++) a.strike[j] = { ...a.strike[j], t: a.strike[j].t + sh }; }
+    if (a.strike[i].ease === 'out5') a.strike[i] = { ...a.strike[i], ease: 'out' };
   }
 }
 
@@ -440,7 +446,7 @@ export class Animator {
    */
   limitSpin(dt) {
     if (dt < 1e-4) return;
-    const maxA = (1500 * Math.PI / 180) * Math.max(dt, 1 / 90);
+    const maxA = (1250 * Math.PI / 180) * Math.max(dt, 1 / 90);
     const prev = this._lq || (this._lq = {});
     for (const n of LIMB_BONES) {
       const b = this.skel.b[n];
