@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { Animator } from './animator.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
 
@@ -43,7 +44,14 @@ export class CharacterRig {
         if (bone) this.poseBones.set(name, { bone, rest: bone.quaternion.clone() });
       }
     }
-    this.missingClips = Object.entries(def.clips || {}).filter(([, name]) => !this.clips.has(name)).map(([k, name]) => `${k} -> ${name}`);
+    // procedural animation layer (IK, gait, attack/hit/kneel moves): replaces the three stock clips as the body driver
+    this.anim = null;
+    if (def.motionProfile === 'samurai' && !/[?&]legacyMotion/.test(globalThis.location?.search || '')) {
+      const a = new Animator(this, key === 'ren' ? 'ren' : 'kagero');
+      if (a.ok) this.anim = a;
+    }
+    (globalThis.__rigs ||= {})[key] = this;
+    this.missingClips = Object.entries(def.clips || {}).filter(([k, name]) => !this.clips.has(name) && !this.anim?.has(k)).map(([k, name]) => `${k} -> ${name}`);
     if (this.missingClips.length) console.warn(`[characters] ${def.file}: ${this.missingClips.length} expected clips missing (${this.missingClips.join(', ')}). Those moves keep the procedural pose.`);
   }
 
@@ -62,12 +70,19 @@ export class CharacterRig {
     this.scene.position.y -= box.min.y * k;
   }
 
-  has(name) { return this.clips.has(this.def.clips?.[name]); }
+  has(name) { return this.clips.has(this.def.clips?.[name]) || !!this.anim?.has(name); }
 
   /** Play a logical clip ('idle', 'dash', ...). once=true holds the last frame (clampWhenFinished). */
   play(name, { fade = 0.18, once = false, speed = 1 } = {}) {
     const clipName = this.def.clips?.[name];
     const clip = clipName && this.clips.get(clipName);
+    if (this.anim) {
+      // procedural body: idle/walk/run are speed-driven locomotion, everything else is a move
+      if (name === 'idle' || name === 'wake') { this.anim.setVelocity(0, 0); this.anim.release(); this.current = { name, action: null }; return true; }
+      if (name === 'walk') { this.anim.setVelocity(1.4, 0); this.current = { name, action: null }; return true; }
+      if (name === 'run' || name === 'dash') { this.anim.setVelocity(4.2, 0); this.current = { name, action: null }; return true; }
+      if (this.anim.has(name)) { if (this.current?.name !== name) this.anim.play(name, { speed }); this.current = { name, action: null }; return true; }
+    }
     if (!clip) return false;
     if (this.current?.name === name) return true;
     let action = this.actions.get(name);
@@ -102,12 +117,18 @@ export class CharacterRig {
     const g = cloneSkinned(this.scene);
     g.traverse((o) => { if (o.isMesh) { o.material = material; o.castShadow = false; } });
     const mixer = new THREE.AnimationMixer(g);
-    return { object: g, mixer };
+    // afterimages mirror the live pose (bones copied each frame) so the copies move with him instead of looping idle
+    const src = []; const dst = [];
+    this.scene.traverse((o) => { if (o.isBone) src.push(o); });
+    g.traverse((o) => { if (o.isBone) dst.push(o); });
+    const sync = () => { for (let i = 0; i < src.length && i < dst.length; i++) { dst[i].position.copy(src[i].position); dst[i].quaternion.copy(src[i].quaternion); } };
+    return { object: g, mixer, sync: this.anim ? sync : null };
   }
 
   // The imported locomotion clips remain the base. Combat poses are layered over them
   // using the same attack progress and kick that drive the existing VFX.
   swordPose({ wind = 0, strike = 0, kind = '', kneel = 0, dt = 0 }) {
+    if (this.anim) return; // the animator owns the pose
     if (!this.poseBones.size) return;
     const amount = Math.max(wind, strike);
     const wide = kind === 'splitter' || kind === 'rapture';
@@ -135,7 +156,10 @@ export class CharacterRig {
     }
   }
 
-  update(dt) { this.mixer.update(dt); }
+  update(dt) {
+    if (this.anim) { this.anim.update(dt); return; }
+    this.mixer.update(dt);
+  }
 }
 
 const loader = new GLTFLoader();

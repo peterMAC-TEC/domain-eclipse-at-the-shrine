@@ -52,7 +52,7 @@ class Actor {
   knock(strength = 0.6) { this._rv -= strength * 7; }
 
   tickCommon(dt) {
-    this.rig?.update(dt);
+    if (!this.manualRig) this.rig?.update(dt);
     // damped springs (sub-stepped so a frame hitch can't blow them up)
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const h = dt / steps;
@@ -465,6 +465,7 @@ export class Beast extends Actor {
 export class Rival extends Actor {
   constructor() {
     super();
+    this.manualRig = true;
     const metal = std(0xcfd3e4, { metalness: 0.9, roughness: 0.25 });
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.6);
@@ -642,17 +643,56 @@ export class Rival extends Actor {
     this.cloneMat.opacity = show * (ex != null ? 0.45 : 0.3) * (0.75 + Math.sin(t * 23) * 0.25);
     this.clones.visible = show > 0.01;
     this.clones.children.forEach((c, i) => { c.position.x = [-3.3, -1.7, 1.7, 3.3][i] * (ex != null ? 1 - ex : 0.5 + 0.5 * show) + Math.sin(t * 5 + i) * 0.04; });
-    // GLB rig: animation follows the same state the procedural pose uses
+    // GLB rig: the animator turns the same state (telegraph progress, kick, hurt, stagger) into a full-body performance
     if (this.rig) {
-      const map = this.rig.def.telegraph || {};
-      const clip = s.execAnim || (stagger ? 'stagger' : key ? map[key] || 'charge' : rage >= 2 && this.rig.has('enrage') && !this.enraged ? 'enrage' : 'idle');
-      if (clip === 'enrage') this.enraged = true;
-      const once = !!s.execAnim || clip === 'stagger' || clip === 'enrage';
-      if (!this.rig.play(clip, { once })) this.rig.play('idle');
-      this.rig.root.position.set(this.offX * 1.6, -kneel * 0.2, this.body.position.z * 1.6);
-      this.rig.swordPose({ wind: p, strike: Math.max(0, Math.min(1, this.kick)), kind: key, kneel, dt });
-      if (this.ghosts && this.clones.visible) this.ghosts.forEach((g) => g.mixer.update(dt));
+      const an = this.rig.anim;
+      this.rig.root.position.set(this.offX * 1.6, an ? 0 : -kneel * 0.2, this.body.position.z * 1.6);
+      if (an) this.driveRig(dt, s, { key, rage, stagger });
+      else {
+        const map = this.rig.def.telegraph || {};
+        const clip = s.execAnim || (stagger ? 'stagger' : key ? map[key] || 'charge' : rage >= 2 && this.rig.has('enrage') && !this.enraged ? 'enrage' : 'idle');
+        if (clip === 'enrage') this.enraged = true;
+        const once = !!s.execAnim || clip === 'stagger' || clip === 'enrage';
+        if (!this.rig.play(clip, { once })) this.rig.play('idle');
+        this.rig.swordPose({ wind: p, strike: Math.max(0, Math.min(1, this.kick)), kind: key, kneel, dt });
+        this.rig.update(dt);
+      }
+      if (this.ghosts && this.clones.visible) this.ghosts.forEach((g) => (g.sync ? g.sync() : g.mixer.update(dt)));
     }
+  }
+
+  /** map the game's combat state onto the animator (wind-up scrubbed by telegraph progress, strike on the kick edge) */
+  driveRig(dt, s, { key, rage, stagger }) {
+    const an = this.rig.anim;
+    const tg = s.tg;
+    // locomotion: how fast he is actually travelling (circling footwork, lunges, side-steps), in his own frame
+    const ap = this._recoilApplied;
+    const X = this.offX * 1.6 + (ap?.x || 0), Z = this.body.position.z * 1.6 + (ap?.z || 0);
+    if (this._px !== undefined && dt > 1e-4) {
+      const vx = (X - this._px) / dt, vz = (Z - this._pz) / dt;
+      this._vx = damp(this._vx || 0, Math.max(-6, Math.min(6, vx)), 12, dt);
+      this._vz = damp(this._vz || 0, Math.max(-6, Math.min(6, vz)), 12, dt);
+    }
+    this._px = X; this._pz = Z;
+    const busy = tg || this.kick > 0.05 || stagger || s.execAnim;
+    an.setVelocity(busy ? 0 : this._vz || 0, busy ? 0 : this._vx || 0);
+    // attack layer
+    if (tg && key) { an.wind(key, tg.p); this._lastKey = key; }
+    if (this.kick > 0.5 && !this._kickArmed) { this._kickArmed = true; an.strike(this._lastKey || 'default'); }
+    else if (this.kick < 0.12) this._kickArmed = false;
+    // flinch on the hit flash's rising edge
+    if (this.hurt > 0.9 && !this._hurtArmed) { this._hurtArmed = true; if (!stagger) an.play('hit', { side: this.hitSide || 1 }); }
+    else if (this.hurt < 0.3) this._hurtArmed = false;
+    // stagger / execution holds
+    if (stagger && !s.execAnim) { if (!an.isHeld('stagger')) an.play('stagger'); } else an.release('stagger');
+    if (s.execAnim !== this._execAnim) {
+      if (this._execAnim) an.release(this._execAnim);
+      this._execAnim = s.execAnim || null;
+      if (this._execAnim) an.play(this._execAnim);
+    }
+    if (rage >= 2 && !this.enraged && !tg) { this.enraged = true; an.play('enrage'); }
+    an.setLook(Math.sin(this.time * 0.31) * 0.08, 0.02);
+    this.rig.update(dt);
   }
 }
 
@@ -809,6 +849,7 @@ export class Wisp extends Actor {
 export class Pilgrim extends Actor {
   constructor() {
     super();
+    this.manualRig = true;
     const red = std(0xb11e2a, { emissive: 0x300508 });
     const root = (this.root = new THREE.Group());
     root.scale.setScalar(1.05);
@@ -830,7 +871,22 @@ export class Pilgrim extends Actor {
   }
   update(dt) {
     this.tickCommon(dt);
-    this.rig?.play(this.cineMotion || 'idle');
+    if (this.rig?.anim) {
+      // Ren walks at the speed he is actually being carried at, so his feet plant instead of skating
+      const g = this.group, y = g.rotation.y;
+      const fx = Math.sin(y), fz = Math.cos(y);
+      if (this._gp && dt > 1e-4) {
+        const vx = (g.position.x - this._gp.x) / dt, vz = (g.position.z - this._gp.z) / dt;
+        const f = vx * fx + vz * fz, l = vx * fz - vz * fx;
+        const jump = Math.hypot(vx, vz) > 12; // a cut / teleport, not walking
+        this._pv = jump ? 0 : damp(this._pv || 0, f, 10, dt); this._pl = jump ? 0 : damp(this._pl || 0, l, 10, dt);
+      }
+      (this._gp ||= new THREE.Vector3()).copy(g.position);
+      const meas = Math.abs(this._pv || 0) > 0.15;
+      const want = this.cineMotion === 'walk' ? 1.45 : 0;
+      this.rig.anim.setVelocity(meas ? this._pv : want, meas ? this._pl : 0);
+      this.rig.update(dt);
+    } else this.rig?.play(this.cineMotion || 'idle');
     this.tail.rotation.x = Math.sin(this.time * 2) * 0.15 - 0.15;
     this.emblem.rotation.y += dt * 2;
     this.root.position.y = Math.sin(this.time * 1.4) * 0.015;
