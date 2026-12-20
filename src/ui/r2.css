@@ -1,0 +1,65 @@
+/* =====================================================================================================
+   Round 2 UI polish: a calmer HUD, readable subtitles, one merged enemy plate, and quiet cinematics.
+   ===================================================================================================== */
+
+/* ---- 1. subtitles: bigger, a solid plate behind them, never clipped ---- */
+.dialogue.sub {
+  font-size: clamp(1.12rem, 1.05rem + .5vw, 1.5rem); line-height: 1.42; letter-spacing: .015em;
+  max-width: min(880px, 94vw); padding: .75em 1.9em .7em; border-radius: 3px;
+  background: linear-gradient(180deg, rgba(5, 3, 7, .9), rgba(5, 3, 7, .82));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 34px rgba(0, 0, 0, .6);
+  border-top: 2px solid color-mix(in srgb, var(--c, var(--gold)) 70%, transparent);
+  text-shadow: 0 1px 0 #000, 0 0 10px #000, 0 2px 14px rgba(0, 0, 0, .9); text-wrap: balance;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  overflow: visible; max-height: none; white-space: normal; text-overflow: clip;
+}
+.dialogue.sub .who { font-size: .5em; }
+body.running:not(.has-sub):not(.cinematic):not(.storytime) .dialogue.sub { font-size: 1.05rem; max-width: min(640px, 78vw); background: rgba(5, 3, 7, .78); }
+body.contrast .dialogue.sub { background: #000; }
+
+/* ---- 2. one merged enemy plate: technique badge on the left, name and bars on the right ---- */
+.foe-tag {
+  width: max-content; min-width: 216px; padding: 6px 10px 7px 6px; display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; text-align: left;
+  background: linear-gradient(90deg, rgba(5, 3, 7, .86), rgba(5, 3, 7, .66)); border: 1px solid rgba(255, 255, 255, .12); border-left: 3px solid var(--hue, var(--vermilion));
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .5);
+}
+.foe-tag .foe-sign { grid-row: 1 / span 4; flex-direction: column; gap: 2px; margin: 0; padding: 3px 5px; min-width: 62px; background: rgba(255, 255, 255, .04); border-radius: 2px; }
+.foe-tag .foe-sign span { font-size: .68em; text-align: center; line-height: 1.15; white-space: nowrap; }
+.foe-tag .foe-sign span + span { flex-basis: auto; }
+.foe-tag strong { margin: 0 0 2px; font-size: .98em; letter-spacing: .1em; white-space: nowrap; }
+.foe-tag small { grid-column: 2; margin-top: 2px; }
+
+/* ---- 3. wider cards so tutorial and route text stops wrapping into slivers ---- */
+.coach { width: min(340px, 78vw); }
+.route { width: min(340px, 32vw); }
+.objective { width: min(340px, 32vw); }
+.coach.drill { width: min(460px, 92vw); }
+
+/* ---- 4. less on screen while a cinematic or finisher plays ---- */
+body.hush .coach, body.hush .toasts, body.hush .route, body.hush .objective, body.hush .cue, body.hush .belt,
+body.hush .run-hud, body.hush .help-toggle, body.hush .charge-ring, body.hush .tracking, body.hush #combat-ui .ai {
+  opacity: 0 !important; pointer-events: none !important; transition: opacity .25s;
+}
+body.storytime .coach, body.storytime .toasts, body.storytime .route, body.storytime .objective, body.storytime .cue, body.storytime .belt, body.storytime .help-toggle {
+  opacity: 0 !important; pointer-events: none !important;
+}
+body.hush .belt { transform: none; }
+
+/* ---- 5. phones: subtitles keep every word ---- */
+@media (max-width: 860px) {
+  .dialogue.sub { font-size: .98rem !important; line-height: 1.38 !important; padding: .5em 1em .5em !important; max-width: 94vw !important; max-height: none !important; overflow: visible !important; }
+  .dialogue.sub .who { font-size: .5rem !important; }
+  .foe-tag { width: max-content; min-width: 176px; max-width: 92vw; } .foe-tag strong { letter-spacing: .06em; font-size: .9em; }
+  .coach { width: min(330px, 86vw); }
+}
+
+/* ---- 6. cinematic narration (the interlude): larger lines on a bold, solid plate ---- */
+.interlude #il-text {
+  width: max-content; max-width: min(900px, 92vw); padding: .7em 1.8em .75em; border-radius: 3px; font-size: clamp(1.2rem, 1.05rem + .8vw, 1.7rem); line-height: 1.45; text-wrap: balance;
+  background: linear-gradient(180deg, rgba(5, 3, 7, .9), rgba(5, 3, 7, .8)); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 12px 38px rgba(0, 0, 0, .65);
+  border-top: 2px solid color-mix(in srgb, var(--c, var(--gold)) 65%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.interlude #il-text:empty { display: none; }
+.il-plate { margin-bottom: .45em; }
+@media (max-width: 860px) { .interlude #il-text { font-size: 1.02rem !important; padding: .55em 1.1em .6em; max-width: 94vw; left: 3vw; right: 3vw; } }
