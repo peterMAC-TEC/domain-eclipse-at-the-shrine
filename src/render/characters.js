@@ -51,7 +51,7 @@ export class CharacterRig {
       if (a.ok) this.anim = a;
     }
     (globalThis.__rigs ||= {})[key] = this;
-    this.missingClips = Object.entries(def.clips || {}).filter(([k, name]) => !this.clips.has(name) && !this.anim?.has(k)).map(([k, name]) => `${k} -> ${name}`);
+    this.missingClips = Object.entries(def.clips || {}).filter(([k, name]) => !this.anim && !this.clips.has(name)).map(([k, name]) => `${k} -> ${name}`);
     if (this.missingClips.length) console.warn(`[characters] ${def.file}: ${this.missingClips.length} expected clips missing (${this.missingClips.join(', ')}). Those moves keep the procedural pose.`);
   }
 
