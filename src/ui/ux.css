@@ -53,9 +53,9 @@
 #game::before, #game::after { content: ""; position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 4; pointer-events: none; transition: height .6s cubic-bezier(.2, .8, .2, 1); }
 #game::before { top: 0; } #game::after { bottom: 0; }
 body.has-sub #game::before, body.has-sub #game::after { height: min(7vh, 64px); }
-.dialogue.sub { pointer-events: auto; cursor: pointer; padding: .8em 1.6em .7em; max-width: min(720px, 92vw); background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .9) 12%, rgba(6, 4, 8, .9) 88%, transparent); border-top: 0; font-size: 1.08em; letter-spacing: .02em; text-shadow: 0 1px 0 #000, 0 0 14px #000; color: #f6efe8; animation: sub-in .45s cubic-bezier(.2, .8, .2, 1); }
+.dialogue.sub { width: max-content; pointer-events: auto; cursor: pointer; padding: .8em 1.6em .7em; max-width: min(720px, 92vw); background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .9) 12%, rgba(6, 4, 8, .9) 88%, transparent); border-top: 0; font-size: 1.08em; letter-spacing: .02em; text-shadow: 0 1px 0 #000, 0 0 14px #000; color: #f6efe8; animation: sub-in .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes sub-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-.dialogue.sub .who { display: inline-block; margin-bottom: 4px; padding: 2px 12px 2px 14px; font: 700 .62em var(--hud); letter-spacing: .34em; color: #1a0f0a; background: linear-gradient(90deg, var(--gold), #c98f3a); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); text-shadow: none; }
+.dialogue.sub .who { display: table; margin: 0 auto 5px; padding: 2px 12px 2px 14px; font: 700 .62em var(--hud); letter-spacing: .34em; color: #1a0f0a; background: linear-gradient(90deg, var(--gold), #c98f3a); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); text-shadow: none; }
 .dialogue.sub.typing::after { content: "tap to skip"; display: block; margin-top: 4px; font: 600 .5em var(--hud); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); opacity: .8; }
 body.has-sub .dialogue.sub { bottom: calc(min(7vh, 64px) + 14px); }
 body.contrast .dialogue.sub { background: #000; color: #fff; }
