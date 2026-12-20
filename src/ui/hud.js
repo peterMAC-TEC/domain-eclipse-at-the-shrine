@@ -338,6 +338,9 @@ export class HUD {
     el.classList.remove('show');
     void el.offsetWidth;
     el.classList.add('show');
+    // the dialogue line waits until the card has faded, so the two never overprint each other
+    document.body.classList.add('card-on'); clearTimeout(this.cardT);
+    this.cardT = setTimeout(() => document.body.classList.remove('card-on'), en ? 2300 : 3000);
   }
 
   markSeen(key) { this.seen.add(key); try { localStorage.setItem('domain2-seen', JSON.stringify([...this.seen])); } catch { /* ignore */ } }
