@@ -1469,7 +1469,10 @@ export class World {
       // (at 8 + 22x it turned the Warden radioactive green and Kagero into a pale ghost on every wind-up and hit)
       this.foeLight.position.set(foePos.x, foePos.y + 4.2, foePos.z + 1.2);
       this.foeLight.color.set(foeColor);
-      this.foeLight.intensity = 5 + Math.min(1.2, foePower) * 8;
-    } else this.foeLight.intensity = 0;
+      // FEEL: the boss light follows its target on a fast damped ease (no one-frame 0 -> 13 pops when a boss appears or a hit lands)
+      const tgt = 5 + Math.min(1.2, foePower) * 8;
+      this._foeLightI = this._foeLightI == null ? tgt : this._foeLightI + (tgt - this._foeLightI) * (1 - Math.exp(-14 * dt));
+      this.foeLight.intensity = this._foeLightI;
+    } else { this._foeLightI = this._foeLightI == null ? 0 : this._foeLightI * Math.exp(-10 * dt); this.foeLight.intensity = this._foeLightI < 0.05 ? 0 : this._foeLightI; }
   }
 }

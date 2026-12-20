@@ -173,7 +173,9 @@ export class Stage {
   // ------------------------------------------------------------------ helpers the game loop needs
   /** hitstop freezes; after it, slow-motion eases back to full speed (boss kills, perfect blocks) */
   timeScale() {
-    if (this.hitstop > 0) return 0.06;
+    // FEEL: hit-stop is an envelope, not a hard drop: ~20 ms attack into the hold, then an ~80 ms release back to speed
+    if (this.hitstop > 0) { const el = Math.max(0, (this.hsPeak || 0) - this.hitstop), k = Math.min(1, el / 0.02); return lerp(1, 0.06, k * k * (3 - 2 * k)); }
+    if (this.hsRel > 0) { const k = 1 - this.hsRel / 0.08; return lerp(0.06, 1, k * k * (3 - 2 * k)); }
     if (this.slowT > 0) { const k = 1 - this.slowT / this.slowLen; return lerp(this.slowK, 1, k * k); }
     return 1;
   }
@@ -691,6 +693,14 @@ export class Stage {
       this.camPos.lerp(pos, k);
       this.camLook.lerp(look, 1 - Math.exp(-6 * dt));
     }
+    // FEEL: cinematic -> gameplay hand-off blend (smoothstep from the last cine pose to the live gameplay camera)
+    if (this.handoff) {
+      const h = this.handoff; h.t += dt;
+      const u = Math.min(1, h.t / h.dur), w = u * u * (3 - 2 * u);
+      this.camPos.lerpVectors(h.pos, this.camPos, w); this.camLook.lerpVectors(h.look, this.camLook, w);
+      this._hoFov = h.fov * (1 - w); this._hoW = w;
+      if (u >= 1) { this.handoff = null; this._hoFov = 0; }
+    }
     // speed for head bob
     const dz = Math.abs(this.camPos.z - this.lastCamZ);
     this.lastCamZ = this.camPos.z;
@@ -890,6 +900,8 @@ export class Stage {
     }
     this.actors.pilgrim.cineMotion = null; this.actors.pilgrim.rig?.anim?.release?.();
     this.sceneTouched = {};
+    // FEEL: remember the last cinematic camera so the hand-off to gameplay is an eased blend, not a one-frame cut
+    if (!this.reduced) this.handoff = { t: 0, dur: 0.75, pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camera.fov };
     this.cine = null;
     this.cineLens = null;
     this.cineRoll = 0;
@@ -919,8 +931,10 @@ export class Stage {
       this.fx.chargeOrb(this.chargePoint(key), this.chargeLevel || 0, dt, key, this.camera.quaternion);
     }
     this.time += dt;
-    this.hitstop = Math.max(0, this.hitstop - dt);
-    if (this.hitstop <= 0 && this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
+    if (this.hitstop > (this.hsPeak || 0)) this.hsPeak = this.hitstop;
+    { const was = this.hitstop; this.hitstop = Math.max(0, this.hitstop - dt);
+      if (was > 0 && this.hitstop <= 0) { this.hsRel = 0.08; this.hsPeak = 0; } else if (this.hitstop <= 0 && this.hsRel > 0) this.hsRel = Math.max(0, this.hsRel - dt); }
+    if (this.hitstop <= 0 && !(this.hsRel > 0) && this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
     for (let i = this.later.length - 1; i >= 0; i--) {
       this.later[i].t -= dt;
       if (this.later[i].t <= 0) { this.later[i].fn(); this.later.splice(i, 1); }
@@ -959,17 +973,20 @@ export class Stage {
     const nz = (a, o) => Math.sin(T * a + o) * 0.6 + Math.sin(T * a * 2.37 + o * 1.7) * 0.3 + Math.sin(T * a * 5.1 + o * 2.3) * 0.1;
     // camera punch: a spring that throws the view back when Ren takes a blow
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
-    for (let i = 0; i < steps; i++) { const h = dt / steps; this.punchV += (-160 * this.punch - 14 * this.punchV) * h; this.punch += this.punchV * h; }
+    for (let i = 0; i < steps; i++) { const h = dt / steps; this.punchV += (-160 * this.punch - 20 * this.punchV) * h; this.punch += this.punchV * h; }
     cam.position.copy(this.camPos);
     cam.position.y += Math.abs(Math.sin(this.bobPhase)) * 0.06 * bobAmp + Math.sin(this.time * 1.3) * 0.006;
     cam.position.x += Math.cos(this.bobPhase * 0.5) * 0.03 * bobAmp + nz(1, 0) * sh * 0.1;
     cam.position.y += nz(1.13, 4) * sh * 0.1;
     cam.rotation.set(pitch + nz(0.93, 8) * sh * 0.012 + this.punch * 0.05, yaw + nz(0.81, 15) * sh * 0.008, Math.sin(this.bobPhase * 0.5) * 0.008 * bobAmp + nz(0.77, 11) * sh * 0.03 + (this.reduced ? (this.cineRoll || 0) * 0.4 : (this.cineRoll || 0)), 'YXZ');
-    cam.translateZ(this.punch * 0.12);
+    cam.translateZ(this.punch * 0.12 - (this.antic || 0) * 0.14);
     this.shake = damp(this.shake, 0, 7, dt);
     this.fovKick = damp(this.fovKick, 0, 6, dt);
+    // FEEL: the lens follows the kick on a fast ease so a 10-14 degree impulse never lands in a single frame
+    this.fovShown = damp(this.fovShown ?? 0, this.fovKick, 30, dt);
+    this.antic = damp(this.antic || 0, this.anticT || 0, 5, dt); // telegraph anticipation push-in
     const lensNow = this.cineLens != null && this.lensBase ? lerp(this.cineLens, this.baseFov, this.lensBase) : (this.cineLens ?? this.baseFov);
-    cam.fov = lensNow + this.fovKick + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
+    cam.fov = (this.handoff ? lensNow * this._hoW + this._hoFov : lensNow) + this.fovShown - this.antic * 2.4 + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
     cam.updateProjectionMatrix();
 
     // ---- actors
@@ -1004,6 +1021,7 @@ export class Stage {
     // how far left/right of the enemy is still on screen, so dodges and swaps never carry him out of view
     { const fd = Math.max(2, this.camera.position.distanceTo(this.foePos)); state.foeHalfW = fd * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect; }
 
+    this.anticT = 0; // set again below by the live boss duel
     for (const [key, a] of Object.entries(this.actors)) {
       if (!a.group.visible) continue;
       const cs = this.cineState?.[key];
@@ -1027,14 +1045,18 @@ export class Stage {
         // weight: breathing, a crouch that gathers through the wind-up, a stretch on the strike, a squash when hit
         let sx = 1, sy = 1;
         if (game.status === 'fight' && !this.reduced) {
-          const tp = state.tg ? state.tg.p : 0, gather = tp * tp * (3 - 2 * tp);
+          // FEEL: low-passed telegraph progress (rises with the wind-up, relaxes after the strike instead of stepping 1 -> 0)
+          const tpRaw = state.tg ? state.tg.p : 0;
+          a._tpS = tpRaw >= (a._tpS ?? 0) ? tpRaw : damp(a._tpS ?? 0, tpRaw, 9, dt);
+          this.anticT = a === this.foe && game.chapter?.kind === 'boss' ? a._tpS * a._tpS : this.anticT;
+          const tp = a._tpS, gather = tp * tp * (3 - 2 * tp);
           sy = 1 + Math.sin(a.time * 1.9) * 0.012 - gather * 0.05 + Math.max(0, a.kick) * 0.07 + Math.min(0, a.recoil) * 0.08;
           sx = 1 / Math.sqrt(Math.max(0.5, sy)); // keep the volume
         }
         // footwork: between attacks a guardian circles and steps, planting its feet as it winds up; it keeps its eyes on Ren
         let mx = 0, my = 0, yaw = 0;
         if (game.status === 'fight' && !this.reduced && key !== 'abbot') {
-          const tp = state.tg ? state.tg.p : 0;
+          const tp = a._tpS ?? (state.tg ? state.tg.p : 0);
           const free = 1 - Math.min(1, tp * 3);
           a._stride = (a._stride || 0) + dt * (0.5 + 0.25 * free);
           const range = key === 'rival' ? 0.55 : key === 'beast' ? 0.4 : 0.28;
