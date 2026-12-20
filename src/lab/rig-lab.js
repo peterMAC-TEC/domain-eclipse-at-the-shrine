@@ -43,6 +43,7 @@ actors.pilgrim.group.rotation.y = 0;
 const fakeStage = { attachCharacter(replaces, rig, o) { const a = actors[replaces]; if (!a) return; a.attachRig(rig, o); if (RIM[replaces]) rimify(rig.root, RIM[replaces], 0.5); rig.root.traverse((x) => { if (x.isMesh) x.castShadow = true; }); }, hands: { attachRig() {} } };
 const loaded = loadAllCharacters(fakeStage);
 
+globalThis.__rigFixed = true; // deterministic stepping: animation envelopes use the dt we pass
 const L = { subject: 'rival', state: {}, t: 0, pos: new THREE.Vector3(), driver: null };
 function show(k) { L.subject = k; for (const [n, a] of Object.entries(actors)) a.group.visible = n === k; }
 function step(dt) {

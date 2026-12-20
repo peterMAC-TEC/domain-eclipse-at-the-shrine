@@ -95,8 +95,8 @@ for (const a of Object.values(ATTACKS)) {
 
 // ------------------------------------------------------------------ one-shot / held moves
 const kneelPose = (o = {}) => ({
-  hip: [0, -0.52, 0.06], hipR: [0.1, 0.1, 0.04], sp: [0.2, 0, 0], ch: [0.4, 0, 0], hd: [0.35, 0, 0], nk: [0.2, 0, 0],
-  fL: [0.1, 0, 0.42], fR: [-0.1, 0.16, -0.32], fpR: [0.9, 0], kL: [0.3, 0, 1],
+  hip: [0, -0.27, 0.03], hipR: [0.06, 0.08, 0.03], sp: [0.08, 0, 0], ch: [0.22, 0, 0], hd: [0.2, 0, 0], nk: [0.1, 0, 0],
+  fL: [0.1, 0, 0.22], fR: [-0.1, 0.06, -0.17], fpR: [0.5, 0], kL: [0.3, 0, 1],
   hR: [-0.1, -0.42, 0.3], bd: [0, -0.97, 0.2], bw: 1, th: 0, hL: [0.22, -0.28, 0.26], ...o,
 });
 const MOVES = {
@@ -104,10 +104,10 @@ const MOVES = {
   stagger: () => ({ dur: 99, hold: true, fadeIn: 0.22, fadeOut: 0.45, keys: [K(0), K(0.18, { ch: [-0.3, 0, 0.1], hd: [-0.3, 0, 0.1], hip: [0, -0.18, -0.1], bw: 1 }, 'out5'), K(0.7, kneelPose(), 'io5')] }),
   enrage: () => ({ dur: 2.2, fadeIn: 0.2, fadeOut: 0.4, keys: [K(0), K(0.35, { ch: [0.18, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.2, 0], hL: [0.3, -0.2, 0.15], bw: 1 }, 'in2'), K(0.6, { ch: [-0.4, 0, 0], sp: [-0.12, 0, 0], hd: [-0.55, 0, 0], hip: [0, -0.06, -0.04], hL: [0.55, 0.1, -0.05], hR: [-0.3, 0.1, 0.05], bd: [-0.2, 0.9, 0.3], th: 0, bw: 1, fL: [0.2, 0, 0], fR: [-0.2, 0, 0] }, 'out5'), K(1.9, { ch: [-0.4, 0, 0], hd: [-0.55, 0, 0], hip: [0, -0.07, -0.04], hL: [0.55, 0.1, -0.05], hR: [-0.3, 0.1, 0.05], bd: [-0.2, 0.9, 0.3], th: 0, fL: [0.2, 0, 0], fR: [-0.2, 0, 0] }, 'lin'), K(2.2, {}, 'io')] }),
   execCaught: () => ({ dur: 99, hold: true, fadeIn: 0.12, fadeOut: 0.4, keys: [K(0), K(0.2, { ...twoHand([-0.1, 0.38, 0.1], [0, 0.95, 0.2]), ch: [-0.3, 0, 0.05], hd: [-0.3, 0, 0], hip: [0, -0.1, -0.08] }, 'out5')] }),
-  execStruggle: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.4, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.9, 0.4]), ch: [0.2, 0, 0.05], hd: [0.0, 0, 0], hip: [0, -0.28, 0.05], fR: [-0.08, 0, 0.3], fL: [0.13, 0, -0.35] }, 'io'), K(1.3, { ...twoHand([-0.08, 0.1, 0.35], [0, 0.6, 0.8]), ch: [0.4, 0, 0.05], hd: [0.2, 0, 0], hip: [0, -0.4, 0.05], fR: [-0.08, 0, 0.32], fL: [0.13, 0, -0.4] }, 'io')] }),
-  execKneel: () => ({ dur: 99, hold: true, fadeIn: 0.45, fadeOut: 0.5, keys: [K(0), K(0.6, kneelPose({ ch: [0.55, 0, 0], hd: [0.5, 0, 0] }), 'io5')] }),
-  dissolve: () => ({ dur: 99, hold: true, fadeIn: 0.5, fadeOut: 0.5, keys: [K(0), K(0.9, kneelPose({ ch: [0.8, 0, 0], sp: [0.35, 0, 0], hd: [0.6, 0, 0], hip: [0, -0.54, 0.1], hR: [-0.1, -0.5, 0.2], bd: [0, -1, 0.1] }), 'io5')] }),
-  death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.4, -0.05], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.85, 0, 0], sp: [0.4, 0, 0], hd: [0.7, 0, 0], hip: [0, -0.56, 0.12] }), 'io5')] }),
+  execStruggle: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.4, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.9, 0.4]), ch: [0.2, 0, 0.05], hd: [0.0, 0, 0], hip: [0, -0.22, 0.05], fR: [-0.08, 0, 0.22], fL: [0.13, 0, -0.25] }, 'io'), K(1.3, { ...twoHand([-0.08, 0.1, 0.35], [0, 0.6, 0.8]), ch: [0.4, 0, 0.05], hd: [0.2, 0, 0], hip: [0, -0.3, 0.05], fR: [-0.08, 0, 0.26], fL: [0.13, 0, -0.3] }, 'io')] }),
+  execKneel: () => ({ dur: 99, hold: true, fadeIn: 0.45, fadeOut: 0.5, keys: [K(0), K(0.6, kneelPose({ ch: [0.34, 0, 0], hd: [0.32, 0, 0] }), 'io5')] }),
+  dissolve: () => ({ dur: 99, hold: true, fadeIn: 0.5, fadeOut: 0.5, keys: [K(0), K(0.9, kneelPose({ ch: [0.5, 0, 0], sp: [0.18, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.3, 0.05], hR: [-0.1, -0.5, 0.2], bd: [0, -1, 0.1] }), 'io5')] }),
+  death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.25, -0.04], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.32, 0.08] }), 'io5')] }),
   victory: () => ({ dur: 99, hold: true, fadeIn: 0.4, fadeOut: 0.5, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5')] }),
   dodgeL: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
   dodgeR: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [-0.3, -0.18, 0], ch: [0.1, 0, -0.3], fR: [-0.45, 0, 0], fL: [-0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [-0.3, -0.18, 0], ch: [0.1, 0, -0.3], fR: [-0.45, 0, 0], fL: [-0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
@@ -188,6 +188,11 @@ export class Animator {
   update(dt) {
     if (!this.ok || !this.enabled) return;
     this.frame++;
+    // envelopes (blend in/out) run on real time: the game slows foes to 5-12 % during executions and deaths, and a move
+    // that fades in on slowed time would never arrive. Pose time itself stays on the (slowed) game clock.
+    const now = (globalThis.performance || Date).now();
+    const rdt = globalThis.__rigFixed || this._last === undefined ? dt : Math.max(dt, Math.min(0.05, (now - this._last) / 1000));
+    this._last = now;
     this.time += dt;
     const t = this.time;
     // ---- velocity smoothing (accel-limited so start/stop read as weight, not a switch)
@@ -217,7 +222,7 @@ export class Animator {
       lerpPose(out, gp, gw, out);
     }
     // ---- attack layer
-    this.updateAttack(dt, out);
+    this.updateAttack(dt, out, rdt);
     // ---- moves
     for (let i = this.moves.length - 1; i >= 0; i--) {
       const m = this.moves[i];
@@ -227,7 +232,7 @@ export class Animator {
       const fout = d.fadeOut ?? 0.25;
       let target = 1;
       if (m.releasing || (!m.hold && m.t > d.dur - fout)) target = 0;
-      m.w = target > m.w ? Math.min(target, m.w + dt / Math.max(0.01, fin)) : Math.max(target, m.w - dt / Math.max(0.01, fout));
+      m.w = target > m.w ? Math.min(target, m.w + rdt / Math.max(0.01, fin)) : Math.max(target, m.w - rdt / Math.max(0.01, fout));
       if (target === 0 && m.w <= 0) { this.moves.splice(i, 1); continue; }
       const sm = sampleKeys(d.keys, Math.min(m.t, d.dur), out, this._ms || (this._ms = {}));
       lerpPose(out, sm, ease.io(m.w), out);
@@ -254,11 +259,13 @@ export class Animator {
     const hy = this.headLook.yaw.step(this.look.yaw, dt), hp = this.headLook.pitch.step(this.look.pitch, dt);
     out.nk[1] += hy * 0.4; out.hd[1] += hy * 0.6; out.nk[0] += hp * 0.4; out.hd[0] += hp * 0.6;
     if (this.shake > 0) { const s = this.shake; out.ch[2] += Math.sin(t * 61) * 0.02 * s; out.hR[1] += Math.sin(t * 53) * 0.01 * s; out.hL[1] += Math.sin(t * 57 + 1) * 0.01 * s; this.shake = Math.max(0, this.shake - dt * 4); }
+    // keep the legs inside the range the hakama skin can take without tearing into flat panels
+    for (const f of [out.fL, out.fR]) { f[2] = Math.max(-0.34, Math.min(0.42, f[2])); f[0] = Math.max(-0.4, Math.min(0.4, f[0])); }
     this.pose = out;
     this.skel.apply(out);
   }
 
-  updateAttack(dt, out) {
+  updateAttack(dt, out, rdt = dt) {
     const a = this.atk;
     const atk = ATTACKS[a.kind] || ATTACKS.default;
     let target = 0;
@@ -272,7 +279,7 @@ export class Animator {
       if (a.t >= dur) { a.mode = 'none'; a.w = 0; return; }
     } else if (a.mode === 'release') target = 0;
     else if (a.mode === 'none') return;
-    a.w = damp(a.w, target, a.mode === 'strike' && target === 1 ? 40 : a.mode === 'wind' ? 12 : 6, dt);
+    a.w = damp(a.w, target, a.mode === 'strike' && target === 1 ? 40 : a.mode === 'wind' ? 12 : 6, rdt);
     if (a.mode === 'release' && a.w < 0.01) { a.mode = 'none'; a.w = 0; return; }
     let sm;
     if (a.mode === 'strike') {

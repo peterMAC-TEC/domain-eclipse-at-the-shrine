@@ -40,6 +40,51 @@ class Streamer {
     this.segs.forEach((g, i) => { g.rotation.x = out[i][0]; g.rotation.z = out[i][1]; });
   }
 }
+/**
+ * A swept ribbon behind a moving blade: world-space samples of the edge (base + tip) fade out with age, so every cut leaves
+ * a real arc that matches the animation instead of a canned decal.
+ */
+class BladeTrail {
+  constructor(n = 18, color = 0x7ad8ff) {
+    this.n = n;
+    this.pts = [];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    const idx = [];
+    for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setIndex(idx);
+    this.col = new THREE.Color(color);
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+    this.mesh.visible = false;
+    this.a = new THREE.Vector3(); this.b = new THREE.Vector3();
+  }
+  /** blade: Object3D whose local +Y runs along the edge. active: sampling on. */
+  update(dt, blade, active, len = 1.17) {
+    if (active) {
+      this.a.set(0, 0.2, 0); this.b.set(0, len, 0);
+      blade.localToWorld(this.a); blade.localToWorld(this.b);
+      this.pts.unshift({ a: this.a.clone(), b: this.b.clone(), age: 0 });
+      if (this.pts.length > this.n) this.pts.pop();
+    }
+    for (const p of this.pts) p.age += dt;
+    while (this.pts.length && this.pts[this.pts.length - 1].age > 0.28) this.pts.pop();
+    const pos = this.mesh.geometry.attributes.position, col = this.mesh.geometry.attributes.color;
+    const m = this.pts.length;
+    this.mesh.visible = m > 1;
+    if (m < 2) return;
+    for (let i = 0; i < this.n; i++) {
+      const p = this.pts[Math.min(i, m - 1)];
+      const f = i < m ? Math.max(0, 1 - p.age / 0.28) ** 1.5 : 0;
+      pos.setXYZ(i * 2, p.a.x, p.a.y, p.a.z); pos.setXYZ(i * 2 + 1, p.b.x, p.b.y, p.b.z);
+      col.setXYZ(i * 2, 0, 0, 0); col.setXYZ(i * 2 + 1, this.col.r * f * 2.2, this.col.g * f * 2.2, this.col.b * f * 2.2);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true;
+    this.mesh.geometry.computeBoundingSphere();
+  }
+}
 /** chest orientation of a rig in its own frame as pitch/roll, used as the "inertia" source for cloth */
 const _e = new THREE.Euler();
 function torsoAngles(rig) {
@@ -720,6 +765,7 @@ export class Rival extends Actor {
         this.sashes = [-1, 1].map((sx) => new Streamer(spine, { pos: [sx * 0.07, -0.03, -0.15], w: 0.075, seg: 0.15, n: 4, mat: cloth, yaw: 0 }));
         this.lag = new Spring3(34, 5);
       }
+      this.bladeTrail = new BladeTrail();
     }
     // afterimages become translucent copies of the real model
     this.ghosts = this.clones.children.map((c) => {
@@ -855,7 +901,18 @@ export class Rival extends Actor {
     this.updateCloth(dt);
   }
 
+  updateTrail(dt) {
+    const bt = this.bladeTrail;
+    if (!bt) return;
+    if (!bt.mesh.parent) { let top = this.group; while (top.parent) top = top.parent; top.add(bt.mesh); }
+    const an = this.rig.anim;
+    // sample while a blow is being delivered (strike window), so wind-up holds do not smear
+    const striking = an.atk.mode === 'strike' && an.atk.t > 0.02 && an.atk.t < 0.75;
+    bt.update(dt, this.blade, striking && this.group.visible);
+  }
+
   updateCloth(dt) {
+    this.updateTrail(dt);
     if (!this.lag) return;
     const t = this.time;
     const [tp, tr] = torsoAngles(this.rig);
