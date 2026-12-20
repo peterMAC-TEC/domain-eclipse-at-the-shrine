@@ -41,5 +41,11 @@ ok((await plan({ boss: 'rival' }, {})).status === 503, 'offline answer when no k
 const src = read('src/ui/proof.js');
 ok(/LIVE/.test(src) && /FALLBACK/.test(src) && /Proof log/.test(src), 'proof panel shows live/fallback state and a log');
 
+// run lifecycle + test hook gating (main.js)
+const main = read('src/main.js');
+ok(/later\(\(\) => hud\.showEnd\('defeat'/.test(main) && /later\(\(\) => hud\.showEnd\('won'/.test(main), 'end cards go through the cancellable later()');
+ok(/function cancelEndTimers/.test(main) && /cancelEndTimers\(\); pendingDefeat = false; hud\.hideEnd\(\)/.test(main), 'begin() cancels stale end-card timers');
+ok(/import\.meta\.env\.DEV \|\| \/\[\?&\]qa/.test(main), '__domain gated behind DEV or ?qa');
+ok(/speechSynthesis\.pause/.test(main) && /whilePaused/.test(main), 'pause freezes narrator and interlude timers');
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

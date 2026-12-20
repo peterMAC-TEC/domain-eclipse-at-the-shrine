@@ -36,7 +36,7 @@ export async function launch({ url, width = 1280, height = 800, touch = false, p
   await send('Runtime.enable'); await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
   if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  if (url) { await send('Page.navigate', { url }); await sleep(1500); }
+  if (url) { await send('Page.navigate', { url: url + (/[?&]qa\b/.test(url) ? '' : (url.includes('?') ? '&qa' : '?qa')) }); await sleep(1500); }
   const api = {
     send, logs, proc,
     async eval(expression, { timeout = 600000 } = {}) {
