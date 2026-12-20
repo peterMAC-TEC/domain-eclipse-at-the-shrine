@@ -12,8 +12,12 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 // every technique has what the demonstration shows: sign, key, cost, cooldown
 for (const [k, t] of Object.entries(TECHNIQUES)) ok(t.sign && t.key && typeof t.cost === 'number' && t.cooldown > 0 && t.glyph, `technique ${k} has demo facts`);
 const demo = read('src/ui/demo.js');
-for (const k of ['red', 'blue', 'guard', 'slash', 'domain']) ok(new RegExp(`id: '${k}', technique: '${k}'`).test(demo), `local demo script covers ${k}`);
-ok(demo.includes("import.meta.glob('../data/demo.js'"), 'demo imports data/demo.js defensively');
+const D = await import('../src/data/demo.js');
+ok(['red', 'blue', 'guard', 'slash', 'domain'].every((k, i) => D.DEMO_STEPS[i]?.id === k), 'data/demo.js has the five technique steps in order');
+ok(D.DEMO_EXTRAS.map((e) => e.id).join() === 'dodge,finisher' && D.DEMO_INTRO && D.DEMO_OUTRO && D.demoStep('red'), 'extras, intro, outro, demoStep exported');
+for (const st of D.DEMO_ALL) ok(st.narration && st.does && st.how && st.tip && st.cooldownText && st.who, `demo step ${st.id} has narration/does/how/tip/cooldown/who`);
+ok(/import \* as DEMO_DATA from '..\/data\/demo.js'/.test(demo) && /buildSteps/.test(demo), 'demo UI consumes data/demo.js');
+ok(/demoCast/.test(demo) && /setHint/.test(demo), 'demo drives stage.demoCast and stage.setHint');
 ok(/Escape/.test(demo) && /aria-modal/.test(demo), 'demo closes with Esc and is a modal dialog');
 
 // markup hooks

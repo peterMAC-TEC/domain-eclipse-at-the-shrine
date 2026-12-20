@@ -94,3 +94,8 @@ body.contrast .dialogue.sub { background: #000; color: #fff; }
   body.has-sub #game::before, body.has-sub #game::after { height: 4vh; }
 }
 @media (max-width: 480px) { .demo-kicker { letter-spacing: .16em; font-size: .6rem; white-space: nowrap; } .demo-dots li { width: 8px; } .demo-dots li.on { width: 16px; } }
+.demo-who { display: block; margin-bottom: 4px; font: 700 .6rem var(--hud); letter-spacing: .3em; color: var(--gold); }
+.demo-notes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 5px; }
+.demo-notes li { font-size: .84rem; line-height: 1.4; color: #d9cdc6; } .demo-notes b { display: inline-block; min-width: 3.2em; margin-right: 6px; font: 700 .58rem var(--hud); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+@media (max-width: 700px), (max-height: 560px) { .demo-notes li { font-size: .74rem; } .demo-notes { gap: 3px; margin-bottom: 6px; } }
+@media (max-height: 460px) and (orientation: landscape) { .demo-notes li:not(:first-child) { display: none; } .demo-narr { font-size: .8rem; margin-bottom: 4px; } .demo-card { gap: 6px; padding: 8px 12px; } .demo-try { grid-template-columns: repeat(5, 1fr); } .demo-chip { min-height: 44px; } .demo-actions .primary, .demo-actions .secondary { min-height: 40px; } }

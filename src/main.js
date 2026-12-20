@@ -638,7 +638,7 @@ $('btn-camera').addEventListener('click', () => { audio.unlock(); toggleCamera()
 $('btn-pause').addEventListener('click', () => setPaused(!paused));
 // the technique demonstration plays once before the first story run (and any time from the title); never blocks QA/debug begin()
 let demoThen = null;
-const demo = initDemo({ audio, onClose: () => { const go = demoThen; demoThen = null; go?.(); } });
+const demo = initDemo({ audio, getStage: () => stage, getGame: () => game, onClose: () => { const go = demoThen; demoThen = null; go?.(); } });
 const offerDemo = (go) => { if (!demo.seen() && !navigator.webdriver) { demoThen = go; demo.open(); } else go(); };
 $('start-camera').addEventListener('click', () => offerDemo(() => begin({ camera: true })));
 $('start-keyboard').addEventListener('click', () => offerDemo(() => begin({})));

@@ -4,8 +4,8 @@
 // Narration can come from src/data/demo.js (Agent C); when that file is absent a local script is used.
 import { TECHNIQUES } from '../data/content.js';
 
-const mods = import.meta.glob('../data/demo.js', { eager: true });
-const external = Object.values(mods)[0] || null;
+import * as DEMO_DATA from '../data/demo.js';
+const external = DEMO_DATA && DEMO_DATA.DEMO_STEPS ? DEMO_DATA : null;
 
 const ORDER = ['red', 'blue', 'guard', 'slash', 'domain'];
 const LOCAL_STEPS = [
@@ -19,20 +19,24 @@ const LOCAL_STEPS = [
   { id: 'done', title: 'Ready', narration: 'No camera? Keys 1 to 4 and Space work, and on a phone the cards at the bottom are buttons. Step into the shrine when you are ready.' },
 ];
 
-function steps() {
-  const raw = external && (external.DEMO_STEPS || external.DEMO || external.STEPS || external.default);
-  if (!Array.isArray(raw) || !raw.length) return LOCAL_STEPS;
-  return raw.map((s, i) => ({
-    id: s.id || `s${i}`,
-    technique: s.technique || s.tech || s.technique_id || (TECHNIQUES[s.id] ? s.id : undefined),
-    title: s.title || s.name || (TECHNIQUES[s.technique || s.tech || s.id]?.name) || 'Technique',
-    narration: s.narration || s.text || s.line || s.body || '',
-    ringDemo: !!s.ringDemo,
-  }));
+const RING_STEP = { id: 'rings', kind: 'rings', title: 'Read the rings', who: 'FLAME', narration: 'Every technique rests after use. The ring around its card empties as the rest ends. Cast whatever is ready and watch it.', ringDemo: true };
+
+/** intro, five techniques, cooldown rings, extras, outro. Uses src/data/demo.js; falls back to the local script. */
+export function buildSteps(data = external) {
+  if (!data || !Array.isArray(data.DEMO_STEPS) || !data.DEMO_STEPS.length) return LOCAL_STEPS;
+  const out = [];
+  const I = data.DEMO_INTRO;
+  if (I) out.push({ id: 'intro', kind: 'intro', title: I.title, who: I.who, kicker: I.kicker, narration: I.narration, tip: I.note });
+  for (const st of data.DEMO_STEPS) out.push({ ...st, kind: 'technique', technique: st.id });
+  out.push(RING_STEP);
+  for (const st of data.DEMO_EXTRAS || []) out.push({ ...st, kind: 'extra' });
+  if (data.DEMO_OUTRO) out.push({ id: 'outro', kind: 'outro', title: 'Climb', who: data.DEMO_OUTRO.who, narration: data.DEMO_OUTRO.narration });
+  return out;
 }
+function steps() { return buildSteps(); }
 
 const MAX_E = 100;
-export function initDemo({ audio, onClose } = {}) {
+export function initDemo({ audio, onClose, getStage, getGame } = {}) {
   const root = document.createElement('section');
   root.id = 'demo'; root.className = 'screen demo'; root.hidden = true;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'demo-title');
@@ -45,9 +49,11 @@ export function initDemo({ audio, onClose } = {}) {
           <button type="button" class="demo-orb" id="demo-orb" tabindex="-1"><b id="demo-glyph">✹</b><small id="demo-cd"></small></button>
         </div>
         <div class="demo-text">
+          <small class="demo-who" id="demo-who"></small>
           <h2 id="demo-title"></h2>
           <p id="demo-narr" class="demo-narr"></p>
           <dl class="demo-facts" id="demo-facts"></dl>
+          <ul class="demo-notes" id="demo-notes"></ul>
           <div class="demo-energy" aria-label="Cursed Energy"><span>ENERGY</span><i><b id="demo-energy"></b></i><em id="demo-energy-n"></em></div>
           <p class="demo-status" id="demo-status" role="status" aria-live="polite"></p>
         </div>
@@ -72,24 +78,27 @@ export function initDemo({ audio, onClose } = {}) {
   const trySet = $('#demo-try');
   trySet.innerHTML = ORDER.map((k) => { const t = TECHNIQUES[k]; return `<button type="button" class="demo-chip" data-k="${k}" style="--hue:${t.color}"><mark>${t.glyph}</mark><span>${t.name}</span><kbd>${t.key === 'Space' ? 'SPC' : t.key}</kbd><i></i></button>`; }).join('');
 
-  function facts(t) {
+  function facts(t, s) {
     if (!t) return '';
     const cost = t.cost ? `${t.cost} energy` : 'Full Seal';
-    return `<div><dt>Sign</dt><dd>${t.sign}</dd></div><div><dt>Key</dt><dd><kbd>${t.key}</kbd> or tap the card</dd></div><div><dt>Cost</dt><dd>${cost}</dd></div><div><dt>Cooldown</dt><dd>${t.cooldown}s</dd></div>`;
+    return `<div><dt>Sign</dt><dd>${t.sign}</dd></div><div><dt>Key</dt><dd><kbd>${t.key}</kbd> or tap the card</dd></div><div><dt>Cost</dt><dd>${cost}</dd></div><div><dt>Cooldown</dt><dd>${s?.cooldownText || t.cooldown + 's'}</dd></div>`;
   }
 
   function render() {
     const s = list[idx]; const t = TECHNIQUES[s.technique];
     root.dataset.step = s.id;
     $('#demo-title').textContent = s.title;
+    $('#demo-who').textContent = s.who ? `${s.who} SPEAKS` : '';
+    $('#demo-notes').innerHTML = [['Does', s.does], ['How', s.how], ['Tip', s.tip]].filter(([, v]) => v).map(([k, v]) => `<li><b>${k}</b>${String(v).replace(/[<>&]/g, '')}</li>`).join('');
+    stageHint(s);
     $('#demo-narr').textContent = s.narration;
-    $('#demo-facts').innerHTML = facts(t);
+    $('#demo-facts').innerHTML = facts(t, s);
     $('#demo-facts').hidden = !t;
     $('#demo-stage').style.setProperty('--hue', (t || TECHNIQUES.red).color);
     ringKey = s.technique || 'red';
     $('#demo-glyph').textContent = TECHNIQUES[ringKey].glyph;
     $('#demo-dots').innerHTML = list.map((_, i) => `<li class="${i === idx ? 'on' : i < idx ? 'past' : ''}"></li>`).join('');
-    $('#demo-kicker').textContent = `TECHNIQUE DEMONSTRATION · ${idx + 1} / ${list.length}`;
+    $('#demo-kicker').textContent = `${s.kicker || 'TECHNIQUE DEMONSTRATION'} · ${idx + 1} / ${list.length}`;
     $('#demo-prev').disabled = idx === 0;
     const lastStep = idx === list.length - 1;
     $('#demo-next').textContent = lastStep ? 'Enter the shrine' : (s.technique && !tried.has(s.technique) ? 'Skip this one' : 'Next');
@@ -107,10 +116,12 @@ export function initDemo({ audio, onClose } = {}) {
     energy -= t.cost; cd[k] = t.cooldown; tried.add(k);
     ringKey = k; $('#demo-glyph').textContent = t.glyph; $('#demo-stage').style.setProperty('--hue', t.color);
     pulse(k, 'yes'); audio?.play?.('recognised', k);
+    try { const st = getStage?.(); st?.demoCast?.(k, getGame?.()); st?.setHint?.(k); } catch { /* visuals are optional */ }
     say(k === 'domain' ? 'Forbidden Seal opened. In battle it needs seven techniques in a row.' : `${t.name} cast. Ring: ${t.cooldown}s recharge.`);
     if (s.technique === k) { $('#demo-next').textContent = idx === list.length - 1 ? 'Enter the shrine' : 'Next'; $('#demo-stage').classList.add('hit'); setTimeout(() => $('#demo-stage').classList.remove('hit'), 500); }
     return true;
   }
+  function stageHint(s) { try { const st = getStage?.(); st?.setHint?.(s.staging?.hand || ''); if (s.kind === 'extra') st?.demoCast?.(s.id, getGame?.()); } catch { /* no live stage */ } }
   function say(m, bad) { const el = $('#demo-status'); el.textContent = m; el.classList.toggle('bad', !!bad); }
   function pulse(k, cls) { const c = trySet.querySelector(`[data-k="${k}"]`); if (!c) return; c.classList.remove('yes', 'no'); void c.offsetWidth; c.classList.add(cls); }
 
@@ -139,6 +150,7 @@ export function initDemo({ audio, onClose } = {}) {
   }
   function close(finished) {
     if (!open) return; open = false; root.hidden = true; cancelAnimationFrame(raf);
+    try { getStage?.()?.setHint?.(''); } catch { /* ignore */ }
     try { localStorage.setItem('domain2-demo-seen', '1'); } catch { /* ignore */ }
     onClose?.(!!finished);
   }
