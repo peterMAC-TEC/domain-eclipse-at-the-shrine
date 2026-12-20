@@ -915,8 +915,11 @@ export class Stage {
     // camera far enough to carry the boss out of frame (that read as "he disappears whenever I attack").
     if (game.chapter?.kind === 'boss' && game.status === 'fight') {
       const halfV = (this.camera.fov * Math.PI) / 360, halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
-      this.yawOff = clamp(this.yawOff, -Math.max(0.1, halfH * 0.5), Math.max(0.1, halfH * 0.5));
-      this.pitchOff = clamp(this.pitchOff, -Math.max(0.08, halfV * 0.45), Math.max(0.08, halfV * 0.45));
+      // soft limit: ease back toward the bound instead of hard-clamping (no visible stop or snap)
+      const yl = Math.max(0.1, halfH * 0.5), pl = Math.max(0.08, halfV * 0.45);
+      if (Math.abs(this.yawOff) > yl) this.yawOff = damp(this.yawOff, Math.sign(this.yawOff) * yl, 14, dt);
+      if (Math.abs(this.pitchOff) > pl) this.pitchOff = damp(this.pitchOff, Math.sign(this.pitchOff) * pl, 14, dt);
+      this.yawOff = clamp(this.yawOff, -yl * 1.6, yl * 1.6); this.pitchOff = clamp(this.pitchOff, -pl * 1.6, pl * 1.6);
     }
     const yaw = Math.atan2(-dir.x, -dir.z) + (game.canLook ? this.yawOff : 0);
     const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) + (game.canLook ? this.pitchOff : 0);
