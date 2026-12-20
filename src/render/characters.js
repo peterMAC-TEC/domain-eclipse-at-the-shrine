@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { Animator } from './animator.js';
+import { buildKatana } from './katana.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
 
@@ -110,6 +111,32 @@ export class CharacterRig {
     if (!s) { console.warn(`[characters] ${this.def.file}: socket "${socketName}" (${this.def.sockets?.[socketName]}) not found.`); return false; }
     s.add(obj);
     return true;
+  }
+
+  /**
+   * A real katana pair: the GLB's own sheathed sword (a flat, rigid slab skinned to the hip) is hidden and replaced by a
+   * scabbard on the Hips bone plus a drawn sword in the right hand. `draw`/`sheathe` move events swap them.
+   */
+  attachKatana({ drawn = true } = {}) {
+    if (this.kat) return this.kat;
+    const names = this.def.id === 'CHR_001' ? ['Ronin_5', 'Ronin_6', 'Ronin_16'] : ['Samurai_Retainer_5', 'Samurai_Retainer_6', 'Samurai_Retainer_7', 'Samurai_Retainer_16', 'Samurai_Retainer_17'];
+    this.scene.traverse((o) => { if (o.isMesh && names.includes(o.name)) o.visible = false; });
+    const hips = this.scene.getObjectByName('Hips'), hand = this.scene.getObjectByName('Hand_R');
+    if (!hips || !hand) return null;
+    const k = buildKatana();
+    k.saya.position.set(0.2, 0.05, 0.2);
+    k.saya.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.06, -0.34, -0.94).normalize());
+    hips.add(k.saya);
+    k.held.rotation.x = Math.PI / 2;
+    hand.add(k.held);
+    this.kat = { ...k, drawn };
+    this.setDrawn(drawn);
+    if (this.anim) this.anim.onEvent = (n) => { if (n === 'draw') this.setDrawn(true); else if (n === 'sheathe') this.setDrawn(false); };
+    return this.kat;
+  }
+  setDrawn(d) {
+    const k = this.kat; if (!k) return;
+    k.drawn = d; k.held.visible = d; k.hilt.visible = !d;
   }
 
   /** Translucent copy for afterimages (shares the skeleton pose at creation; animates on its own mixer). */
