@@ -762,6 +762,28 @@ export class GameAudio {
       for (const f of [196, 207.65, 392, 415.3]) this.ks({ f, gain: 0.14, bus: 'sfx', at: t + 0.02, bright: 0.95, decay: 0.994, lp: 5000, send: 0.5, dur: 1.6 });
       this.tone({ type: 'sawtooth', f: 220, f2: 70, dur: 1.8, gain: 0.12, lp: 700, send: 0.5, at: t + 0.1, attack: 0.1 });
       this.gong(55, 3.5, 0.3, t + 0.05);
+    } else if (kind === 'toll') { // story interlude: one deep temple bell, a long tail
+      this.duck(0.25, 2.2, 1.6);
+      this.gong(66, 5, 0.26, t);
+      this.bell(196, 0.55, 2.8, t + 0.02);
+      this.sparkle(2, 0.03, t + 0.4, 0.4);
+    } else if (kind === 'hush') { // story interlude: breath of wind, a low drone swell, one far plucked string
+      this.duck(0.3, 2.6, 1.8);
+      this.hiss({ dur: 2.4, f: 300, f2: 1500, q: 1.2, gain: 0.07, attack: 1.4, send: 0.5, at: t });
+      this.tone({ type: 'sine', f: 55, f2: 62, dur: 3, gain: 0.12, attack: 1.4, send: 0.5, at: t });
+      this.ks({ f: 196, gain: 0.07, bus: 'sfx', at: t + 1.2, bright: 0.3, decay: 0.997, lp: 2600, send: 0.8, dur: 2.4 });
+    } else if (kind === 'ink') { // story interlude: a brush stroke across paper, a soft wood tick
+      this.hiss({ dur: 0.45, f: 900, f2: 4200, q: 0.8, gain: 0.09, attack: 0.05, at: t });
+      this.woodClack(0.07, 1200);
+    } else if (kind === 'rumble') { // story interlude: something knocks from behind the door, three times
+      this.duck(0.2, 2.2, 1.4);
+      [0, 0.55, 1.2].forEach((d, i) => this.thump(70 - i * 8, 24, 0.7, 0.55 + i * 0.12, t + d));
+      this.tone({ type: 'sawtooth', f: 48, f2: 38, dur: 2.2, gain: 0.08, lp: 300, attack: 0.3, at: t });
+    } else if (kind === 'swell') { // story interlude: a choir rises and a shaku line answers
+      this.duck(0.35, 3, 2);
+      this.choir([D4 * 0.5, D4 * 0.75, D4], 4, 0.05, t);
+      this.shaku(D4, 3, 0.08, t + 0.6, 0, 'sfx');
+      this.bell(587, 0.4, 1.4, t + 2.2);
     } else if (kind === 'dawn') {
       this.duck(0.55, 3, 2);
       this.gong(98, 4.5, 0.18, t);

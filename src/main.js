@@ -19,9 +19,12 @@ import { initDemo } from './ui/demo.js';
 import { initSubtitles } from './ui/subtitles.js';
 import { initStory, showLine, plain, chapterProgress, hideStoryHud, placeCard } from './ui/story.js';
 import { initProof } from './ui/proof.js';
+import { createPanels } from './ui/panels.js';
+import { TRIGGERS } from './data/interludes.js';
 import './ui/ux.css';
 import './ui/title-min.css';
 import './ui/story.css';
+import './ui/panels.css';
 import './ui/phone.css'; // last, so these win over the other sheets
 
 // ------------------------------------------------------------------ settings
@@ -178,7 +181,7 @@ function route(type, payload) {
     case 'retry': audio.play('retry'); hud.fallen(payload); break;
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); later(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
-    case 'choice': audio.setIntensity(0); hud.showChoice(payload, (i) => game.chooseEnding(i)); break;
+    case 'choice': audio.setIntensity(0); { const showIt = () => { if (game.status === 'choice') hud.showChoice(payload, (i) => game.chooseEnding(i)); }; if (!game.demo && TRIGGERS.choice) panels.play(TRIGGERS.choice, showIt); else showIt(); } break;
     case 'ending': hud.hideChoice(); audio.play('boon'); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
@@ -261,13 +264,17 @@ function onChapter(id) {
   if (id === 'reveal') audio.stinger?.('reveal'); else if (id === 'meditate') audio.stinger?.('betrayal'); else if (id === 'epilogue') audio.stinger?.('dawn');
   if (ch.kind === 'boon') { $('boon-title').textContent = ch.title; $('boon-text').textContent = ch.line; }
   $('objective').hidden = true;
-  if (opening) showInterlude(ACTS[opening], beats); else beats();
+  const afterPanel = () => { if (opening) showInterlude(ACTS[opening], beats); else beats(); };
+  // a silent story panel interlude plays at natural breaks (data/interludes.js TRIGGERS), then the act flyover / chapter beats follow
+  const pid = game.demo ? null : (id === 'epilogue' ? TRIGGERS.ending[game.ending] : TRIGGERS.chapter[id]);
+  if (pid) panels.play(pid, afterPanel); else afterPanel();
 }
 
 // ------------------------------------------------------------------ story cinematics
 // Before each act the camera flies over the place it happens while the storyteller reads the narration (subtitled
 // at the bottom, letterboxed). Game time is frozen behind it, so nothing attacks. Tap or press a key to skip.
 const narrator = new Narrator();
+const panels = createPanels({ audio, isPaused: () => paused, reduced: () => settings.reduced });
 let shownAct = null, interlude = null;
 // distinct voices for speakers (pitch / rate of the device voice)
 const VOICE = { REN: { pitch: 0.95, rate: 0.88 }, KAGERO: { pitch: 1.15, rate: 1.0 }, BEAST: { pitch: 0.2, rate: 0.78 }, WARDEN: { pitch: 0.55, rate: 0.82 }, SORAI: { pitch: 0.7, rate: 0.8 } };
@@ -331,6 +338,7 @@ addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
+  panels.cancel();
   cancelEndTimers(); pendingDefeat = false; hud.hideEnd();
   dismissBoot(true);
   await audio.unlock();
@@ -373,7 +381,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (wa
 
 function toTitle() {
   cancelEndTimers(); pendingDefeat = false;
-  cancelInterlude(); shownAct = null;
+  cancelInterlude(); panels.cancel(); shownAct = null;
   keepAwake(!!tracker);
   audio.setMusicState('shrine');
   document.body.classList.remove('running', 'drill');
@@ -408,7 +416,7 @@ let buffered = null;
 const failAt = {}; // last refusal feedback per ability
 const sheetOpen = () => !$('help').hidden || !$('settings').hidden; // the run is frozen behind these
 function act(action, source = 'key', opts = {}) {
-  if (paused || interlude || game.status === 'idle' || sheetOpen()) return false;
+  if (paused || interlude || panels.active() || game.status === 'idle' || sheetOpen()) return false;
   if ((action === 'dodgeL' || action === 'dodgeR') && game.status !== 'fight') return false;
   // any single-hand sign moves Ren on when the road opens
   if (game.status === 'gate' && source === 'sign' && ['red', 'blue', 'guard', 'slash'].includes(action)) action = 'move';
@@ -503,7 +511,7 @@ addEventListener('keydown', (e) => {
   if (k === 'c') { toggleCamera(); return; }
   if (k === 'h') { $('help').hidden ? openHelp() : closeHelp(); return; }
   if (k === 'r' && (game.status === 'defeat' || game.status === 'won')) { begin({ ...lastStart, camera: false }); return; }
-  if (!$('intro').hidden || paused || !$('settings').hidden || !$('help').hidden || interlude) return;
+  if (!$('intro').hidden || paused || !$('settings').hidden || !$('help').hidden || interlude || panels.active()) return;
   if (e.repeat) return; // a held key is one input, like a held sign (and a held key never picks a boon or an ending)
   if (game.status === 'boon' && ['1', '2', '3'].includes(k)) { game.chooseBoon(+k - 1); return; }
   if (game.status === 'choice') { if (k === '1') game.chooseEnding(0); else if (k === '3') game.chooseEnding(1); return; }
@@ -749,7 +757,7 @@ function tick(now) {
   last = now;
   // rAF jitter filter: ordinary frame-to-frame wobble is low-passed so motion has no micro-stutter; real hitches pass through untouched
   const real = dtSmooth > 0 && Math.abs(raw - dtSmooth) < dtSmooth * 0.5 ? (dtSmooth += (raw - dtSmooth) * 0.4) : (dtSmooth = raw);
-  const modal = paused || !!interlude || !$('settings').hidden || !$('help').hidden;
+  const modal = paused || !!interlude || panels.active() || !$('settings').hidden || !$('help').hidden;
   const running = !modal && !['idle', 'won', 'defeat'].includes(game.status);
   // Kagero's body crackles with small arcs while he fights
   if (running && game.stage === 'rival' && game.status === 'fight' && Math.random() < real * 0.5) audio.play('arc');
@@ -873,5 +881,5 @@ function killCine(executed) {
 
 // small debugging / testing hook
 // test hook: only in dev builds or with ?qa in the URL (never exposed to normal players)
-if (import.meta.env.DEV || /[?&]qa\b/.test(location.search)) window.__domain = { onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
+if (import.meta.env.DEV || /[?&]qa\b/.test(location.search)) window.__domain = { panels, onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (window.__domain && import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };
