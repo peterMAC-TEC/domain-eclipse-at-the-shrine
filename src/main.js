@@ -1,4 +1,5 @@
 import './styles.css';
+import './ui/ux.css';
 import { Game } from './game/engine.js';
 import { Tactician } from './game/tactician.js';
 import { Stage } from './render/stage.js';
@@ -15,6 +16,9 @@ import { loadSculptPack } from './render/sculpt.js';
 import { SCULPTS } from './render/sculpts.js';
 import { initBoot, dismissBoot, initHero } from './ui/title.js';
 import { initMotion } from './ui/motion.js';
+import { initDemo } from './ui/demo.js';
+import { initSubtitles } from './ui/subtitles.js';
+import { initProof } from './ui/proof.js';
 
 // ------------------------------------------------------------------ settings
 const DEFAULTS = {
@@ -40,7 +44,12 @@ audio.setMusicState('shrine'); // title theme until a run starts
 const game = new Game((type, payload) => route(type, payload));
 let tactician = null; // created after the HUD exists
 const hud = new HUD(game);
-tactician = new Tactician((t) => hud.setTactician(t));
+let proof = null; // AI proof panel (press I, or the AI chip): what the boss sees, the bounded plan, and its reply
+tactician = new Tactician((t) => { hud.setTactician(t); proof?.onTactician(); });
+{
+  const req = tactician.request.bind(tactician);
+  tactician.request = (g, ev) => { if (g.chapter?.kind === 'boss' && g.foe && tactician.status !== 'offline') proof?.onRequest(); return req(g, ev); };
+}
 let stage;
 try {
   stage = new Stage($('arena'), { quality: settings.quality, reduced: settings.reduced });
@@ -131,13 +140,14 @@ function route(type, payload) {
   if (type === 'chapter') { game.brain.setPlan(null); if (game.chapter.kind === 'boss') setTimeout(() => tactician?.request(game, 'intro'), 0); }
   else if (type === 'phase') tactician?.request(game, 'phase');
   else if (type === 'retry') setTimeout(() => tactician?.request(game, 'retry'), 0);
-  else if (type === 'tacticianPlan') { if (payload.taunt && game.status === 'fight') hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 4, 0); hud.setTactician(tactician, payload); }
+  else if (type === 'tacticianPlan') { proof?.onPlan(payload); if (payload.taunt && game.status === 'fight') hud.say(`${BOSS_SHORT[game.foe?.key] || 'BOSS'} · ${payload.taunt}`, 4, 0); hud.setTactician(tactician, payload); }
   switch (type) {
     case 'start': hud.hideEnd(); hud.hideBoon(); break;
     case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); pendingDefeat = false; onChapter(payload); syncBelt(payload); break;
     case 'cast': audio.handSeal?.(); audio.play('cast', payload); hud.setCastCue(payload); hud.castBurst(payload); break;
     case 'damage': setTimeout(() => { audio.play('impact'); if (payload.amount && ['fight', 'down', 'execution'].includes(game.status)) { hud.damageNumber(payload.amount, payload.key, payload.crit); hud.hitStreak('add'); } }, (stage.lastDelay || 0.1) * 1000); break;
     case 'telegraph':
+      proof?.onTelegraph(payload);
       audio.play('telegraph', payload);
       if (payload === 'mirage') audio.cloneAppear?.();
       else if (payload === 'roar') audio.roar?.();
@@ -612,6 +622,7 @@ function onSign({ rearm, sign, fired, hand, charge, charging, chargeHand, hands,
     document.querySelectorAll('.dojo-card').forEach((c) => c.classList.toggle('hit', c.dataset.sign === sign));
     if (fired) $('dojo-cards').querySelector(`[data-sign="${fired}"]`)?.classList.add('done');
   }
+  if (fired && demo?.onSign(fired)) return;
   if (fired && !paused) { const ok = act(fired, 'sign', fired === 'red' ? { charge } : {}); if (ok || !$('dojo').hidden || game.status === 'fight') audio.play('recognised', fired); } // no chime into a cutscene
 }
 
@@ -625,8 +636,16 @@ function toggleSound() {
 $('btn-sound').addEventListener('click', () => { audio.unlock(); toggleSound(); });
 $('btn-camera').addEventListener('click', () => { audio.unlock(); toggleCamera(); });
 $('btn-pause').addEventListener('click', () => setPaused(!paused));
-$('start-camera').addEventListener('click', () => begin({ camera: true }));
-$('start-keyboard').addEventListener('click', () => begin({}));
+// the technique demonstration plays once before the first story run (and any time from the title); never blocks QA/debug begin()
+let demoThen = null;
+const demo = initDemo({ audio, onClose: () => { const go = demoThen; demoThen = null; go?.(); } });
+const offerDemo = (go) => { if (!demo.seen() && !navigator.webdriver) { demoThen = go; demo.open(); } else go(); };
+$('start-camera').addEventListener('click', () => offerDemo(() => begin({ camera: true })));
+$('start-keyboard').addEventListener('click', () => offerDemo(() => begin({})));
+$('open-demo')?.addEventListener('click', () => { audio.unlock(); demoThen = null; demo.open(); });
+initSubtitles({ getStatus: () => game.status, reduced: () => settings.reduced });
+proof = initProof({ getGame: () => game, getTactician: () => tactician });
+$('ai-chip')?.addEventListener('click', () => proof.toggle());
 $('continue').addEventListener('click', () => begin({ from: $('continue').dataset.from, camera: !!tracker?.running }));
 syncContinue();
 // Boss Rush: a short briefing first (who you will face, the rules, your best time), then the four fights
@@ -826,5 +845,5 @@ function killCine(executed) {
 }
 
 // small debugging / testing hook
-window.__domain = { game, stage, audio, settings, begin, act, tick, sculptsReady };
+window.__domain = { demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };

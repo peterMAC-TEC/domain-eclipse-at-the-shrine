@@ -1,7 +1,7 @@
 // npm test: every headless suite in order; exits non-zero on the first failure.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const suites = ['assets', 'combo', 'drill', 'gestures', 'kagero', 'tactician', 'sim', 'spam', 'pacing', 'difficulty'];
+const suites = ['assets', 'combo', 'drill', 'gestures', 'kagero', 'tactician', 'sim', 'spam', 'pacing', 'difficulty', 'ux'];
 for (const s of suites) {
   const r = spawnSync(process.execPath, [fileURLToPath(new URL(`./${s}.mjs`, import.meta.url))], { encoding: 'utf8' });
   console.log(`${r.status === 0 ? 'PASS' : 'FAIL'}  ${s}`);
