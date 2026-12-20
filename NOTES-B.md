@@ -12,3 +12,19 @@ Hooks other agents may care about
 - stage.js contract is unchanged: `Rival.update` still reads `s.tg {key,p}`, `kick`, `hurt`, `s.stagger`, `s.execAnim`;
   it also reads `_recoilApplied` (x/z footwork offsets stage.js adds after update) to derive his walking speed.
 - Pilgrim (Ren) derives walk speed from the real movement of his group between frames; `cineMotion === 'walk'` is only a fallback.
+
+## Round 6: dialogue acting API (rig = `__rigs.ren` / `actor.rig`, a CharacterRig; the Animator is `rig.anim`)
+
+- `rig.say(durSeconds, { intensity = 1, gesture = 'auto' })` speak for that long. The body acts it: syllable nods, head sway,
+  breath lift, weight shift, alternating hand gestures. `gesture`: 'auto' | 'none' | 'open' | 'emphatic' | 'point' ('point'
+  also plays the `point` emote). Ends by itself after `durSeconds` (real time); `rig.stopSay()` ends it early.
+- `rig.listen(true | targetObject3D | false)` listening pose: head tilt, a small lean back, an occasional nod. With an
+  Object3D (or an actor/rig) the head also turns to it. `rig.face(targetOrNull)` turns the head only (speaker looks at listener).
+  Head turn is clamped to +/-1.0 rad yaw.
+- Emotes are ordinary moves (`rig.play(name)` / cue `{do:'move', a:'ren', name}`): `bow` (2.6 s), `nod`, `shrug`, `point`,
+  `clench` (fist at the chest), `handToChest` (held), `turnAway` (held, release by playing `idle`), `kneelDown` (held).
+  Held moves are released with `rig.anim.release(name)`.
+- Blinking: the GLB faces are textures with no eyelids, so there is no blink; the head micro-dip on syllables carries it.
+- `wake` blends in over 0.5 s unless it is the first motion a Pilgrim is given (then instant, so a scene may start lying).
+- Hollow villagers: `src/render/villagers.js`, hook in stage.js (`addVillagers` after the Ren GLB loads, `villagers.update(dt, renGroup)`,
+  `setQuality`). 14 clones of the Ren rig (6 on low, 10 on medium), on the verges |x| 3.9..6.0 at z +9..-60, shared re-tinted materials.

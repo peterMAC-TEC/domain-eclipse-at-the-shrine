@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { World, terrainY, groundY } from './world.js';
 import { Abbot, Wraith, Beast, Warden, Wisp, Pilgrim, Rival } from './actors.js';
 import { Hands } from './hands.js';
+import { Villagers } from './villagers.js';
 import { FX } from './fx.js';
 import { Seal } from './seal.js';
 import { ExecFX } from './execution.js';
@@ -118,6 +119,17 @@ export class Stage {
     this.precompile();
   }
 
+  /** Hollowed villagers along the early road (render/villagers.js); built once the Ren GLB is available. */
+  async addVillagers(manifest) {
+    if (this.villagers || this._villagersLoading) return;
+    this._villagersLoading = true;
+    try {
+      const v = await Villagers.create(manifest);
+      if (!v) return;
+      this.villagers = v; v.setQuality(this.quality); this.scene.add(v.group); this.precompile();
+    } catch (e) { console.warn('[villagers]', e?.message || e); }
+  }
+
   /** Compile every actor's shaders up front: otherwise a boss's first frame can stall (black flash). */
   precompile() {
     const vis = Object.values(this.actors).map((a) => a.group.visible);
@@ -133,6 +145,7 @@ export class Stage {
     this.post.bloom.strength = this.bloomBase = q === 'high' ? 0.42 : 0.32; // restrained glow: crisp silhouettes, only lights and FX bloom
     this.post.setSamples(q === 'high' ? 2 : 0);
     this.world.setQuality?.(q);
+    this.villagers?.setQuality(q);
     // ink outlines stay on at every tier: they are what keeps the characters crisp
     if (this.world.leaves) this.world.leaves.visible = q === 'high';
     this.resize();
@@ -1158,6 +1171,7 @@ export class Stage {
     this.skyFlash = damp(this.skyFlash || 0, 0, 9, dt);
     this.world.skyFlash = this.reduced || this.flashScale === 0 ? this.skyFlash * 0.25 : this.skyFlash;
     const tint = FOE_TINT[this.foeKey] || 0xff3a3a;
+    if (this.villagers) { const vz = this.camPos.z; this.villagers.group.visible = vz > -85 && vz < 40; if (this.villagers.group.visible) this.villagers.update(dt, this.actors.pilgrim.group); }
     this.world.update(dt, this.time, this.camPos, {
       dawn: this.dawn, domain: this.domainK, eclipse: 1 - this.dawn * 0.98, pulse: this.pulse,
       foePos: this.foe && this.foe.group.visible ? this.foePos : null, foeColor: tint,

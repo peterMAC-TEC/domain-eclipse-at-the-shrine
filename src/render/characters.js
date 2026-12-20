@@ -234,6 +234,13 @@ export async function loadCharacter(manifest, key, { url = null } = {}) {
   }
 }
 
+/** Load a character's raw GLTF once (for cloned crowds such as render/villagers.js). Returns { gltf, def } or null. */
+export async function loadCharacterGltf(manifest, key) {
+  const def = manifest?.characters?.[key];
+  if (!def) return null;
+  try { return { gltf: await loader.loadAsync(`${BASE}/${manifest.base}${def.file}`), def }; } catch (e) { console.warn(`[villagers] could not load ${def.file} (${e?.message || e})`); return null; }
+}
+
 /** Load a separate weapon GLB (e.g. Kagero's katana). */
 export async function loadProp(manifest, file, { url = null } = {}) {
   try {
@@ -265,6 +272,7 @@ export async function loadAllCharacters(stage, { probe = false } = {}) {
   if (missing.length && import.meta.env?.DEV) {
     console.warn(`[characters] ${missing.length} character models not supplied; TEMPORARY procedural models are in use:\n${missing.map((d) => `  ${d.id} ${d.name}: public/${manifest.base}${d.file}`).join('\n')}\nSee ASSET_MANIFEST.md`);
   }
+  stage.addVillagers?.(manifest);
   return { manifest, loaded, missing };
 }
 

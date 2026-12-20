@@ -405,6 +405,14 @@ export class Animator {
       out.ch[0] -= 0.035 * l; out.hip[2] -= 0.02 * l; out.hipR[1] += 0.05 * l;
       out.hd[0] += l * 0.1 * Math.pow(Math.max(0, Math.sin(t * 0.7 + 2.5)), 10); // an occasional small nod
     }
+    // hollowed (villagers): bowed, slack-armed, a vacant tilt of the head and a slow, uneven sway
+    if (this.hollow) {
+      const h = this.hollow;
+      out.ch[0] += 0.13 * h; out.sp[0] += 0.1 * h; out.hd[0] += 0.2 * h + 0.05 * Math.sin(t * 0.43);
+      out.hd[2] += (0.16 + 0.05 * Math.sin(t * 0.31)) * h; out.nk[2] += 0.06 * h;
+      out.ch[2] += 0.04 * Math.sin(t * 0.52 + 1) * h; out.hip[0] += 0.03 * Math.sin(t * 0.29) * h;
+      out.hL[2] -= 0.02 * h; out.hR[2] -= 0.02 * h; out.hL[1] -= 0.05 * h; out.hR[1] -= 0.05 * h;
+    }
     // head: look-at with lag so the eyes lead and the neck follows
     const hy = this.headLook.yaw.step(this.look.yaw, dt), hp = this.headLook.pitch.step(this.look.pitch, dt);
     out.nk[1] += hy * 0.4; out.hd[1] += hy * 0.6; out.nk[0] += hp * 0.4; out.hd[0] += hp * 0.6;
