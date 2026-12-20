@@ -82,19 +82,19 @@ export const SCENES = {
         a: { rival: { p: [[0, -62.5], [0, -57.5]], y: [10, 0], face: 0, tg: ['dash', 0.55, 0.55], ease: 'in' } },
         cues: [{ k: 0.0, do: 'move', a: 'kagero', name: 'drop' }, { k: 0.97, do: 'landing', at: 'rival' }] }),
       // L2 (KAGERO: "Turn back"): Kagero close-up, then the reverse on Ren, who braces
-      L(2, 0, 0.55, { cam: [[1.0, 1.72, -54.2], [0.65, 1.7, -54.9]], look: [[0, 1.66, -57.5], [0, 1.66, -57.5]], lens: [46, 54], roll: [-2, 0], sway: 0.008,
+      L(2, 0, 0.55, { cam: [[1.0, 2.5, -54.4], [0.7, 2.6, -55.0]], look: [[0, 2.65, -57.5], [0, 2.68, -57.5]], lens: [32, 27], roll: [-2, 0], sway: 0.008,
         a: { rival: { p: [0, -57.5], y: 0, face: 0, tg: ['dash', 0.1, 0] }, ren: { p: [0, -50], face: 180, m: 'idle', vis: true } } }),
-      L(2, 0.55, 1, { cam: [[-0.8, 1.6, -55.2], [-0.55, 1.62, -54.5]], look: [[0, 1.55, -50], [0, 1.58, -50]], lens: [48, 52], roll: [2, 0], sway: 0.008,
+      L(2, 0.55, 1, { cam: [[-0.8, 1.6, -53.7], [-0.55, 1.62, -53.0]], look: [[0, 1.58, -50], [0, 1.6, -50]], lens: [30, 26], roll: [2, 0], sway: 0.008,
         cues: [{ k: 0.25, do: 'move', name: 'brace' }] }),
       // L3 (KAGERO: "I keep my orders"): over Ren's shoulder at Kagero, then in on the hand that draws
-      L(3, 0, 0.5, { cam: [[0.75, 1.75, -48.6], [0.5, 1.7, -49.1]], look: [[-0.2, 1.6, -57.5], [-0.2, 1.62, -57.5]], lens: [46, 40], roll: [-2, -1], sway: 0.01,
+      L(3, 0, 0.5, { cam: [[0.75, 1.95, -48.6], [0.5, 1.9, -49.1]], look: [[-0.2, 2.4, -57.5], [-0.2, 2.5, -57.5]], lens: [34, 30], roll: [-2, -1], sway: 0.01,
         cues: [{ k: 0.3, do: 'lightning' }] }),
       L(3, 0.5, 1, { cam: [[1.4, 1.1, -54.6], [1.05, 1.8, -55.4]], look: [[0.3, 1.9, -57.3], [0.2, 2.2, -57.4]], lens: [38, 42], roll: [-3, 0],
         a: { rival: { tg: ['dash', 0, 0.65] } }, cues: [{ k: 0.2, do: 'move', name: 'draw' }, { k: 0.78, do: 'bladeGlint', at: 'rival' }] }),
       // L4 (REN: "Do not make me cut it"): Ren's close-up as he answers, then the wide profile of two men with swords drawn
-      L(4, 0, 0.5, { cam: [[-0.7, 1.55, -53.5], [-0.35, 1.6, -52.4]], look: [[0, 1.55, -50], [0, 1.58, -50]], lens: [56, 50], roll: [-2, 0], sway: 0.008,
+      L(4, 0, 0.5, { cam: [[-0.7, 1.55, -53.5], [-0.35, 1.6, -52.6]], look: [[0, 1.58, -50], [0, 1.6, -50]], lens: [30, 26], roll: [-2, 0], sway: 0.008,
         a: { rival: { tg: ['dash', 0.65, 0.65] } }, cues: [{ k: 0.5, do: 'move', name: 'draw' }] }),
-      L(4, 0.5, 1, { cam: [[-5.6, 1.5, -53.2], [-4.6, 1.45, -53.6]], look: [[0, 1.4, -53.8], [0, 1.4, -53.8]], lens: [30, 34], roll: [-3, -1], sway: 0.01,
+      L(4, 0.5, 1, { cam: [[-6.9, 2.4, -53.0], [-6.1, 2.3, -53.5]], look: [[0, 1.6, -53.8], [0, 1.6, -53.8]], lens: [28, 30], roll: [-3, -1], sway: 0.01,
         cues: [{ k: 0.35, do: 'lightning' }, { k: 0.35, do: 'thunderFar' }] }),
     ],
   },
@@ -110,7 +110,7 @@ export const SCENES = {
       L(0, 0.5, 1, { cam: [[-2.4, 1.4, -73.4], [-1.8, 1.45, -73.2]], look: [[0, 1.3, -73], [0, 1.3, -73]], lens: [44, 54], roll: [2, 0], sway: 0.01, rumble: 0.25,
         a: { ren: { p: [0, -73], m: 'idle', face: 180, pose: 'brace', u: [0, 1] } }, cues: [{ k: 0.3, do: 'sealGlow' }] }),
       // L1 (REN: "The seal. It is breaking."): the ground shakes; Ren's face, lit by the burning seal
-      L(1, 0, 1, { cam: [[0.5, 1.6, -75.6], [0.3, 1.6, -74.6]], look: [[0, 1.45, -73], [0, 1.42, -73]], lens: [55, 64], roll: [3, -2], rumble: 0.45, sway: 0.008,
+      L(1, 0, 1, { cam: [[0.5, 1.6, -75.6], [0.3, 1.6, -74.6]], look: [[0, 1.45, -73], [0, 1.42, -73]], lens: [30, 26], roll: [3, -2], rumble: 0.45, sway: 0.008,
         a: { ren: { p: [0, -73], face: 180, pose: 'brace', u: 1 } }, cues: [{ k: 0.2, do: 'sealGlow' }, { k: 0.7, do: 'sealGlow' }] }),
       // L2 (narrator): it was never a seal, it was a door. A low shot on cracking ground, then the beast rises behind Ren
       L(2, 0, 0.45, { cam: [[2.2, 0.18, -70], [1.8, 0.22, -71.6]], look: [[0, 0.3, -84], [0, 1.4, -84]], lens: [30, 34], roll: [-3, 3], rumble: 0.35, sway: 0.01,
@@ -124,7 +124,7 @@ export const SCENES = {
         cues: [{ k: 0.5, do: 'shake', v: 0.9 }, { k: 0.5, do: 'flash', color: 0xffa050, v: 0.25 }, { k: 0.12, do: 'tailFire', n: 1 }, { k: 0.3, do: 'tailFire', n: 2 }] }),
       L(3, 0.4, 0.78, { cam: [[-5.5, 0.7, -63], [-4.5, 0.95, -63.6]], look: [[0, 4.5, -80], [0, 5.2, -80]], lens: [34, 36], roll: [-6, -4], sway: 0.01, rumble: 0.2,
         a: { beast: { tg: ['roar', 0.9, 1], ph: [1, 3] } }, cues: [{ k: 0.2, do: 'tailFire', n: 3 }, { k: 0.5, do: 'ring', at: 'beast', color: 0xff6a2a, size: 18 }] }),
-      L(3, 0.78, 1, { cam: [[0.55, 1.62, -75.4], [0.4, 1.6, -74.8]], look: [[0, 1.5, -73], [0, 1.5, -73]], lens: [50, 46], roll: [1, 0], sway: 0.008, rumble: 0.2,
+      L(3, 0.78, 1, { cam: [[0.55, 1.62, -75.4], [0.4, 1.6, -74.8]], look: [[0, 1.5, -73], [0, 1.5, -73]], lens: [30, 28], roll: [1, 0], sway: 0.008, rumble: 0.2,
         a: { ren: { p: [0, -73], face: 180, pose: 'bow', u: [0, 0.4] } } }),
     ],
   },
@@ -137,7 +137,7 @@ export const SCENES = {
       // L0 (narrator): the lantern stair. A low wide shot climbs the hundred flames, then rests on Ren's face
       L(0, 0, 0.5, { cam: [[-1.8, 0.8, -111.4], [-1.0, 1.4, -113.4]], look: [[0, 6, -140], [0, 12, -165]], lens: [26, 30], sway: 0.012,
         a: { ren: { p: [0, -114], m: 'idle', face: 180, pose: 'none', u: 0 } } }),
-      L(0, 0.5, 1, { cam: [[1.1, 1.7, -116.4], [0.7, 1.75, -115.9]], look: [[0, 1.55, -114], [0, 1.6, -114]], lens: [52, 60], sway: 0.01,
+      L(0, 0.5, 1, { cam: [[1.1, 1.7, -116.4], [0.7, 1.75, -115.9]], look: [[0, 1.55, -114], [0, 1.6, -114]], lens: [32, 28], sway: 0.01,
         a: { ren: { p: [0, -114], m: 'idle', face: 0, pose: 'bow', u: [0, 0.7] } } }),
       // L1 (narrator): hollowed villagers drift between the lanterns. Ren knows their faces
       L(1, 0, 0.55, { cam: [[2.4, 1.9, -111], [1.6, 2.0, -113.5]], look: [[-2.0, 2.0, -122], [0.5, 1.8, -122]], lens: [40, 44], roll: [-2, 2], sway: 0.012,
@@ -154,7 +154,7 @@ export const SCENES = {
         a: { warden: { p: [0, -131], face: 0, vis: true }, ren: { p: [0, -122.8], face: 180, m: 'idle', pose: 'bow', u: 0.3 } } }),
       L(3, 0.42, 0.76, { cam: [[-2.5, 0.55, -124.5], [-1.95, 0.9, -125]], look: [[0, 4.2, -131], [0, 4.6, -131]], lens: [34, 32], roll: [7, 6], sway: 0.01,
         a: { warden: { tg: ['sweep', 0, 0.6] } }, cues: [{ k: 0.7, do: 'sparks', at: 'warden', color: 0x40ff9a }, { k: 0.7, do: 'shake', v: 0.5 }] }),
-      L(3, 0.76, 1, { cam: [[0.75, 1.72, -126.2], [0.55, 1.7, -125.6]], look: [[0, 1.62, -122.8], [0, 1.64, -122.8]], lens: [52, 48], roll: [-2, 0], sway: 0.008,
+      L(3, 0.76, 1, { cam: [[0.75, 1.72, -126.2], [0.55, 1.7, -125.6]], look: [[0, 1.62, -122.8], [0, 1.64, -122.8]], lens: [30, 27], roll: [-2, 0], sway: 0.008,
         a: { warden: { tg: null } } }),
     ],
   },
@@ -181,9 +181,9 @@ export const SCENES = {
       L(2, 0.5, 1, { cam: [[-3.4, 1.75, -176.2], [-2.6, 2.05, -177.7]], look: [[0, 3.6, -188], [0, 3.9, -188]], lens: [46, 44], roll: [-3, 1], sway: 0.012,
         a: { ren: { p: [[0, -170], [0, -176]], m: 'walk', face: 180 }, abbot: { awake: [0.45, 0.9] } } }),
       // L3 (SORAI: "Welcome home, Ren"): Sorai in a slow push-in, the reverse on Ren listening, then the wide as the fight begins
-      L(3, 0, 0.42, { cam: [[0.9, 3.0, -182.6], [0.55, 3.35, -183.4]], look: [[0, 3.5, -188], [0, 3.8, -188]], lens: [38, 50], sway: 0.008,
+      L(3, 0, 0.42, { cam: [[0.9, 3.0, -182.6], [0.55, 3.35, -183.4]], look: [[0, 3.5, -188], [0, 3.8, -188]], lens: [34, 26], sway: 0.008,
         a: { ren: { p: [0, -176], m: 'idle', face: 180 }, abbot: { awake: 1, face: [180, 170] } } }),
-      L(3, 0.42, 0.76, { cam: [[-0.7, 1.7, -178.6], [-0.5, 1.7, -178.0]], look: [[0, 1.64, -176], [0, 1.66, -176]], lens: [50, 46], roll: [2, 0], sway: 0.008 }),
+      L(3, 0.42, 0.76, { cam: [[-0.7, 1.7, -178.6], [-0.5, 1.7, -178.0]], look: [[0, 1.64, -176], [0, 1.66, -176]], lens: [30, 27], roll: [2, 0], sway: 0.008 }),
       L(3, 0.76, 1, { cam: [[6.4, 3.7, -178], [4.6, 3.4, -181]], look: [[0, 3.5, -188], [0, 3.7, -188]], lens: [38, 40], roll: [-5, -3], sway: 0.012,
         a: { abbot: { face: [170, 175] } }, cues: [{ k: 0.6, do: 'shake', v: 0.3 }] }),
     ],
@@ -206,10 +206,10 @@ export const SCENES = {
       // takes us down into the square at Hinomori, where Tomo's kite rises
       L(2, 0, 0.3, { cam: [[3.0, 2.0, -171], [3.6, 9, -165]], look: [[0, 6, -40], [0, 4, -10]], lens: [30, 22], sway: 0.008 }),
       // Hinomori at first light: Mrs. Aoi's eyes clear and she looks up at the sky
-      L(2, 0.3, 0.65, { cam: [[-0.1, 1.45, -0.9], [-0.35, 1.52, -1.5]], look: [[-1.3, 1.6, -3.2], [-1.3, 1.7, -3.2]], lens: [46, 50], roll: [-2, 0], sway: 0.008,
+      L(2, 0.3, 0.65, { cam: [[-0.1, 1.45, -0.9], [-0.35, 1.52, -1.5]], look: [[-1.3, 1.6, -3.2], [-1.3, 1.7, -3.2]], lens: [30, 28], roll: [-2, 0], sway: 0.008,
         a: { ren: { vis: false } }, cues: [{ k: 0.0, do: 'kite' }, { k: 0.0, do: 'reunion' }, { k: 0.0, do: 'flash', color: 0xffe0b0, v: 0.35 }] }),
       // Tomo turns from the sun, the kite lifting over his head, and says one word
-      L(2, 0.65, 1, { cam: [[1.7, 1.0, -1.2], [1.35, 0.95, -1.8]], look: [[0.8, 1.0, -3.6], [0.8, 1.9, -3.9]], lens: [40, 30], roll: [2, 0], sway: 0.008 }),
+      L(2, 0.65, 1, { cam: [[1.7, 1.0, -1.2], [1.35, 0.95, -1.8]], look: [[0.8, 1.0, -3.6], [0.8, 1.9, -3.9]], lens: [32, 26], roll: [2, 0], sway: 0.008 }),
     ],
   },
 
@@ -289,7 +289,7 @@ export const SCENES = {
     ground: 0,
     shots: [
       // 0.6 s: "Sorai feeds the guardians to the eclipse": from Ren's eyes, a slow dolly in to Kagero kneeling in the rain
-      A(0, 3.3, { cam: [[0, 1.65, -50.2], [0.85, 1.42, -54.8]], look: [[0, 1.5, -57.5], [0, 1.2, -57.5]], lens: [58, 46], sway: 0.006, ease: 'io' }),
+      A(0, 3.3, { cam: [[0, 1.65, -50.2], [0.85, 1.42, -54.8]], look: [[0, 1.5, -57.5], [0, 1.2, -57.5]], lens: [50, 30], sway: 0.006, ease: 'io' }),
       // 3.4 s: "Take my charm": the profile two-shot. The charm leaves his hand and crosses to Ren
       A(3.3, 5.7, { cam: [[-5.2, 1.35, -53.8], [-4.5, 1.4, -53.8]], look: [[0, 1.2, -53.8], [0, 1.25, -53.8]], lens: [30, 32], roll: [-2, 0], sway: 0.008,
         a: { ren: { p: [0, -50], face: 180, m: 'idle', vis: true, pose: 'bow', u: [0, 0.3] } }, cues: [{ k: 0.12, do: 'charm' }] }),
@@ -297,7 +297,7 @@ export const SCENES = {
       A(5.7, 7.3, { cam: [[0.9, 1.5, -48.6], [0.6, 1.55, -49.3]], look: [[0, 1.3, -57.5], [0, 1.4, -57.5]], lens: [40, 46], roll: [2, 0], sway: 0.008,
         a: { ren: { pose: 'bow', u: [0.3, 0.5] } } }),
       // 6.6 s: "Rest. I will end it for both of us": Ren's face, held
-      A(7.3, 30, { cam: [[-0.65, 1.6, -55.0], [-0.4, 1.62, -54.2]], look: [[0, 1.55, -50], [0, 1.58, -50]], lens: [54, 48], roll: [-2, 0], sway: 0.006,
+      A(7.3, 30, { cam: [[-0.65, 1.6, -55.0], [-0.4, 1.62, -54.2]], look: [[0, 1.55, -50], [0, 1.58, -50]], lens: [30, 27], roll: [-2, 0], sway: 0.006,
         a: { ren: { pose: 'bow', u: 0.5 } } }),
     ],
   },
@@ -308,7 +308,7 @@ export const SCENES = {
       A(0, 2.8, { cam: [[0, 1.65, -72.2], [-3.2, 0.9, -76.5]], look: [[0, 3.2, -84], [0, 4.2, -84]], lens: [58, 34], rumble: 0.15, sway: 0.008,
         cues: [{ k: 0.1, do: 'souls' }] }),
       // 3.4 s: Ren asks why Sorai sealed them in him: his face, with the souls going up past him
-      A(2.8, 5.3, { cam: [[0.5, 1.7, -74.4], [0.35, 1.68, -73.9]], look: [[0, 1.62, -72], [0, 1.64, -72]], lens: [52, 48], roll: [2, 0], sway: 0.006,
+      A(2.8, 5.3, { cam: [[0.5, 1.7, -74.4], [0.35, 1.68, -73.9]], look: [[0, 1.62, -72], [0, 1.64, -72]], lens: [30, 27], roll: [2, 0], sway: 0.006,
         a: { ren: { p: [0, -72], face: 180, m: 'idle', vis: true, pose: 'bow', u: [0.3, 0] } } }),
       // 5.8 s: "To ripen them": the souls climb to the eclipse; the camera follows them up
       A(5.3, 30, { cam: [[2.4, 0.8, -76], [3.4, 2.2, -73.5]], look: [[0, 5, -84], [0, 24, -84]], lens: [32, 24], sway: 0.008 }),
@@ -324,7 +324,7 @@ export const SCENES = {
       A(2.9, 5.6, { cam: [[-3.6, 0.9, -123.5], [-3.0, 1.2, -124.8]], look: [[0, 3, -131], [0, 3.1, -131]], lens: [28, 32], roll: [3, 0], sway: 0.01,
         a: { ren: { p: [0, -121], face: 180, m: 'idle', vis: true, pose: 'bow', u: 0.25 } } }),
       // 6.4 s: "Rest, old keeper. Your light was real": Ren's face in the dark
-      A(5.6, 30, { cam: [[0.6, 1.7, -125.2], [0.45, 1.68, -124.5]], look: [[0, 1.62, -121], [0, 1.64, -121]], lens: [54, 48], roll: [-2, 0], sway: 0.006,
+      A(5.6, 30, { cam: [[0.6, 1.7, -125.2], [0.45, 1.68, -124.5]], look: [[0, 1.62, -121], [0, 1.64, -121]], lens: [30, 27], roll: [-2, 0], sway: 0.006,
         a: { ren: { pose: 'bow', u: 0.5 } } }),
     ],
   },
