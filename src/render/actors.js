@@ -471,9 +471,9 @@ export class Wraith extends Actor {
     const rr = Wr.rear.step(coil, dt);
     if (this.kickEdge()) { Wr.cloak.a[0].v -= 4; Wr.arm[0].a[0].v -= 8; Wr.arm[1].a[0].v -= 8; }
     this.root.position.x = ox;
-    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5 + rr * 0.35;
-    this.root.position.z = this.stepZ(this.kick * 2.2 - rr * 0.6 + oz);
-    const bk = Wr.bank.step([this.kick * 0.5 - rr * 0.35 - Math.cos(t * 1.4 * sp + Wr.seed) * 0.04, Math.sin(t * 0.8) * 0.12 - vx * 0.05, -vx * 0.18], dt);
+    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5 + rr * 0.55;
+    this.root.position.z = this.stepZ(this.kick * 2.2 - rr * 1.0 + oz);
+    const bk = Wr.bank.step([this.kick * 0.5 - rr * 0.35 + Math.sin(t * 38) * 0.03 * warn * warn - Math.cos(t * 1.4 * sp + Wr.seed) * 0.04, Math.sin(t * 0.8) * 0.12 - vx * 0.05, -vx * 0.18], dt);
     this.root.rotation.set(bk[0], bk[1], bk[2]);
     this.bodyMat.opacity = 0.35 + 0.6 * ease(this.spawn);
     // the shroud ripples as if in a slow current
@@ -616,8 +616,8 @@ export class Beast extends Actor {
     // ---- stance targets by attack: rapture = coil low then pounce; descent = rear up then slam; roar = rear, chest out
     let pitch = 0, lift = 0, headP = 0, jawT = 0.03, fRear = 0, hRear = 0, stretch = 1, tailUp = 0, roll = 0, yaw = 0;
     if (key === 'rapture') { pitch = 0.2 * p; lift = -0.42 * p; headP = 0.3 * p; fRear = 0.25 * p; hRear = -0.5 * p; tailUp = p; yaw = Math.sin(t * 40) * 0.01 * p; }
-    else if (key === 'descent') { pitch = -0.62 * p; lift = 0.72 * p; headP = -0.25 * p; fRear = -1.25 * p; hRear = 0.2 * p; tailUp = -0.3 * p; jawT = 0.03 + p * 0.25; }
-    else if (key === 'roar') { pitch = -0.66 * p; lift = 0.75 * p; headP = -0.55 * p; fRear = -1.0 * p; hRear = 0.15 * p; jawT = 0.95 * p; stretch = 1 + 0.05 * p; tailUp = 0.5 * p; }
+    else if (key === 'descent') { pitch = -0.55 * p; lift = 0.5 * p; headP = 0.5 * p; fRear = -1.25 * p; hRear = 0.2 * p; tailUp = -0.3 * p; jawT = 0.03 + p * 0.25; }
+    else if (key === 'roar') { pitch = -0.6 * p; lift = 0.55 * p; headP = -0.1 * p; fRear = -1.0 * p; hRear = 0.15 * p; jawT = 0.95 * p; stretch = 1 + 0.05 * p; tailUp = 0.5 * p; }
     else if (key) { pitch = -0.2 * p; lift = 0.2 * p; fRear = -0.4 * p; }
     const k = this.kick;
     if (this._m2 === undefined) this._m2 = key;
@@ -1212,7 +1212,8 @@ export class Pilgrim extends Actor {
       this.rig.anim.setVelocity(meas ? this._pv : want, meas ? this._pl : 0);
       const cm = this.cineMotion;
       if (cm !== this._cm && this._cm && this.rig.anim.isHeld(this._cm)) this.rig.anim.release(this._cm); // a held move ends when the cue moves on
-      if (cm && cm !== 'walk' && cm !== 'run' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm);
+      if (cm && cm !== 'walk' && cm !== 'run' && cm !== 'idle' && cm !== this._cm && this.rig.anim.has(cm)) this.rig.anim.play(cm, { instant: !this._cmSeen });
+      if (cm) this._cmSeen = true;
       this._cm = cm;
       this.rig.update(dt);
     } else this.rig?.play(this.cineMotion || 'idle');

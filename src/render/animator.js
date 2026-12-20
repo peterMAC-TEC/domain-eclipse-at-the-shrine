@@ -138,7 +138,7 @@ const MOVES = {
     K(1.8, kneelPose({ ch: [0.3, 0, 0.05], sp: [0.12, 0, 0.02], hd: [-0.12, 0.1, 0.06], hip: [0, -0.31, 0.03], hR: [-0.1, -0.52, 0.2], hL: [0.14, -0.4, 0.14], bd: [0, -1, 0.1], bw: 0.4 }), 'io5'),
     K(3.2, kneelPose({ ch: [0.34, 0, 0.04], sp: [0.14, 0, 0.02], hd: [-0.2, 0.06, 0.04], hip: [0, -0.32, 0.03], hR: [-0.12, -0.55, 0.18], hL: [0.1, -0.44, 0.1], bd: [0, -1, 0.1], bw: 0.2 }), 'io5')] }),
   // ---- emotes for cutscene acting (callable by name: bow, nod, point, clench, shrug, turnAway, kneelDown, handToChest)
-  bow: () => ({ dur: 2.6, fadeIn: 0.25, fadeOut: 0.5, keys: [K(0), K(0.75, { ch: [0.62, 0, 0], sp: [0.3, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'io5'), K(1.5, { ch: [0.62, 0, 0], sp: [0.3, 0, 0], hd: [0.2, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'lin'), K(2.6, {}, 'io')] }),
+  bow: () => ({ dur: 2.6, fadeIn: 0.25, fadeOut: 0.5, keys: [K(0), K(0.75, { ch: [0.42, 0, 0], sp: [0.2, 0, 0], hd: [0.02, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'io5'), K(1.5, { ch: [0.42, 0, 0], sp: [0.2, 0, 0], hd: [0.02, 0, 0], hip: [0, -0.1, -0.1], hL: [0.1, -0.3, 0.3], hR: [-0.1, -0.3, 0.3], bw: 0 }, 'lin'), K(2.6, {}, 'io')] }),
   nod: () => ({ dur: 1.0, fadeIn: 0.1, fadeOut: 0.3, keys: [K(0), K(0.22, { hd: [0.34, 0, 0], nk: [0.12, 0, 0], ch: [0.06, 0, 0] }, 'io'), K(0.46, { hd: [0.04, 0, 0] }, 'io'), K(0.66, { hd: [0.28, 0, 0], nk: [0.08, 0, 0] }, 'io'), K(1.0, {}, 'io')] }),
   shrug: () => ({ dur: 1.5, fadeIn: 0.15, fadeOut: 0.4, keys: [K(0), K(0.35, { hL: [0.3, -0.12, 0.28], hR: [-0.3, -0.12, 0.28], ch: [-0.04, 0, 0], hd: [0.02, 0, 0.14], nk: [0, 0, 0.08], bw: 0 }, 'out5'), K(0.9, { hL: [0.3, -0.12, 0.28], hR: [-0.3, -0.12, 0.28], hd: [0.02, 0, 0.14], bw: 0 }, 'lin'), K(1.5, {}, 'io')] }),
   point: () => ({ dur: 2.0, fadeIn: 0.2, fadeOut: 0.45, keys: [K(0), K(0.35, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'out5'), K(1.4, { hR: [-0.12, 0.2, 0.66], ch: [0.04, -0.14, 0], sp: [0, -0.1, 0], hd: [0, -0.1, 0], bw: 0 }, 'lin'), K(2.0, {}, 'io')] }),
@@ -147,7 +147,7 @@ const MOVES = {
   turnAway: () => ({ dur: 99, hold: true, fadeIn: 0.7, fadeOut: 0.7, keys: [K(0), K(0.9, { hipR: [0, 1.15, 0], sp: [0, -0.15, 0], nk: [0, -0.2, 0], hd: [0.08, -0.25, 0], hip: [0, -0.02, 0], fpL: [0, 0.5], fpR: [0, 0.7] }, 'io5')] }),
   kneelDown: () => ({ dur: 99, hold: true, fadeIn: 0.8, fadeOut: 0.8, keys: [K(0), K(1.1, kneelPose({ ch: [0.18, 0, 0], hd: [0.1, 0, 0], bw: 0, hR: [-0.1, -0.4, 0.28], hL: [0.1, -0.4, 0.28] }), 'io5')] }),
   death: () => ({ dur: 99, hold: true, fadeIn: 0.3, fadeOut: 0.5, keys: [K(0), K(0.35, kneelPose({ hip: [0, -0.25, -0.04], ch: [-0.2, 0, 0], hd: [-0.4, 0, 0] }), 'out5'), K(1.4, kneelPose({ ch: [0.55, 0, 0], sp: [0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, -0.32, 0.08] }), 'io5')] }),
-  victory: () => ({ dur: 99, hold: true, fadeIn: 0.4, fadeOut: 0.5, keys: [K(0), K(0.5, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5')] }),
+  victory: () => ({ dur: 99, hold: true, fadeIn: 1.0, fadeOut: 0.6, keys: [K(0), K(1.2, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.24, -0.35, 0.05], ch: [-0.1, 0, 0], hd: [-0.15, 0, 0] }, 'io5'), K(2.6, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.2, -0.38, 0.08], ch: [-0.14, 0.06, 0.02], hd: [-0.22, 0.12, 0.03], hip: [0, -0.01, 0] }, 'io'), K(4.4, { ...twoHand([-0.1, 0.3, 0.2], [0, 0.97, 0.2], { th: 0 }), hL: [0.25, -0.34, 0.04], ch: [-0.08, -0.05, -0.02], hd: [-0.1, -0.1, -0.02] }, 'io')] }),
   dodgeL: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [0.3, -0.18, 0], ch: [0.1, 0, 0.3], fL: [0.45, 0, 0], fR: [0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
   dodgeR: () => ({ dur: 0.5, fadeIn: 0.05, fadeOut: 0.2, keys: [K(0), K(0.1, { hip: [-0.3, -0.18, 0], ch: [0.1, 0, -0.3], fR: [-0.45, 0, 0], fL: [-0.15, 0.04, 0] }, 'out5'), K(0.25, { hip: [-0.3, -0.18, 0], ch: [0.1, 0, -0.3], fR: [-0.45, 0, 0], fL: [-0.15, 0.04, 0] }, 'lin'), K(0.5, {}, 'io')] }),
   dodgeBack: () => ({ dur: 0.55, fadeIn: 0.05, fadeOut: 0.22, keys: [K(0), K(0.1, { hip: [0, -0.16, -0.25], ch: [-0.2, 0, 0], fL: [0, 0.1, -0.4], fR: [0, 0.1, -0.4] }, 'out5'), K(0.28, { hip: [0, -0.16, -0.25], ch: [-0.2, 0, 0], fL: [0, 0, -0.4], fR: [0, 0, -0.4] }, 'lin'), K(0.55, {}, 'io')] }),
@@ -191,7 +191,7 @@ MOVES.drop = () => ({ dur: 1.9, fadeIn: 0.04, fadeOut: 0.4, keys: [K(0, { hip: [
 // waking: flat on the back, breathing, turns his head, rolls up onto his elbows, sits (knees up), a hand to the brow, then
 // pushes to a crouch and stands with a swaying breath. ~7 s. Feet stay planted on the ground plane throughout.
 const LYING = { hip: [0, -0.81, 0.02], hipR: [-1.5, 0, 0], sp: [0.0, 0, 0], ch: [0.05, 0, 0], nk: [0.12, 0, 0], hd: [-0.05, 0, 0], hL: [0.3, -0.4, 0.0], hR: [-0.3, -0.4, 0.0], fL: [0.12, -0.02, 0.74], fR: [-0.12, -0.02, 0.76], fpL: [-0.25, 0.1], fpR: [-0.3, -0.1], bw: 0, th: 0, kL: [0.2, 0.2, 1], kR: [-0.2, 0.2, 1] };
-MOVES.wake = () => ({ dur: 7.4, fadeIn: 0.01, fadeOut: 0.7, keys: [K(0, LYING, 'lin'),
+MOVES.wake = (o = {}) => ({ dur: 7.4, fadeIn: o.instant ? 0.01 : 0.5, fadeOut: 0.7, keys: [K(0, LYING, 'lin'),
   K(1.1, { ...LYING, ch: [0.09, 0, 0], hd: [-0.05, 0.1, 0.05] }, 'io'),
   K(2.2, { ...LYING, ch: [0.05, 0, 0], hd: [-0.08, -0.32, -0.06], hL: [0.3, -0.38, 0.02] }, 'io'),
   K(2.9, { ...LYING, hipR: [-1.4, 0, 0], ch: [0.12, 0.1, 0.1], hd: [0.1, -0.1, 0], hR: [-0.3, -0.42, -0.1] }, 'io'),
@@ -319,7 +319,7 @@ export class Animator {
     lerpPose(base, base, 0, out);
     // idle life: slow weight transfer, a foot re-adjust every few seconds, postural sway on two incommensurate rhythms.
     // Ren is relaxed (big shifts); Kagero is a duelist (smaller, with a ready bounce).
-    const relaxed = this.profile === 'ren' ? 1 : 0.55;
+    const relaxed = this.profile === 'ren' ? 2.0 : 0.55;
     const idleW = 1 - gw;
     const nz = (f, ph) => Math.sin(t * f + ph) * 0.6 + Math.sin(t * f * 2.31 + ph * 1.7) * 0.28 + Math.sin(t * f * 0.43 + ph * 0.6) * 0.12;
     const shift = nz(0.21, 0.4) * idleW * relaxed;                  // -1 weight on right foot .. +1 on left
