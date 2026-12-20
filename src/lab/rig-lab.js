@@ -61,6 +61,40 @@ window.__rl = {
   state(s) { L.state = s; },
   driver(fn) { L.driver = fn; },
   render() { renderer.render(scene, camera); },
+  /** contact sheet: advance `every` s between `n` frames, copy the central crop of each into one overlay image */
+  sheet({ n = 8, every = 0.1, cols = 4, crop = [0.3, 0.1, 0.4, 0.85], w = 300, onFrame = null, hide = false } = {}) {
+    const cv = renderer.domElement, rows = Math.ceil(n / cols);
+    const sx = cv.width * crop[0], sy = cv.height * crop[1], sw = cv.width * crop[2], sh = cv.height * crop[3];
+    const h = Math.round((w * sh) / sw);
+    const sc = document.createElement('canvas'); sc.width = w * cols; sc.height = h * rows;
+    const g = sc.getContext('2d');
+    for (let i = 0; i < n; i++) {
+      if (onFrame) onFrame(i);
+      if (i > 0 || every > 0) { const dt = 1 / 60; for (let t = 0; t < every - 1e-9; t += dt) step(dt); }
+      controls.update(); renderer.render(scene, camera);
+      g.drawImage(cv, sx, sy, sw, sh, (i % cols) * w, Math.floor(i / cols) * h, w, h);
+      g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(String(i), (i % cols) * w + 4, Math.floor(i / cols) * h + 14);
+    }
+    let ov = document.getElementById('sheet');
+    if (!ov) { ov = document.createElement('canvas'); ov.id = 'sheet'; ov.style.cssText = 'position:fixed;left:0;top:0;z-index:9;background:#000'; document.body.appendChild(ov); }
+    ov.width = sc.width; ov.height = sc.height; ov.style.display = hide ? 'none' : 'block'; ov.getContext('2d').drawImage(sc, 0, 0);
+    return [sc.width, sc.height];
+  },
+  /** one attack: wind-up at three progress values, then strike/follow-through/recovery in real time */
+  atkSheet(key, { subject = 'rival', plan = null, crop = [0.15, 0.05, 0.7, 0.9], w = 300 } = {}) {
+    const a = actors[subject]; show(subject); L.driver = null;
+    const an = a.rig?.anim;
+    if (an) { an.atk = { kind: null, mode: 'none', p: 0, t: 0, w: 0, call: -1, hold: 0 }; an.moves.length = 0; }
+    L.state = { phase: 2 }; this.advance(0.6);
+    const P = plan || [['w', 0.3], ['w', 0.7], ['w', 1.0], ['s', 0.06], ['s', 0.14], ['s', 0.3], ['s', 0.55], ['s', 1.0]];
+    let struck = false, tPrev = 0;
+    return this.sheet({ n: P.length, every: 0, cols: 4, crop, w, onFrame: (i) => {
+      const [m, v] = P[i];
+      if (m === 'w') { L.state = { tg: { key, p: v }, phase: 2 }; this.advance(i === 0 ? 0.5 : 0.25); }
+      else { if (!struck) { struck = true; L.state = { phase: 2 }; a.kick = 1; tPrev = 0; } this.advance(v - tPrev); tPrev = v; }
+    } });
+  },
+  closeSheet() { const o = document.getElementById('sheet'); if (o) o.style.display = 'none'; },
   hud(t) { document.getElementById('hud').textContent = t; },
 };
 show('rival');

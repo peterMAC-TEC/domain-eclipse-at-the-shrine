@@ -263,3 +263,30 @@ export function gaitPose(base, phase, v, sx, out = {}) {
 }
 
 export const BONE_NAMES = BONES;
+
+// ------------------------------------------------------------------ secondary motion helpers (bosses, cloth, tails)
+/**
+ * A chain of spring-damped joints (tail, sash, hair, sleeve). Each joint follows its parent's angle with lag, so a
+ * wave travels down the chain: whips, drag and overshoot come for free. angles are [pitch, yaw] per joint.
+ */
+export class Chain {
+  constructor(n, { k = 70, c = 8, taper = 0.88, follow = 0.82 } = {}) {
+    this.n = n; this.follow = follow;
+    this.sx = []; this.sz = [];
+    for (let i = 0; i < n; i++) { const kk = k * taper ** i; const cc = c * Math.sqrt(taper) ** i; this.sx.push(new Spring(kk, cc)); this.sz.push(new Spring(kk, cc)); }
+  }
+  /** base: [pitch,yaw] of the root joint (target); rest(i): [pitch,yaw] natural curl of joint i. returns array of [x,z] */
+  step(base, rest, dt, out = this.out || (this.out = Array.from({ length: this.n }, () => [0, 0]))) {
+    let px = base[0], pz = base[1];
+    for (let i = 0; i < this.n; i++) {
+      const r = rest ? rest(i) : [0, 0];
+      const tx = i === 0 ? px + r[0] : px * this.follow + r[0];
+      const tz = i === 0 ? pz + r[1] : pz * this.follow + r[1];
+      const x = this.sx[i].step(tx, dt), z = this.sz[i].step(tz, dt);
+      out[i][0] = x; out[i][1] = z;
+      px = x - r[0]; pz = z - r[1]; // the next joint follows the *deflection*, not the rest curl
+    }
+    return out;
+  }
+  kick(ix, iz) { for (let i = 0; i < this.n; i++) { this.sx[i].v += ix * (1 - i / this.n * 0.4); this.sz[i].v += iz * (1 - i / this.n * 0.4); } }
+}

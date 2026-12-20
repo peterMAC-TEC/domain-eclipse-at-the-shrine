@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { std, glow, additive, glowSprite, paperTexture, damp, lerp, clamp, smooth, rng } from './util.js';
 import { sculptGeo, sculptMat } from './sculpt.js';
+import { Spring, Spring3, Chain } from './motion.js';
 
 const ease = (t) => t * t * (3 - 2 * t);
 /**
@@ -46,6 +47,25 @@ class Actor {
     });
     this.rig = rig;
     rig.play('idle');
+  }
+
+  /** footwork speed the stage applies after update() (circling, lunges), in the actor's own frame; smoothed */
+  measureMotion(dt) {
+    const ap = this._recoilApplied;
+    const X = (ap?.x || 0) + (this.offX || 0), Z = (ap?.z || 0);
+    if (this._mx !== undefined && dt > 1e-4) {
+      this.vx = damp(this.vx || 0, Math.max(-5, Math.min(5, (X - this._mx) / dt)), 10, dt);
+      this.vz = damp(this.vz || 0, Math.max(-5, Math.min(5, (Z - this._mz) / dt)), 10, dt);
+    }
+    this._mx = X; this._mz = Z;
+    this.speed = Math.hypot(this.vx || 0, this.vz || 0);
+    return this.speed;
+  }
+  /** rising edge of the kick spring (a blow just landed): true once per strike */
+  kickEdge() {
+    if (this.kick > 0.5 && !this._kEdge) { this._kEdge = true; return true; }
+    if (this.kick < 0.12) this._kEdge = false;
+    return false;
   }
 
   /** Knockback impulse from a landed hit (strength ~0.3 light .. 1.2 heavy). */
@@ -206,17 +226,30 @@ export class Abbot extends Actor {
     this.aura.material.opacity = (0.28 + 0.2 * Math.sin(t * 2.1) + (tg ? tg.p * 0.3 : 0)) * (0.4 + 0.6 * awake);
 
     // body pose from telegraph
+    const A = (this._a ||= {
+      armL: [new Spring(30, 4.8), new Spring(30, 4.8)], armR: [new Spring(30, 4.8), new Spring(30, 4.8)],
+      lean: new Spring(26, 5), hover: new Spring(18, 4.5), robe: new Spring3(18, 2.6), head: new Spring3(34, 6),
+    });
     let lean = 0, spreadL = 0.22, spreadR = 0.22, fwdL = 0, fwdR = 0, headX = 0, rise = 0;
     const p = tg ? windup(tg.p) : 0;
+    // slow menace between attacks: the arms drift apart and together, and every so often the right hand rises in a
+    // long, unhurried beckoning gesture while the head tilts to watch
+    const still = frozen ? 0 : 1;
+    const bk = Math.max(0, Math.sin(((t % 13) / 13) * Math.PI * 2 - 1.2)) ** 3 * still * (tg ? 0 : 1);
+    spreadL += Math.sin(t * 0.43) * 0.07 * still; spreadR += Math.sin(t * 0.37 + 2) * 0.07 * still;
+    fwdL += Math.sin(t * 0.31 + 1) * 0.06 * still; fwdR += (Math.sin(t * 0.29) * 0.06 + bk * 0.95) * still;
+    spreadR -= bk * 0.12;
     if (tg) {
       const e = ease(p);
+      // anticipation: the arms draw in and the head dips for the first moments, then open into the real pose
+      const gather = Math.max(0, 1 - tg.p / 0.22) * Math.min(1, tg.p / 0.05);
       switch (tg.key) {
-        case 'descent': spreadL = spreadR = 0.22 + e * 2.65; fwdL = fwdR = -e * 0.35; lean = -0.22 * e; rise = e * 0.5; headX = -0.25 * e; break;
-        case 'cleave': spreadR = 1.55 * e + 0.2; fwdR = -0.9 * e; spreadL = 0.25; lean = 0.12 * e; headX = 0.1; break;
-        case 'rapture': spreadL = spreadR = 0.22 + e * 1.5; fwdL = fwdR = e * 0.35; headX = -0.1 * e; break;
+        case 'descent': spreadL = spreadR = 0.22 + e * 2.65 - gather * 0.4; fwdL = fwdR = -e * 0.35; lean = -0.22 * e + gather * 0.08; rise = e * 0.5; headX = -0.25 * e; break;
+        case 'cleave': spreadR = 1.55 * e + 0.2 - gather * 0.3; fwdR = -0.9 * e; spreadL = 0.25; lean = 0.12 * e; headX = 0.1; break;
+        case 'rapture': spreadL = spreadR = 0.22 + e * 1.5 - gather * 0.3; fwdL = fwdR = e * 0.35; headX = -0.1 * e; break;
         case 'ward': spreadL = spreadR = -0.25 * e; fwdL = fwdR = e * 1.35; headX = 0.1 * e; break;
-        case 'toll': spreadL = spreadR = 0.22 + e * 2.9; fwdL = fwdR = e * 0.15; rise = e * 0.7; headX = -0.3 * e; break;
-        case 'sweep': spreadL = spreadR = 0.22 + e * 1.1; fwdL = fwdR = e * 0.6; break;
+        case 'toll': spreadL = spreadR = 0.22 + e * 2.9 - gather * 0.4; fwdL = fwdR = e * 0.15; rise = e * 0.7; headX = -0.3 * e; break;
+        case 'sweep': spreadL = spreadR = 0.22 + e * 1.1 - gather * 0.25; fwdL = fwdR = e * 0.6; break;
         default: break;
       }
     }
@@ -227,21 +260,25 @@ export class Abbot extends Actor {
     fwdR += k * 1.5;
     spreadL *= 1 - k * 0.7;
     spreadR *= 1 - k * 0.7;
+    if (this.kickEdge()) { A.robe.a[0].v -= 3.5; A.hover.v -= 2; A.head.a[0].v += 3; }
     const sway = frozen ? 0 : Math.sin(t * 1.3) * 0.04;
-    this.lean = damp(this.lean, lean, 10, dt);
-    this.hover = damp(this.hover, 0.4 + rise + (frozen ? 0 : Math.sin(t * 1.6) * 0.12), 8, dt);
-    const pl = this.armPose[0];
-    const pr = this.armPose[1];
-    pl.x = damp(pl.x, fwdL, 11, dt); pl.z = damp(pl.z, spreadL + sway, 11, dt);
-    pr.x = damp(pr.x, fwdR, 11, dt); pr.z = damp(pr.z, spreadR - sway, 11, dt);
-    this.arms[0].pivot.rotation.set(-pl.x, 0, -pl.z);
-    this.arms[1].pivot.rotation.set(-pr.x, 0, pr.z);
-    this.root.position.y = this.hover - (awake < 1 ? (1 - awake) * 0.35 : 0);
-    this.root.rotation.x = this.lean;
+    const ln = A.lean.step(lean, dt);
+    const hv = A.hover.step(0.4 + rise + (frozen ? 0 : Math.sin(t * 1.6) * 0.12), dt);
+    const [lx, lz] = [A.armL[0].step(fwdL, dt), A.armL[1].step(spreadL + sway, dt)];
+    const [rx, rz] = [A.armR[0].step(fwdR, dt), A.armR[1].step(spreadR - sway, dt)];
+    this.armPose[0].x = lx; this.armPose[0].z = lz; this.armPose[1].x = rx; this.armPose[1].z = rz;
+    this.arms[0].pivot.rotation.set(-lx, 0, -lz);
+    this.arms[1].pivot.rotation.set(-rx, 0, rz);
+    this.root.position.y = hv - (awake < 1 ? (1 - awake) * 0.35 : 0);
+    this.root.rotation.x = ln;
     this.root.rotation.z = tremble(tg, t) * 0.6;
     this.root.position.z = k * 1.3;
-    this.head.rotation.x = damp(this.head.rotation.x, headX, 9, dt);
-    this.head.rotation.y = Math.sin(t * 0.7) * 0.08 * (1 - (frozen ? 1 : 0));
+    // the robe hangs from the shoulders like a pendulum: it lags every lean and rise, then swings back
+    const rb = A.robe.step([-ln * 0.35 - (hv - 0.4) * 0.12 + Math.sin(t * 0.9) * 0.02, 0, -(lz - rz) * 0.05 + Math.sin(t * 0.7 + 1) * 0.025], dt);
+    this.robe.rotation.set(rb[0], rb[1], rb[2]);
+    this.robe.scale.set(1 + Math.sin(t * 1.1) * 0.008, 1 + Math.sin(t * 0.8 + 1) * 0.012 + (hv - 0.4) * 0.03, 1 + Math.sin(t * 1.1) * 0.008);
+    const hd = A.head.step([headX + bk * 0.12 + 0.03 * Math.sin(t * 0.5), Math.sin(t * 0.7) * 0.08 * still + bk * 0.18, Math.sin(t * 0.33) * 0.04 + bk * 0.07], dt);
+    this.head.rotation.set(hd[0], hd[1], hd[2]);
   }
 }
 
@@ -309,19 +346,36 @@ export class Wraith extends Actor {
     this.spawn = 0;
   }
 
+  /** wraiths drift: a slow figure-of-eight, banking into the drift, trailing cloak and arms; a bite rears back, then lunges */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     this.spawn = Math.min(1, this.spawn + dt * 1.6);
     const warn = s.warn || 0; // 0..1 as a bite approaches
     const swift = this.kind === 'swift';
-    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5;
-    this.root.position.z = this.kick * 2.2 - warn * 0.5;
-    this.root.rotation.x = this.kick * 0.5 - warn * 0.25;
-    this.root.rotation.y = Math.sin(t * 0.8) * 0.12;
+    const Wr = (this._wr ||= { seed: Math.random() * 6, bank: new Spring3(30, 5), arm: [new Spring3(36, 5), new Spring3(36, 5)], cloak: new Spring3(20, 3), rear: new Spring(60, 6), x: 0 });
+    const sp = (swift ? 1.5 : 1) * 0.6;
+    const ox = Math.sin(t * 0.7 * sp + Wr.seed) * (swift ? 0.55 : 0.3), oz = Math.sin(t * 1.4 * sp + Wr.seed) * 0.18;
+    const vx = (ox - Wr.x) / Math.max(dt, 1e-3); Wr.x = ox;
+    // anticipation: it recoils up and back before the bite, then the kick throws it at the player
+    const coil = warn * warn * (3 - 2 * warn);
+    const rr = Wr.rear.step(coil, dt);
+    if (this.kickEdge()) { Wr.cloak.a[0].v -= 4; Wr.arm[0].a[0].v -= 8; Wr.arm[1].a[0].v -= 8; }
+    this.root.position.x = ox;
+    this.root.position.y = 0.5 + Math.sin(t * (swift ? 4.4 : 2.2)) * 0.18 + (1 - ease(this.spawn)) * 2.5 + rr * 0.35;
+    this.root.position.z = this.kick * 2.2 - rr * 0.6 + oz;
+    const bk = Wr.bank.step([this.kick * 0.5 - rr * 0.35 - Math.cos(t * 1.4 * sp + Wr.seed) * 0.04, Math.sin(t * 0.8) * 0.12 - vx * 0.05, -vx * 0.18], dt);
+    this.root.rotation.set(bk[0], bk[1], bk[2]);
     this.bodyMat.opacity = 0.35 + 0.6 * ease(this.spawn);
-    this.arms[0].rotation.set(-0.3 - warn * 1.3 - this.kick, 0, -0.25 - Math.sin(t * 2) * 0.1);
-    this.arms[1].rotation.set(-0.3 - warn * 1.3 - this.kick, 0, 0.25 + Math.sin(t * 2.2) * 0.1);
+    // the shroud ripples as if in a slow current
+    const cl = Wr.cloak.step([Math.sin(t * 1.9 + Wr.seed) * 0.05 + vx * 0.02, 0, Math.sin(t * 1.3) * 0.05 - vx * 0.1], dt);
+    this.cloak.rotation.set(cl[0], cl[1], cl[2]);
+    this.cloak.scale.set(1 + Math.sin(t * 2.3) * 0.03, 1 + Math.sin(t * 1.7 + 1) * 0.025 - rr * 0.04, 1 + Math.sin(t * 2.3) * 0.03);
+    [0, 1].forEach((i) => {
+      const sg = i ? 1 : -1;
+      const a = Wr.arm[i].step([-0.3 - warn * 1.3 - this.kick - Math.sin(t * 1.7 + i) * 0.08, 0, sg * (0.25 + 0.1 * Math.sin(t * (2 + i * 0.2) + i)) + vx * -0.05 * sg], dt);
+      this.arms[i].rotation.set(a[0], a[1], a[2]);
+    });
     this.plates.visible = this.kind === 'armored' && (s.shield ?? 0) > 0;
     this.plates.rotation.y += dt * 0.9;
     this.glowS.material.opacity = 0.3 + warn * 0.5 + this.hurt * 0.5;
@@ -431,35 +485,85 @@ export class Beast extends Actor {
     root.add(this.aura);
   }
 
+  /** weighty prowl, breathing, coil -> pounce / rear -> slam, spring-chain tails that whip and drag */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     const tg = s.tg;
+    const key = tg?.key;
     const p = tg ? windup(tg.p) : 0;
-    const rear = tg ? (tg.key === 'roar' ? p * 0.95 : tg.key === 'descent' ? p * 0.6 : p * 0.35) : 0;
-    this.torso.rotation.x = damp(this.torso.rotation.x, -rear * 0.7 + this.kick * 0.3, 10, dt);
-    this.torso.rotation.z = tremble(tg, t) * 1.5;
-    this.torso.position.y = 1.35 + Math.sin(t * 2) * 0.05 + rear * 0.7;
-    this.root.position.z = this.kick * 2.6 + (tg ? -p * 0.4 : 0);
-    this.heads.rotation.z = Math.sin(t * 1.3) * 0.05;
-    this.heads.rotation.x = damp(this.heads.rotation.x, -rear * 0.3 + this.kick * 0.35, 10, dt);
-    const open = tg?.key === 'roar' ? p : this.kick * 0.8 + (tg ? p * 0.25 : 0);
-    this.jaw.rotation.x = damp(this.jaw.rotation.x, open * 0.75, 14, dt);
-    this.maw.material.color.setRGB(2 + open * 3, 0.6 + open, 0.2);
+    const sp = this.measureMotion(dt);
+    const edge = this.kickEdge();
+    const B = (this._m ||= {
+      pitch: new Spring(70, 8.5), lift: new Spring(80, 10), roll: new Spring(60, 9), yaw: new Spring(50, 8),
+      head: new Spring(90, 9), headYaw: new Spring(70, 9), jaw: new Spring(120, 12), legs: [0, 1, 2, 3].map(() => [new Spring(110, 11), new Spring(110, 11)]),
+      tails: [0, 1, 2, 3].map(() => new Chain(6, { k: 75, c: 7.5, taper: 0.9, follow: 0.86 })), gait: 0, stretch: new Spring(90, 9), ear: [new Spring(120, 7), new Spring(120, 7)],
+    });
+    // ---- stance targets by attack: rapture = coil low then pounce; descent = rear up then slam; roar = rear, chest out
+    let pitch = 0, lift = 0, headP = 0, jawT = 0.03, fRear = 0, hRear = 0, stretch = 1, tailUp = 0, roll = 0, yaw = 0;
+    if (key === 'rapture') { pitch = 0.2 * p; lift = -0.42 * p; headP = 0.3 * p; fRear = 0.25 * p; hRear = -0.5 * p; tailUp = p; yaw = Math.sin(t * 40) * 0.01 * p; }
+    else if (key === 'descent') { pitch = -0.62 * p; lift = 0.72 * p; headP = -0.25 * p; fRear = -1.25 * p; hRear = 0.2 * p; tailUp = -0.3 * p; jawT = 0.03 + p * 0.25; }
+    else if (key === 'roar') { pitch = -0.66 * p; lift = 0.75 * p; headP = -0.55 * p; fRear = -1.0 * p; hRear = 0.15 * p; jawT = 0.95 * p; stretch = 1 + 0.05 * p; tailUp = 0.5 * p; }
+    else if (key) { pitch = -0.2 * p; lift = 0.2 * p; fRear = -0.4 * p; }
+    const k = this.kick;
+    if (this._m2 === undefined) this._m2 = key;
+    if (edge) { B.tails.forEach((c, i) => c.kick(-7 - i, (i - 1.5) * 4)); B.pitch.v += (this._lastKey === 'descent' || this._lastKey === 'roar') ? 5 : -3.5; B.lift.v += this._lastKey === 'descent' ? -6 : 2.5; }
+    if (key) this._lastKey = key;
+    pitch += k * (this._lastKey === 'descent' ? 0.55 : -0.28);
+    jawT += k * 0.7;
+    fRear += k * (this._lastKey === 'descent' ? 1.45 : -0.95);
+    hRear += k * (this._lastKey === 'descent' ? 0 : 0.7);
+    stretch += k * 0.1;
+    // ---- prowl: diagonal pairs swing; breathing; weight rolls onto the planted side
+    const amp = 0.25 + Math.min(1, sp / 0.9) * 0.75;
+    B.gait += dt * (0.55 + Math.min(2.2, sp * 2.6)) * (key ? 0.2 : 1);
+    const g = B.gait;
+    const breath = Math.sin(t * 1.7);
+    const sway = Math.sin(g);
+    const ptc = B.pitch.step(pitch + Math.sin(g * 2) * 0.012 * amp, dt);
+    const lf = B.lift.step(lift + Math.abs(Math.sin(g)) * 0.035 * amp - 0.01, dt);
+    const rl = B.roll.step(roll + sway * 0.04 * amp, dt);
+    const yw = B.yaw.step(yaw + sway * 0.05 * amp + (this.vx || 0) * -0.05, dt);
+    this.torso.rotation.set(ptc, yw, rl + tremble(tg, t) * 1.5);
+    this.torso.position.y = 1.35 + lf + breath * 0.022;
+    const sx = B.stretch.step(stretch, dt);
+    this.torso.scale.set(1 + breath * 0.012, 1 + breath * 0.018, sx);
+    this.root.position.z = k * 2.6 + (tg ? -p * (key === 'rapture' ? 0.8 : 0.4) : 0);
+    // ---- legs
+    this.legs.forEach((l, i) => {
+      const { sx: lsx, sz } = l.userData;
+      const front = sz > 0;
+      const ph = (lsx * sz > 0 ? 0 : Math.PI);
+      const swing = Math.sin(g + ph);
+      const [rs, ls] = B.legs[i];
+      const rot = rs.step((front ? fRear : hRear) + swing * 0.34 * amp * (front ? 1 : 0.8), dt);
+      const lift2 = ls.step(Math.max(0, Math.cos(g + ph)) * 0.16 * amp + (front && key === 'descent' ? p * 0.35 : 0), dt);
+      l.rotation.x = rot;
+      l.position.y = 0.1 + lift2;
+    });
+    // ---- head: leads the weight, lags the torso; jaw pants
+    const hp = B.head.step(headP - ptc * 0.55 + Math.sin(t * 1.3) * 0.03 + (this.kick > 0.3 ? 0.2 : 0), dt);
+    const hy = B.headYaw.step(-yw * 0.7 + Math.sin(t * 0.43) * 0.1 + (this.vx || 0) * 0.08, dt);
+    this.heads.rotation.set(hp, hy, Math.sin(t * 1.3) * 0.05 - rl * 0.6);
+    const jw = B.jaw.step(jawT + (breath * 0.5 + 0.5) * 0.025, dt);
+    this.jaw.rotation.x = jw * 0.75;
+    this.maw.material.color.setRGB(2 + jw * 3, 0.6 + jw, 0.2);
     this.eyeMat.color.setRGB(3 + p * 2, 0.6, 0.5);
-    this.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 3 + i * 1.7) * 0.06 + rear * 0.35 * (l.userData.sz > 0 ? -1 : 0.3) + this.kick * 0.3 * (l.userData.sz > 0 ? -1 : 0); });
+    this.heads.scale.setScalar(1 + (key === 'roar' ? p * 0.18 : 0));
+    // ---- tails: spring chains; the root whips with the body, drags behind motion, raises when coiled
     const ph = s.phase || 1;
     this.tails.forEach((tl, i) => {
       tl.visible = i < 1 + ph;
-      tl.rotation.set(-0.9 + Math.sin(t * 1.4 + i) * 0.12, 0, (i - 1.5) * 0.35 + Math.sin(t * 1.9 + i * 2) * 0.18);
-      tl.userData.segs.forEach((sg, k) => { sg.rotation.z = Math.sin(t * 2.6 + i + k * 0.7) * 0.18; sg.rotation.x = 0.12 + Math.sin(t * 2.1 + k) * 0.06; });
+      const spread = (i - 1.5) * 0.34;
+      const base = [-0.9 - tailUp * 0.7 + Math.sin(t * 1.4 + i) * 0.12 - ptc * 0.5, spread + Math.sin(t * 1.9 + i * 2) * 0.16 + (this.vx || 0) * 0.25 + yw * 0.8];
+      const out = B.tails[i].step(base, (n) => [0.1 + Math.sin(t * 2.1 + n) * 0.05 + (n > 2 ? 0.05 : 0), (n % 2 ? 1 : -1) * 0.03], dt);
+      tl.rotation.set(out[0][0], 0, out[0][1]);
+      tl.userData.segs.forEach((sg, n) => { if (n > 0) { sg.rotation.x = out[n][0]; sg.rotation.z = out[n][1]; } });
     });
-    this.masks.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12; });
-    this.heads.scale.setScalar(1 + (tg?.key === 'roar' ? p * 0.18 : 0));
+    this.masks.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12 + rl * 0.5; m.position.z = 1.38 + ptc * 0.1; });
     this.aura.material.opacity = 0.2 + (ph - 1) * 0.12 + p * 0.4;
   }
 }
-
 
 // ---------------------------------------------------------------- KAGERO, THE SHADOW HEIR (rival)
 export class Rival extends Actor {
@@ -765,40 +869,62 @@ export class Warden extends Actor {
     this.broken = false;
   }
 
+  /** a heavy iron guardian: everything has inertia. Slow weight shifts, a gathering pull-back before each swing,
+   *  overshoot on the follow-through, a stomp that rattles the lamps and cape, and a kneeling collapse. */
   update(dt, s) {
     this.tickCommon(dt);
     const t = this.time;
     const tg = s.tg;
+    const key = tg?.key;
     const p = tg ? windup(tg.p) : 0;
     const stagger = s.stagger || 0;
     const sr = s.shieldRatio ?? 1;
+    const W = (this._w ||= {
+      staffX: new Spring(38, 6.5), staffZ: new Spring(38, 6.5), yaw: new Spring(34, 7), lean: new Spring(46, 7), drop: new Spring(70, 8),
+      shield: new Spring3(50, 7), cape: new Spring3(26, 3.4), lamps: [0, 1, 2].map(() => new Spring(60, 2.4)), sway: new Spring(14, 5), head: new Spring(60, 9),
+    });
+    const edge = this.kickEdge();
     this.shield.visible = sr > 0.001;
     this.paperMat.color.setRGB(0.4 + 0.5 * sr, 0.7 + 1.1 * sr, 0.5 + 0.7 * sr);
     this.shieldGlow.material.opacity = 0.15 + 0.5 * sr;
-    this.shield.rotation.z += dt * 0.15;
     // kneeling when staggered
-    const kneel = damp(this.body.userData.kneel || 0, stagger ? 1 : 0, 8, dt);
+    const kneel = damp(this.body.userData.kneel || 0, stagger ? 1 : 0, 6, dt);
     this.body.userData.kneel = kneel;
-    this.body.position.y = -kneel * 0.7 + Math.sin(t * 1.5) * 0.03;
-    this.body.rotation.x = kneel * 0.35 + this.kick * 0.25;
-    this.body.rotation.z = tremble(tg, t) * 0.7;
-    this.root.position.z = this.kick * 1.8;
-    let staffX = 0.2, staffZ = -0.1;
-    if (tg) {
-      switch (tg.key) {
-        case 'sweep': staffX = 1.4 * p - 0.2; staffZ = -1.5 * p; this.body.rotation.y = -0.4 * p; break;
-        case 'cleave': staffX = -1.2 * p; staffZ = 0; break;
-        case 'descent': staffX = -2.4 * p; this.body.position.y += p * 0.6; break;
-        case 'rapture': staffZ = -p * 1.2; staffX = p * 0.6; break;
+    // a slow weight shift side to side (the armour creaks onto each hip) and a long, heavy breath
+    const shift = Math.sin(t * 0.62) * (1 - kneel);
+    const breath = Math.sin(t * 1.15);
+    let staffX = 0.2, staffZ = -0.1, yaw = 0, lean = 0, drop = 0;
+    if (key) {
+      // a "gather": the weapon first pulls the other way (first 25 %), then loads toward the real wind-up pose
+      const gather = Math.max(0, 1 - tg.p / 0.25) * Math.min(1, tg.p / 0.06);
+      switch (key) {
+        case 'sweep': staffX = 1.4 * p - 0.2 - gather * 0.35; staffZ = -1.5 * p + gather * 0.3; yaw = -0.4 * p + gather * 0.12; lean = 0.06 * p; break;
+        case 'cleave': staffX = -1.2 * p + gather * 0.3; lean = -0.08 * p; drop = -0.04 * p; break;
+        case 'descent': staffX = -2.4 * p + gather * 0.3; drop = p * 0.6; lean = -0.14 * p; break;
+        case 'rapture': staffZ = -p * 1.2; staffX = p * 0.6; yaw = 0.15 * p; break;
         default: break;
       }
-    } else this.body.rotation.y = damp(this.body.rotation.y, 0, 8, dt);
-    staffX += this.kick * 2.2;
-    this.staff.rotation.x = damp(this.staff.rotation.x, -staffX, 12, dt);
-    this.staff.rotation.z = damp(this.staff.rotation.z, staffZ, 12, dt);
-    this.shield.rotation.y = this.shieldBaseY + (tg?.key === 'sweep' ? -p * 0.5 : 0);
-    this.cape.rotation.y = Math.sin(t * 1.1) * 0.06;
-    this.beltLamps.forEach((l, i) => { l.rotation.z = Math.sin(t * 2.2 + i) * 0.25; });
+    }
+    const k = this.kick;
+    if (edge) { W.staffX.v -= 14; W.drop.v -= 6; W.lean.v += 2.2; W.cape.a[0].v -= 5; W.lamps.forEach((l, i) => { l.v += (i - 1) * 5 + 2; }); }
+    staffX += k * 2.2; lean += k * 0.22;
+    const sxv = W.staffX.step(staffX, dt), szv = W.staffZ.step(staffZ, dt);
+    const yw = W.yaw.step(yaw, dt), ln = W.lean.step(lean, dt), dp = W.drop.step(drop, dt);
+    this.body.position.y = -kneel * 0.7 + Math.sin(t * 1.5) * 0.03 + breath * 0.02 + dp;
+    this.body.rotation.x = kneel * 0.35 + ln;
+    this.body.rotation.z = tremble(tg, t) * 0.7 + shift * 0.025;
+    this.body.rotation.y = yw + W.sway.step(Math.sin(t * 0.31) * 0.05, dt);
+    this.root.position.z = k * 1.8;
+    this.root.position.x = shift * 0.06;
+    this.staff.rotation.x = -sxv; this.staff.rotation.z = szv;
+    // shield: drifts, tilts away on a sweep, jolts on a stomp
+    const sh = W.shield.step([Math.sin(t * 0.8) * 0.04, 0.55 + (key === 'sweep' ? -p * 0.5 : 0) + yw * 0.3, Math.sin(t * 0.5) * 0.05 + ln * 0.4], dt);
+    this.shield.rotation.x = sh[0]; this.shield.rotation.y = sh[1];
+    this.shield.rotation.z += dt * 0.15;
+    // cloth and lamps are pendulums driven by the body's motion
+    const cp = W.cape.step([-ln * 0.9 + Math.sin(t * 1.1) * 0.03, yw * 0.8 + Math.sin(t * 0.9) * 0.05, shift * 0.1], dt);
+    this.cape.rotation.x = cp[0] * 0.25; this.cape.rotation.y = cp[1]; this.cape.rotation.z = cp[2] * 0.3;
+    this.beltLamps.forEach((l, i) => { l.rotation.z = W.lamps[i].step(yw * 0.8 - shift * 0.15 + Math.sin(t * 1.3 + i) * 0.04, dt); });
     this.eyeMat.color.setRGB(0.6 + p * 1.5, 3, 1.4 - p * 0.6);
   }
 }

@@ -45,7 +45,7 @@ const ATTACKS = {
   },
   splitter: {
     wind: [K(0), K(0.5, { ...twoHand([-0.28, 0.2, 0.1], [-0.4, 0.85, -0.1]), ch: [-0.08, -0.35, 0], hip: [0, -0.18, 0] }, 'io'),
-      K(1, { ...twoHand([-0.34, 0.34, -0.06], [-0.6, 0.78, -0.35]), ch: [-0.15, -0.62, -0.1], sp: [-0.06, -0.25, 0], hd: [-0.12, 0.35, 0], hip: [0, -0.22, -0.04], hipR: [0, -0.15, 0], fL: [0.25, 0, 0.1], fR: [-0.2, 0, -0.2] }, 'in')],
+      K(1, { ...twoHand([-0.34, 0.34, -0.06], [-0.6, 0.78, -0.35]), ch: [-0.15, -0.48, -0.1], sp: [-0.06, -0.2, 0], hd: [-0.12, 0.35, 0], hip: [0, -0.22, -0.04], hipR: [0, -0.15, 0], fL: [0.25, 0, 0.1], fR: [-0.2, 0, -0.2] }, 'in')],
     strike: [K(0), K(0.11, { ...twoHand([0.14, -0.22, 0.45], [0.55, -0.45, 0.8]), ch: [0.45, 0.7, 0.12], sp: [0.2, 0.3, 0], hd: [0.1, -0.3, 0], hip: [0.02, -0.28, 0.12], hipR: [0.1, 0.5, 0], fL: [0.25, 0, 0.35], fR: [-0.2, 0, -0.25] }, 'out5'),
       K(0.3, { ...twoHand([0.18, -0.3, 0.45], [0.8, -0.5, 0.5]), ch: [0.5, 0.78, 0.1], hipR: [0.1, 0.55, 0], hip: [0.02, -0.3, 0.12], fL: [0.25, 0, 0.35], fR: [-0.2, 0, -0.25] }, 'io'),
       K(1.35, {}, 'io5')],
@@ -83,6 +83,15 @@ const ATTACKS = {
   },
 };
 ATTACKS.default = ATTACKS.splitter;
+// The camera faces him head-on: a deep forward bow hides the face behind the pauldrons, so cap the torso pitch and
+// let the hips and lead foot carry the lunge instead.
+for (const a of Object.values(ATTACKS)) {
+  for (const k of [...a.wind, ...a.strike]) {
+    if (k.pose.ch) k.pose.ch = [Math.min(k.pose.ch[0], 0.3), k.pose.ch[1], k.pose.ch[2]];
+    if (k.pose.sp) k.pose.sp = [Math.min(k.pose.sp[0], 0.1), k.pose.sp[1], k.pose.sp[2]];
+    if (k.pose.hd) k.pose.hd = [Math.max(k.pose.hd[0], -0.3), k.pose.hd[1], k.pose.hd[2]];
+  }
+}
 
 // ------------------------------------------------------------------ one-shot / held moves
 const kneelPose = (o = {}) => ({
