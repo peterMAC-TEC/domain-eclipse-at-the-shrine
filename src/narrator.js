@@ -58,7 +58,7 @@ export class Narrator {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.voice = this.voice; u.lang = this.voice.lang;
-        u.rate = opts.rate ?? 0.9; u.pitch = opts.pitch ?? 0.82; u.volume = Math.min(1, this.volume);
+        u.rate = opts.rate ?? (/\.\.\.|\u2026/.test(text) ? 0.84 : 0.9); u.pitch = opts.pitch ?? (/^[A-Z ]{6,}[.!,]/.test(text) ? 0.7 : 0.82); // trailing-off lines slow down, shouted ones sit lower u.volume = Math.min(1, this.volume);
         u.onend = soon; u.onerror = () => { clearTimeout(guard); guard = setTimeout(finish, Math.max(minMs, est * 1000)); };
         speechSynthesis.speak(u);
       } catch (_) { /* fall back to the subtitle timer */ }

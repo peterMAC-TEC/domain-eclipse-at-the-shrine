@@ -10,6 +10,13 @@ and a shot list for a trailer made in Google Flow. Everything here is original t
 > The sun has gone black over Hinomori. The teacher who raised you made the eclipse, and the beast sealed in your
 > chest is the last thing he needs to make it last forever. Climb the mountain with five hand signs and ring the bell before dawn.
 
+## 1b. Hook and stakes (revised)
+
+- **Ticking clock:** the eclipse ends at dawn. By then every Hollowed villager forgets their own name for good.
+- **Rival motives:** Kagero obeys Sorai because he is the only father he had; he turns when he learns he was next to be fed to the eclipse. The Warden keeps the stair for a promise that his keepers would return.
+- **Twist:** the seal on Ren's chest is a door, planted seventeen years ago so the beast could ripen. Ren is the key to the eclipse.
+- **Endings:** *The Fourth Bell* (Sorai fades with the dark) and *Two Hands on the Rope* (Sorai lives to face the grief). See docs/MARKET_HOOK.md for the pitch.
+
 ## 2. Backstory (what happened before the game starts)
 
 - **The shrine and the bell.** Hinomori is a mountain village. At its summit hangs a bell whose ring "calls the sun
