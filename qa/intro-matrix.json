@@ -1,0 +1,330 @@
+[
+ {
+  "vp": "390x844",
+  "info": {
+   "vw": 390,
+   "vh": 844,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-camera 289x38",
+    "SMALL start-keyboard 307x32",
+    "SMALL start-demo 185x33",
+    "SMALL open-dojo 215x26",
+    "SMALL open-demo 205x26",
+    "SMALL intro-settings 123x33",
+    "OFF  170,875,240,913",
+    "SMALL  69x38",
+    "OFF  254,875,307,913",
+    "SMALL  53x38",
+    "OFF  321,875,391,913",
+    "SMALL  70x38",
+    "OFF open-help-intro 165,927,225,970",
+    "OFF Prologue · The N 150,1019,340,1062",
+    "OFF Whispering Woods 346,1019,536,1062",
+    "OFF Kagero, the Shad 542,1019,732,1062",
+    "OFF The Fourfold Bea 150,1068,340,1096",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 346,1068,536,1096",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 542,1068,732,1096",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 150,1102,340,1145",
+    "OFF The Hollow Abbot 346,1102,536,1145",
+    "OFF Abbot · sealed ( 542,1102,732,1145"
+   ],
+   "bootGone": false
+  },
+  "logs": []
+ },
+ {
+  "vp": "360x640",
+  "info": {
+   "vw": 360,
+   "vh": 640,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-camera 289x38",
+    "SMALL start-keyboard 307x32",
+    "SMALL start-demo 185x33",
+    "SMALL open-dojo 215x26",
+    "SMALL open-demo 205x26",
+    "SMALL intro-settings 123x33",
+    "OFF  155,671,225,709",
+    "SMALL  69x38",
+    "OFF  239,671,292,709",
+    "SMALL  53x38",
+    "OFF  306,671,376,709",
+    "SMALL  70x38",
+    "OFF open-help-intro 150,723,210,766",
+    "OFF Prologue · The N 135,815,325,858",
+    "OFF Whispering Woods 331,815,521,858",
+    "OFF Kagero, the Shad 527,815,717,858",
+    "OFF The Fourfold Bea 135,864,325,892",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 331,864,521,892",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 527,864,717,892",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 135,898,325,941",
+    "OFF The Hollow Abbot 331,898,521,941",
+    "OFF Abbot · sealed ( 527,898,717,941"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "480x800",
+  "info": {
+   "vw": 480,
+   "vh": 800,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-camera 289x38",
+    "SMALL start-keyboard 307x32",
+    "SMALL start-demo 185x33",
+    "SMALL open-dojo 215x26",
+    "SMALL open-demo 205x26",
+    "SMALL intro-settings 123x33",
+    "OFF  215,831,285,869",
+    "SMALL  69x38",
+    "OFF  299,831,352,869",
+    "SMALL  53x38",
+    "OFF  366,831,436,869",
+    "SMALL  70x38",
+    "OFF open-help-intro 210,883,270,926",
+    "OFF Prologue · The N 195,975,385,1018",
+    "OFF Whispering Woods 391,975,581,1018",
+    "OFF Kagero, the Shad 587,975,777,1018",
+    "OFF The Fourfold Bea 195,1024,385,1052",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 391,1024,581,1052",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 587,1024,777,1052",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 195,1058,385,1101",
+    "OFF The Hollow Abbot 391,1058,581,1101",
+    "OFF Abbot · sealed ( 587,1058,777,1101"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "844x390",
+  "info": {
+   "vw": 844,
+   "vh": 390,
+   "introHidden": false,
+   "introScrollable": true,
+   "bad": [
+    "SMALL start-keyboard 358x36",
+    "OFF start-demo 20,384,211,417",
+    "SMALL start-demo 191x33",
+    "OFF open-dojo 20,423,241,449",
+    "SMALL open-dojo 221x26",
+    "OFF open-demo 20,455,231,481",
+    "SMALL open-demo 211x26",
+    "OFF intro-settings 20,487,147,519",
+    "SMALL intro-settings 127x33",
+    "OFF  25,590,186,629",
+    "SMALL  161x38",
+    "OFF  200,590,362,629",
+    "SMALL  161x38",
+    "OFF  376,590,537,629",
+    "SMALL  161x38",
+    "OFF open-help-intro 20,643,96,667",
+    "SMALL open-help-intro 76x24",
+    "OFF Prologue · The N 114,675,304,718",
+    "OFF Whispering Woods 310,675,500,718",
+    "OFF Kagero, the Shad 506,675,696,718",
+    "OFF The Fourfold Bea 114,724,304,752",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 310,724,500,752",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 506,724,696,752",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 114,758,304,801",
+    "OFF The Hollow Abbot 310,758,500,801",
+    "OFF Abbot · sealed ( 506,758,696,801"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "800x400",
+  "info": {
+   "vw": 800,
+   "vh": 400,
+   "introHidden": false,
+   "introScrollable": true,
+   "bad": [
+    "SMALL start-keyboard 343x35",
+    "OFF start-demo 20,378,205,411",
+    "SMALL start-demo 185x33",
+    "OFF open-dojo 20,417,235,442",
+    "SMALL open-dojo 215x26",
+    "OFF open-demo 20,448,225,474",
+    "SMALL open-demo 205x26",
+    "OFF intro-settings 20,480,143,512",
+    "SMALL intro-settings 123x33",
+    "OFF  25,583,186,622",
+    "SMALL  161x38",
+    "OFF  200,583,362,622",
+    "SMALL  161x38",
+    "OFF  376,583,537,622",
+    "SMALL  161x38",
+    "OFF open-help-intro 20,636,96,660",
+    "SMALL open-help-intro 76x24",
+    "OFF Prologue · The N 114,668,304,711",
+    "OFF Whispering Woods 310,668,500,711",
+    "OFF Kagero, the Shad 506,668,696,711",
+    "OFF The Fourfold Bea 114,717,304,745",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 310,717,500,745",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 506,717,696,745",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 114,751,304,794",
+    "OFF The Hollow Abbot 310,751,500,794",
+    "OFF Abbot · sealed ( 506,751,696,794"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "768x1024",
+  "info": {
+   "vw": 768,
+   "vh": 1024,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-keyboard 332x32",
+    "SMALL start-demo 185x33",
+    "SMALL open-dojo 215x26",
+    "SMALL open-demo 205x26",
+    "SMALL intro-settings 123x33",
+    "OFF  25,1055,186,1093",
+    "SMALL  161x38",
+    "OFF  200,1055,362,1093",
+    "SMALL  161x38",
+    "OFF  376,1055,537,1093",
+    "SMALL  161x38",
+    "OFF open-help-intro 20,1107,96,1132",
+    "SMALL open-help-intro 76x24",
+    "OFF Prologue · The N 114,1139,304,1182",
+    "OFF Whispering Woods 310,1139,500,1182",
+    "OFF Kagero, the Shad 506,1139,696,1182",
+    "OFF The Fourfold Bea 114,1188,304,1216",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 310,1188,500,1216",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 506,1188,696,1216",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 114,1222,304,1265",
+    "OFF The Hollow Abbot 310,1222,500,1265",
+    "OFF Abbot · sealed ( 506,1222,696,1265"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "1280x800",
+  "info": {
+   "vw": 1280,
+   "vh": 800,
+   "introHidden": false,
+   "introScrollable": true,
+   "bad": [
+    "SMALL start-keyboard 376x38",
+    "SMALL start-demo 217x34",
+    "SMALL open-dojo 251x30",
+    "SMALL open-demo 239x30",
+    "SMALL intro-settings 142x34",
+    "OFF open-help-intro 90,789,165,814",
+    "SMALL open-help-intro 76x24",
+    "OFF Prologue · The N 183,821,373,864",
+    "OFF Whispering Woods 379,821,569,864",
+    "OFF Kagero, the Shad 575,821,765,864",
+    "OFF The Fourfold Bea 183,870,373,898",
+    "SMALL The Fourfold Bea 190x28",
+    "OFF Pilgrim’s Road 379,870,569,898",
+    "SMALL Pilgrim’s Road 190x28",
+    "OFF The Lantern Ward 575,870,765,898",
+    "SMALL The Lantern Ward 190x28",
+    "OFF Stair Wraiths 183,904,373,947",
+    "OFF The Hollow Abbot 379,904,569,947",
+    "OFF Abbot · sealed ( 575,904,765,947"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "1920x1080",
+  "info": {
+   "vw": 1920,
+   "vh": 1080,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-keyboard 376x38",
+    "SMALL start-demo 217x34",
+    "SMALL open-dojo 251x30",
+    "SMALL open-demo 239x30",
+    "SMALL intro-settings 142x34",
+    "SMALL open-help-intro 76x24",
+    "SMALL The Fourfold Bea 190x28",
+    "SMALL Pilgrim’s Road 190x28",
+    "SMALL The Lantern Ward 190x28"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ },
+ {
+  "vp": "2560x1080",
+  "info": {
+   "vw": 2560,
+   "vh": 1080,
+   "introHidden": false,
+   "introScrollable": false,
+   "bad": [
+    "SMALL start-keyboard 376x38",
+    "SMALL start-demo 217x34",
+    "SMALL open-dojo 251x30",
+    "SMALL open-demo 239x30",
+    "SMALL intro-settings 142x34",
+    "SMALL open-help-intro 76x24",
+    "SMALL The Fourfold Bea 190x28",
+    "SMALL Pilgrim’s Road 190x28",
+    "SMALL The Lantern Ward 190x28"
+   ],
+   "bootGone": false
+  },
+  "logs": [
+   "WARNING [world] optional architecture unavailable: machiya-townhouse.glb TypeError: Failed to fetch\n    at http://127.0.0.1:4232/node_modules/.vite/deps/chunk-2ERDAPVN.js?v=f66e5dcc:25921:28"
+  ]
+ }
+]
