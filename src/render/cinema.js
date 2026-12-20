@@ -41,7 +41,7 @@ export const SCENES = {
       L(1, 0.55, 1, { cam: [[-2.0, 0.6, -1.1], [-1.65, 0.5, -1.25]], look: [[0, 0.35, -1.2], [0, 0.4, -1.1]], lens: [48, 54], roll: [4, 2], sway: 0.01,
         a: { ren: { pose: 'rise', u: [0, 0.06] } } }),
       // L2: he wakes. Close on the face, then he props himself up and sits
-      L(2, 0, 0.38, { cam: [[-1.5, 0.7, -0.6], [-1.2, 0.65, -1.0]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
+      L(2, 0, 0.38, { cam: [[1.5, 0.75, -0.9], [1.2, 0.7, -1.2]], look: [[0, 0.4, -1.65], [0, 0.45, -1.7]], lens: [40, 48], roll: [-6, -3], sway: 0.01,
         a: { ren: { pose: 'rise', u: [0.06, 0.3] } } }),
       L(2, 0.38, 1, { cam: [[-3.1, 1.0, -1.4], [-2.55, 1.15, -1.2]], look: [[0, 0.6, -1.0], [0, 0.75, -1.0]], lens: [38, 44], sway: 0.012,
         a: { ren: { pose: 'rise', u: [0.3, 0.6] } } }),
@@ -79,7 +79,7 @@ export const SCENES = {
       L(3, 0.5, 1, { cam: [[0.45, 3.0, -54.7], [0.2, 3.05, -55.5]], look: [[0, 3.1, -57.5], [0, 3.15, -57.5]], lens: [60, 66], roll: [4, 6], sway: 0.008 }),
       // L4: he draws the blade slowly, so Ren will hear it
       L(4, 0, 0.55, { cam: [[1.4, 1.1, -54.6], [1.05, 1.8, -55.4]], look: [[0.3, 1.9, -57.3], [0.2, 2.2, -57.4]], lens: [38, 42], roll: [-3, 0],
-        a: { rival: { tg: ['dash', 0, 0.65] } }, cues: [{ k: 0.78, do: 'bladeGlint', at: 'rival' }] }),
+        a: { rival: { tg: ['dash', 0, 0.65] } }, cues: [{ k: 0.25, do: 'move', name: 'draw' }, { k: 0.78, do: 'bladeGlint', at: 'rival' }] }),
       L(4, 0.55, 1, { cam: [[-5.0, 0.5, -47], [-4.2, 0.6, -47.6]], look: [[0, 2, -54], [0, 2.2, -54]], lens: [28, 30], roll: [-6, -6], sway: 0.01,
         a: { rival: { tg: ['dash', 0.65, 0.65] } }, cues: [{ k: 0.5, do: 'lightning' }, { k: 0.5, do: 'thunderFar' }] }),
     ],
@@ -127,8 +127,8 @@ export const SCENES = {
       L(1, 0.55, 1, { cam: [[-3.4, 2.2, -115.5], [-2.6, 2.4, -116.5]], look: [[0.5, 2.2, -123], [1.5, 2.2, -125]], lens: [36, 36], sway: 0.014,
         a: { ren: { p: [[0, -118], [0, -121]], m: 'walk', face: 180, pose: 'bow', u: 0 }, wraith: { p: [[1.2, -121.5], [2.6, -127]], y: 0.7, face: 40, vis: true } } }),
       // L2: the shrine, finally. A crane up the mountain to the bell
-      L(2, 0, 1, { cam: [[0, 1.1, -119.2], [0, 3.0, -120.5]], look: [[0, 14, -165], [0, 22, -184]], lens: [30, 24], sway: 0.01,
-        a: { ren: { p: [0, -121], m: 'idle', face: 180 }, wraith: { vis: false } }, cues: [{ k: 0.5, do: 'bellGlint' }] }),
+      L(2, 0, 1, { cam: [[1.3, 1.1, -117.2], [0.9, 2.5, -120.4]], look: [[0, 8, -150], [0, 20, -184]], lens: [32, 26], sway: 0.01,
+        a: { ren: { p: [[0, -120.2], [0, -122.8]], m: 'walk', face: 180 }, wraith: { vis: false } }, cues: [{ k: 0.5, do: 'bellGlint' }] }),
       L(3, 0, 0.5, { cam: [[3.0, 1.4, -125], [2.4, 2.2, -126.5]], look: [[0, 3.6, -131], [0, 3.8, -131]], lens: [42, 40], roll: [-3, 0], sway: 0.012,
         a: { warden: { p: [0, -131], face: 0, vis: true } } }),
       L(3, 0.5, 1, { cam: [[-2.5, 0.55, -124.5], [-1.95, 0.9, -125]], look: [[0, 4.2, -131], [0, 4.6, -131]], lens: [34, 32], roll: [7, 6], sway: 0.01,
@@ -170,7 +170,7 @@ export const SCENES = {
         a: { ren: { p: [7.8, -176.8], m: 'idle', face: 152 } }, cues: [{ k: 0.42, do: 'bell' }, { k: 0.42, do: 'shake', v: 0.6 }] }),
       L(1, 0, 0.5, { a: { abbot: { vis: false } }, cam: [[3.2, 1.2, -172], [2.4, 1.5, -172.4]], look: [[0, 22, -250], [0, 30, -250]], lens: [30, 26], sway: 0.012,
         cues: [{ k: 0.3, do: 'flash', color: 0xffd9a0, v: 0.5 }] }),
-      L(1, 0.5, 1, { cam: [[2.4, 1.7, -171.5], [3.6, 2.4, -172.2]], look: [[8.0, 2.6, -178], [8.2, 3.0, -178.4]], lens: [36, 40], roll: [3, 0], sway: 0.01 }),
+      L(1, 0.5, 1, { cues: [{ k: 0.15, do: 'move', name: 'victory' }], cam: [[2.4, 1.7, -171.5], [3.6, 2.4, -172.2]], look: [[8.0, 2.6, -178], [8.2, 3.0, -178.4]], lens: [36, 40], roll: [3, 0], sway: 0.01 }),
       L(2, 0, 1, { cam: [[3.0, 2.0, -171], [3.6, 9, -165]], look: [[0, 6, -40], [0, 4, -10]], lens: [30, 22], sway: 0.008 }),
     ],
   },
@@ -219,8 +219,8 @@ export const SCENES = {
       // anticipation: first person, hands crossed, the lens tightens, the world holds its breath
       A(0, 0.5, { fp: true, lens: [62, 54], roll: [0, 2], sway: 0.004 }),
       // Ren from behind, arms crossed, the Abbot looming
-      A(0.5, 1.1, { cam: [[-1.5, 0.9, -174.7], [-0.7, 1.3, -175.6]], look: [[0, 3.6, -188], [0, 3.8, -188]], lens: [34, 30], roll: [5, 3], sway: 0.006,
-        a: { ren: { p: [0, -176], face: 180, m: 'idle', pose: 'cross', u: 1, vis: true } }, cues: [{ k: 0.1, do: 'flash', color: 0xffffff, v: 0.15 }] }),
+      A(0.5, 1.1, { cam: [[1.5, 1.45, -179.4], [1.0, 1.5, -178.4]], look: [[0, 1.4, -176], [0, 1.5, -176]], lens: [38, 34], roll: [5, 3], sway: 0.006,
+        a: { ren: { p: [0, -176], face: 180, m: 'idle', vis: true } }, cues: [{ k: 0.0, do: 'move', name: 'domain' }, { k: 0.1, do: 'flash', color: 0xffffff, v: 0.15 }] }),
       // the mask, extreme close-up, dutch angle, creeping in
       A(1.1, 1.65, { cam: [[0.9, 4.3, -183.6], [0.45, 4.25, -184.8]], look: [[0, 4.2, -188], [0, 4.2, -188]], lens: [52, 64], roll: [-8, -12], sway: 0.004 }),
       // impact: freeze-frame inside the shatter; the camera whips around the body
@@ -238,7 +238,8 @@ export const SCENES = {
       A(2.4, 4.4, { orbit: { c: [0, -177], r: [3.0, 3.8], a: [200, 160], y: [1.5, 1.9], ly: 1.65 }, lens: [48, 54], roll: [-3, 0], sway: 0.008 }),
       A(4.4, 6.0, { cam: [[-8.6, 1.7, -163.6], [-7.4, 1.8, -164.6]], look: [[-2.6, 2.4, -170], [-2.0, 2.4, -172]], lens: [38, 36], sway: 0.008,
         a: { rival: { p: [[-2.6, -166], [-2.2, -172.4]], m: 'walk', face: 160, vis: true } } }),
-      A(6.0, 9.0, { cam: [[2.4, 1.6, -175], [3.4, 6.5, -172]], look: [[0, 14, -250], [0, 15, -250]], lens: [34, 26], sway: 0.008 }),
+      A(6.0, 9.0, { cam: [[1.6, 1.4, -172.6], [2.8, 3.2, -171.4]], look: [[0, 2.4, -184], [0, 7, -230]], lens: [34, 26], sway: 0.008,
+        a: { ren: { p: [[0, -177.5], [0, -183]], m: 'walk', face: 180 }, rival: { vis: false } } }),
     ],
   },
 };
