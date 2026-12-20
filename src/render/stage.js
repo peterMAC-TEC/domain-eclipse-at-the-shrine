@@ -1167,7 +1167,7 @@ export class Stage {
     this._dimSm = damp(this._dimSm || 0, this.dim, 3, dt);
     u.uDim.value = Math.max(this._dimSm, (this.lid || 0) * 1.55); // eyelids: the waking blink darkens the whole frame
     // screen flashes no longer pump bloom over everything (that is what washed the boss out on hits)
-    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.2 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
+    this.post.bloom.strength = (this.bloomBase ?? 0.5) + this.pulse * 0.18 + this.flash * 0.22 + (this.chargeLevel || 0) * 0.08 + (this.skyFlash || 0) * 0.3 + this.hit * 0.08;
     this.post.render();
   }
 }

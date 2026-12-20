@@ -30,7 +30,7 @@ const measure = async (name, i) => {
     return { luma: +m.toFixed(3), detail: +sd.toFixed(3), bg: +bm.toFixed(3), contrast: +Math.abs(cm - bm).toFixed(3), vis: D.stage.foe.group.visible, lost: m > 0.92 || m < 0.03 || sd < 0.02 };
   })()`);
 };
-const TECH = process.argv.includes('--rest') ? { rest: 'none' } : process.argv.includes('--extra') ? { poiseBreak: 'slash', phase2: 'red', blackStar: 'blue' } : { fireball: 'red', fireballCharged: 'red', singularity: 'blue', sever: 'slash', domain: 'domain', counter: 'guard', poiseBreak: 'slash', phase2: 'red', blackStar: 'blue' };
+const TECH = process.argv.includes('--rest') ? { rest: 'none' } : process.argv.includes('--hold') ? { guardHold: 'guard', sealCharge: 'none', fireCharge: 'none' } : process.argv.includes('--extra') ? { poiseBreak: 'slash', phase2: 'red', blackStar: 'blue' } : { fireball: 'red', fireballCharged: 'red', singularity: 'blue', sever: 'slash', domain: 'domain', counter: 'guard', poiseBreak: 'slash', phase2: 'red', blackStar: 'blue' };
 const report = {};
 for (const [name, key] of Object.entries(TECH)) {
   await b.eval(`(() => { const D = window.__domain; D.begin({ from: 'beast', sealed: true }); window.__ev = []; const g = D.game, e0 = g.emit.bind(g); g.emit = (t, p) => { window.__ev.push(t); return e0(t, p); }; })()`);
@@ -42,6 +42,7 @@ for (const [name, key] of Object.entries(TECH)) {
   if (name === 'poiseBreak') await b.eval(`window.__domain.game.foe.poise = 1`);
   if (name === 'phase2') await b.eval(`(() => { const f = window.__domain.game.foe; f.hp = f.max * 0.655; })()`);
   if (name === 'blackStar') { await b.eval(`window.__domain.act('slash')`); await sleep(250); }
+  if (name === 'sealCharge' || name === 'fireCharge') await b.eval(`(() => { const st = window.__domain.stage; st.setCharge = () => {}; st.chargeLevel = 1; st.chargeKey = '${name === 'sealCharge' ? 'domain' : 'red'}'; })()`);
   const frames = [await measure(name, 0)];
   if (key !== 'none') await b.eval(`window.__domain.act(${JSON.stringify(key)}, 'key', ${name === 'fireballCharged' ? '{ charge: 1 }' : '{}'})`);
   for (let i = 1; i <= (key === 'domain' ? 40 : 14); i++) { await sleep(key === 'domain' ? 150 : 60); frames.push(await measure(name, i)); }

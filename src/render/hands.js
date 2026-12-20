@@ -407,8 +407,8 @@ export class Hands {
       h.ring.rotation.z += dt * (act ? 6 : 1.2);
       const on = act && (act !== 'red' && act !== 'blue' && act !== 'slash' ? true : h.side > 0);
       h.aura.material.color.setHex(col);
-      h.aura.material.opacity = damp(h.aura.material.opacity, on ? 0.9 : 0, 14, dt);
-      h.aura.scale.setScalar(0.35 + this.kick * 0.5);
+      h.aura.material.opacity = damp(h.aura.material.opacity, on ? 0.42 : 0, 14, dt); // was 0.9: a palm-sized glow, not a mist between the camera and the boss
+      h.aura.scale.setScalar(0.24 + this.kick * 0.28);
       // energy gathers between the fingers: motes spiral in toward the palm while a sign is held, then flash out
       { const chg = on ? clamp(1 - this.t / HOLD[act]) : 0, kk = this.kick;
         h.motes.forEach((m, i) => {

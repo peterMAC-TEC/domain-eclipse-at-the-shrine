@@ -254,13 +254,14 @@ export class FX {
     const now = performance.now();
     const flick = 1 + Math.sin(now * 0.03) * 0.08;
     c.spin += dt * (1.5 + level * 6) * (key === 'blue' ? -1 : 1);
-    const big = key === 'domain' ? 2.6 : 1;
+    const big = key === 'domain' ? 1.5 : 1; // was 2.6: the Seal orb used to flood the screen and ghost the boss
     for (const o of [core, halo, ring, ring2]) o.position.copy(pos);
     if (quat) { ring.quaternion.copy(quat); ring2.quaternion.copy(quat); }
     ring.rotateZ(c.spin); ring2.rotateZ(-c.spin * 1.4);
     core.scale.setScalar((key === 'slash' ? 0.015 : 0.03 + 0.06 * level) * flick * (key === 'domain' ? 1.4 : 1));
     if (key === 'slash') core.scale.set(0.012, 0.05 + 0.12 * level, 0.012);
-    halo.scale.setScalar((0.35 + 0.9 * level) * flick * big * (key === 'slash' ? 0.6 : 1));
+    halo.scale.setScalar((0.3 + 0.6 * level) * flick * big * (key === 'slash' ? 0.6 : 1));
+    halo.material.opacity = 0.5; // soft glow in the palm, never a screen-wide wash
     const rs = key === 'guard' ? 0.06 + 0.16 * level : key === 'domain' ? 0.05 + 0.24 * level : 0.05 + 0.08 * level;
     ring.scale.setScalar(rs); ring2.scale.setScalar(rs * 0.72);
     ring.material.opacity = 0.35 + 0.65 * level; ring2.material.opacity = 0.25 + 0.5 * level;
