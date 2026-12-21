@@ -23,6 +23,7 @@ import { createPanels } from './ui/panels.js';
 import { TRIGGERS } from './data/interludes.js';
 import './ui/ux.css';
 import './ui/title-min.css';
+import { renderBoard } from './ui/board.js';
 import './ui/story.css';
 import './ui/panels.css';
 import './ui/r2.css';
@@ -889,3 +890,6 @@ function killCine(executed) {
 // test hook: only in dev builds or with ?qa in the URL (never exposed to normal players)
 if (import.meta.env.DEV || /[?&]qa\b/.test(location.search)) window.__domain = { panels, onSign, demo, proof, hud, game, stage, audio, settings, begin, act, tick, sculptsReady };
 if (window.__domain && import.meta.env.DEV) window.__domain.assets = { loadCharacterManifest, loadCharacter, loadProp, status: () => ({ chars: charStatus, audio: audio.assets.stats }) };
+
+// Top Pilgrims on the title: fill when opened (open by default on roomy screens)
+{ const tb = document.getElementById('title-board'); if (tb) { const fill = () => renderBoard(document.getElementById('title-board-list'), { limit: 10 }); tb.addEventListener('toggle', () => { if (tb.open) fill(); }); if (matchMedia('(min-width: 701px) and (min-height: 600px) and (pointer: fine)').matches) tb.open = true; } }

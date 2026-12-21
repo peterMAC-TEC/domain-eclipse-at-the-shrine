@@ -1,4 +1,5 @@
 import { signSVG } from './signs.js';
+import { setupEnd, hideEnd as hideBoard } from './board.js';
 import { TECHNIQUES, ATTACKS, WRAITHS, ENEMIES, CHAPTERS, BOONS, DIFFICULTY, COMBOS, ACTS, ACT_OF } from '../data/content.js';
 import { PLACES, readTime } from '../data/story.js';
 
@@ -406,9 +407,11 @@ export class HUD {
       if (!$('retry-chapter').hidden) $('end-text').textContent = 'The bell stays silent. Press C to retry this chapter, or R to climb from the start.';
       if (g.lastHitBy?.attack) $('end-text').textContent = `${g.lastHitBy.attack} landed the last blow. ${g.lastHitBy.hint ? g.lastHitBy.hint + '. ' : ''}Press C to retry this chapter, or R to climb from the start.`;
     }
+    if (!g.demo) setupEnd({ score: kind === 'won' ? data.score : g.score, seconds: kind === 'won' ? data.time : Math.max(0, g.t - (g.run?.startedAt || 0)), difficulty: g.difficulty, ending: kind === 'won' ? data.ending : '' });
+    else hideBoard();
     ($('retry-chapter').hidden ? $('restart') : $('retry-chapter')).focus({ preventScroll: true });
   }
-  hideEnd() { $('end').hidden = true; }
+  hideEnd() { $('end').hidden = true; hideBoard(); }
 
   /** A life was lost: say what landed the blow, how to answer it, where you restart and how many lives remain. */
   fallen(f) {

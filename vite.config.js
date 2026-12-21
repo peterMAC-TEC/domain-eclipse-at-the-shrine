@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { plan } from './server/tactician.js';
 import { track } from './server/progress.js';
+import { submitScore, topScores, allowScore } from './server/scores.js';
 
 // In `npm run dev` there is no Vercel, so serve /api/boss-plan from the same module the Vercel Function uses.
 // Keys come from .env.local (OPENROUTER_API_KEY, no VITE_ prefix), so they stay on this machine's server side.
@@ -35,6 +36,19 @@ function tacticianDev(env) {
         let body;
         try { body = JSON.parse(text); } catch { return send(400, { ok: false, error: 'bad json' }); }
         const r = await track(body, env);
+        send(r.status, r.body);
+      });
+      server.middlewares.use('/api/scores', async (req, res) => {
+        const send = (status, body) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+        if (req.method === 'GET') { const r = await topScores(env); return send(r.status, r.body); }
+        if (req.method !== 'POST') return send(405, { ok: false });
+        if (!sameSite(req)) return send(403, { ok: false, error: 'forbidden' });
+        if (!allowScore(req.socket?.remoteAddress || 'local')) return send(429, { ok: false, error: 'slow down' });
+        let text = '';
+        for await (const chunk of req) { text += chunk; if (text.length > 1000) return send(413, { ok: false }); }
+        let body;
+        try { body = JSON.parse(text); } catch { return send(400, { ok: false, error: 'bad json' }); }
+        const r = await submitScore(body, env);
         send(r.status, r.body);
       });
     },
