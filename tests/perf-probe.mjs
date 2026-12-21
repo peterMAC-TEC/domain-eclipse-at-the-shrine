@@ -13,7 +13,7 @@ await b.eval(`(() => { const k = Object.keys(localStorage).find((x) => /settings
 await b.send('Page.reload'); await sleep(4500);
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
 if (thr > 1) await b.send('Emulation.setCPUThrottlingRate', { rate: thr });
-await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(1200);
+await sleep(+arg('settle', 0)); await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(1200);
 const probe = `(() => {
   const D = window.__domain, g = D.game, st = D.stage, P = (window.__perf = { fights: {}, cur: null, jsU: 0, jsR: 0 });
   const wrap = (o, k, f) => { const orig = o[k].bind(o); o[k] = (...a) => { const t = performance.now(); const r = orig(...a); P[f] += performance.now() - t; return r; }; };
@@ -44,8 +44,8 @@ const probe = `(() => {
 await b.eval(probe);
 const runner = readFileSync(new URL('./qa-campaign.js', import.meta.url), 'utf8').replace(/^export /m, '');
 await b.eval(`${runner}\n; qa(${JSON.stringify({ mode: touch ? 'touch' : 'key', ending: 'bell', dieOnce: '', from })}); 1`);
-const t0 = Date.now();
-while (Date.now() - t0 < 14 * 60 * 1000) { await sleep(2000); if (await b.eval(`!!window.__qa?.done || Object.keys(window.__perf.fights).includes('${arg('stop','')}')`)) break; }
+console.error('started'); const t0 = Date.now();
+while (Date.now() - t0 < 14 * 60 * 1000) { await sleep(2000); console.error('poll', await b.eval('window.__domain.game.status + \" \" + (window.__domain.game.chapter && window.__domain.game.chapter.id)'));  if (await b.eval(`!!window.__qa?.done || Object.keys(window.__perf.fights).includes('${arg('stop','')}')`)) break; }
 const data = await b.eval(`(() => { const o = {}; for (const [k, F] of Object.entries(window.__perf.fights)) {
   const s = (a) => a.slice().sort((x, y) => x - y), q = (a, p) => { const z = s(a); return +(z[Math.min(z.length - 1, Math.floor(z.length * p))] || 0).toFixed(1); };
   const mean = (a) => +(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2);
