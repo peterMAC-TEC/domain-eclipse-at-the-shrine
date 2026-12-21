@@ -252,7 +252,7 @@ export class Stage {
    */
   guardBoss(game) {
     const f = this.foe;
-    if (!f || game.chapter?.kind !== 'boss' || game.status !== 'fight' || !game.foe || game.foe.hp <= 0 || (game.stageTime ?? 9) < 0.4 || this.sceneNow || this.cine) return;
+    if (!f || game.chapter?.kind !== 'boss' || game.status !== 'fight' || !game.foe || game.foe.hp <= 0 || (game.stageTime ?? 9) < 0.4 || this.sceneNow || this.cine || (game.introUntil || 0) > game.t - 1.2 || this.cutBlend || this.handoff) return; // framing is not a fault: only judge settled gameplay camera
     const g = f.group, why = [];
     const fin = (v) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
     if (!g.visible) { g.visible = true; why.push('group hidden'); }
