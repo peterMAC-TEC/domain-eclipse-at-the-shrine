@@ -256,7 +256,7 @@ export const SCULPTS = {
       const ROBE = 0x22142c, ROBE_D = 0x120a18, VIOLET = 0x6a24b8, GOLD = 0xb89048, BONE = 0xe9dfd0;
       // bell-shaped robe: a stack of soft discs, widest at the hem
       s.capsule([0, 0.25, 0], [0, 2.4, 0], 1.12, 0.42, { color: ROBE, k: 0.2 });
-      s.capsule([-0.55, 2.22, 0], [0.55, 2.22, 0], 0.2, 0.2, { color: ROBE, k: 0.2 }); // sloped shoulders
+      s.capsule([0, 2.34, 0], [0.62, 2.12, 0], 0.26, 0.17, { color: ROBE, k: 0.22, mirror: true }); // sloped shoulders that fall away to the arm
       s.box([0, -0.6, 0], [2, 0.6, 2], 0, { op: 'sub', k: 0.04 }); // flat floor
       // deep vertical folds: alternating ridges and grooves round the skirt
       for (let i = 0; i < 14; i++) {
@@ -268,7 +268,7 @@ export const SCULPTS = {
       s.capsule([0.16, 2.25, 0.46], [0.27, 0.1, 1.06], 0.03, 0.04, { op: 'paint', color: VIOLET, mirror: true });
       s.box([0, 0.06, 0], [2, 0.07, 2], 0, { op: 'paint', color: VIOLET });
       // heavy mantle draped over the shoulders, trailing violet-hemmed tatters: a proper silhouette from the front
-      s.capsule([-0.9, 2.3, -0.05], [0.9, 2.3, -0.05], 0.22, 0.22, { color: ROBE, k: 0.2 });
+      s.capsule([0, 2.4, -0.06], [0.92, 2.0, -0.04], 0.26, 0.13, { color: ROBE, k: 0.22, mirror: true });
       for (let i = 0; i < 7; i++) { const x = -0.84 + i * 0.28; s.capsule([x, 2.25, 0.1], [x * 1.12, 1.55 - (i % 2) * 0.22, 0.12], 0.09, 0.02, { color: ROBE_D, k: 0.06 }); s.sphere([x * 1.12, 1.6 - (i % 2) * 0.22, 0.12], 0.04, { op: 'paint', color: VIOLET }); }
       // sash with hanging tassel
       s.torus([0, 1.55, 0], 0.74, 0.08, { color: VIOLET, k: 0.04 });
