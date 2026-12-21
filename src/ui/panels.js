@@ -37,7 +37,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     progEl = root.querySelector('.pn-prog b'); flashEl = root.querySelector('.pn-flash'); speedEl = root.querySelector('.pn-speed');
     root.addEventListener('pointerdown', () => { if (!menuOpen()) skip(); });
     addEventListener('keydown', (e) => { if (!run || e.repeat || menuOpen() || e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return; skip(); }, true);
-    addEventListener('resize', () => { if (run) layoutAll(); });
+    addEventListener('resize', () => { if (run) { run.pre = null; layoutAll(); } });
   }
 
   // ---------------------------------------------------------------- scene DOM
@@ -134,7 +134,8 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
 
   function enter(i) {
     const r = run, sb = r.beats[i], b = sb.b;
-    const shot = buildShot(b); stage.appendChild(shot.el);
+    // the next beat is built (SVG parsed) while the previous one plays, so a transition never stalls a frame on a phone
+    const shot = r.pre && r.pre.i === i ? r.pre.shot : buildShot(b); r.pre = null; stage.appendChild(shot.el);
     if (r.prev) { r.prev.el.remove(); r.prev = null; }
     r.prev = r.cur; r.cur = shot; r.i = i; r.enterAt = r.t;
     const kind = i === 0 ? 'fade' : (b.enter || 'fade'); r.trans = reduced() ? 'fade' : kind; r.tdur = reduced() ? 0.4 : (i === 0 ? 0.9 : TRANS[kind] ?? .7);
@@ -176,6 +177,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     if (i < 0) i = r.beats.length - 1;
     if (i !== r.i) enter(i);
     const sb = r.beats[r.i], local = clamp((r.t - sb.start) / sb.dur);
+    if (!r.pre && local > .18 && r.i + 1 < r.beats.length) r.pre = { i: r.i + 1, shot: buildShot(r.beats[r.i + 1].b) };
     r.cur.e = local; r.cur.panes.forEach((p) => frame(p, easeIO(local), still));
     if (r.prev) { r.prev.e = 1; }
     applyTransition(r);

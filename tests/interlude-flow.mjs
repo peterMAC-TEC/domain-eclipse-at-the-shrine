@@ -1,7 +1,7 @@
 // Dev-only: drive the real game into each interlude trigger and check play, skip and resume (needs vite on :5195).
 import { launch } from './cdp.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const url = 'http://127.0.0.1:5195/', out = process.argv[2] || 'qa-interludes';
+const url = process.env.URL || 'http://127.0.0.1:5195/', out = process.argv[2] || '../../flow-out';
 const b = await launch({ url, width: 1280, height: 720 }); await sleep(3500);
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.panels) { clearInterval(t); r(1); } }, 200); })`);
 await b.eval(`document.getElementById('boot')?.remove()`);

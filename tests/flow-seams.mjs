@@ -12,7 +12,7 @@ await sleep(1500);
 await b.eval(`new Promise((r) => { const t = setInterval(() => { const e = document.getElementById('boot'); if (!e || e.hidden || getComputedStyle(e).display === 'none') { clearInterval(t); r(1); } else dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, 400); setTimeout(() => r(0), 30000); })`);
 await sleep(800);
 await b.eval(`(() => {
-  const ids = ['boot', 'intro', 'panels', 'storyobj', 'place', 'interlude', 'title-card', 'pause', 'drill-skip', 'end', 'boon', 'choice', 'defeat', 'cue', 'dialogue', 'objective', 'coach', 'fallen', 'kill'];
+  const ids = ['boot', 'intro', 'wipe', 'panels', 'storyobj', 'place', 'interlude', 'title-card', 'pause', 'drill-skip', 'end', 'boon', 'choice', 'defeat', 'cue', 'dialogue', 'objective', 'coach', 'fallen', 'kill'];
   const tl = window.__tl = []; const t0 = performance.now(); let last = '';
   const vis = (e) => { if (!e || e.hidden) return 0; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; return Math.round(+cs.opacity * 100) / 100; };
   const place = document.querySelector('.place-card');
@@ -26,6 +26,7 @@ await b.eval(`(() => {
     if (s !== last) { tl.push(Math.round(performance.now() - t0) + ' ' + s); last = s; }
   }, 50);
 })()`);
+if (!process.argv.includes('--firsttime')) await b.eval(`localStorage.setItem('domain2-demo-seen', '1')`);
 await b.shot(`${out}/00-title.png`);
 if (from) await b.eval(`window.__domain.begin({ from: ${JSON.stringify(from)} })`);
 else await b.eval(`document.getElementById('start-keyboard').click()`);
