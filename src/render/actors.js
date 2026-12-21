@@ -443,13 +443,17 @@ export class Wraith extends Actor {
     // armour plates, visible while the wraith has a shield
     this.plates = new THREE.Group();
     const plateMat = glow(0xffa040, 1.4);
+    const shellMat = std(0x5a4a60, { metalness: 0.55, roughness: 0.35, emissive: 0x1a1020 }); shellMat.side = THREE.DoubleSide;
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.08), std(0x2c2430, { metalness: 0.7, roughness: 0.4 }));
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.1), plateMat);
-      rim.position.y = 0.45;
+      // a curved, tapering lame (a shell cut from a cylinder, narrower at the foot) with a glowing arched rim: not a slab
+      const R = 0.75;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.62, 0.8, 14, 1, true, -0.34, 0.68), shellMat);
+      const rimGeo = new THREE.TorusGeometry(R, 0.022, 5, 12, 0.68); rimGeo.rotateZ(Math.PI / 2 - 0.34);
+      const rim = new THREE.Mesh(rimGeo, plateMat);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.4;
       plate.add(rim);
-      plate.position.set(Math.sin(a) * 0.95, 1.2, Math.cos(a) * 0.95);
+      plate.position.set(Math.sin(a) * (0.95 - R), 1.2, Math.cos(a) * (0.95 - R));
       plate.rotation.y = a;
       this.plates.add(plate);
     }
@@ -508,6 +512,7 @@ export class Wraith extends Actor {
     });
     this.plates.visible = this.kind === 'armored' && (s.shield ?? 0) > 0;
     this.plates.rotation.y += dt * 0.9;
+    this.plates.children.forEach((pl, i) => { pl.rotation.x = Math.sin(t * 1.7 + i * 1.3) * 0.07 + warn * 0.25; pl.position.y = 1.2 + Math.sin(t * 1.3 + i * 2.1) * 0.06; }); // the lames bob and flare as the bite winds up
     this.glowS.material.opacity = 0.3 + warn * 0.5 + this.hurt * 0.5;
   }
 }
