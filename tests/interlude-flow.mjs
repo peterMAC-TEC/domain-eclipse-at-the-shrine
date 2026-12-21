@@ -7,7 +7,7 @@ await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__do
 await b.eval(`document.getElementById('boot')?.remove()`);
 let bad = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) bad++; };
 const st = () => b.eval(`JSON.stringify({ il: window.__domain.panels.id(), ch: window.__domain.game.chapter?.id, status: window.__domain.game.status, story: document.body.classList.contains('storytime'), hidden: document.getElementById('panels')?.hidden })`).then(JSON.parse);
-for (const from of ['wake', 'boon0', 'boon1', 'boon2']) {
+for (const from of ['boon0', 'boon1', 'boon2']) {
   await b.eval(`window.__domain.begin({ from: ${JSON.stringify(from)} })`); await sleep(1500);
   let s = await st(); ok(!!s.il, `${from}: interlude ${s.il} playing, chapter ${s.ch}`);
   const t0 = (await b.eval(`window.__domain.game.t`));

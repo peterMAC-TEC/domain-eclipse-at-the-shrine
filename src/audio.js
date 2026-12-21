@@ -680,6 +680,50 @@ export class GameAudio {
     this.woodClack(0.14, 1250, this.ctx.currentTime + 0.11);
   }
 
+  /** A short rhythmic stinger per sign: each ritual has its own pulse, so the hands can be heard as well as seen. */
+  signStinger(key) {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime + 0.02, b = 0.085;
+    switch (key) {
+      case 'red': // palm: don-don-DON, rising weight
+        this.taikoHit(t, 0.7, 'don'); this.taikoHit(t + b * 1.5, 0.8, 'don'); this.taikoHit(t + b * 3, 1.1, 'don');
+        this.tone({ f: 330, f2: 660, dur: 0.3, gain: 0.05, attack: 0.02, at: t + b * 3, send: 0.4 });
+        break;
+      case 'blue': // L: pull inward, a falling sweep then a tick
+        this.tone({ f: 1100, f2: 180, dur: 0.32, gain: 0.07, attack: 0.01, at: t, send: 0.5, type: 'triangle' });
+        this.hiss({ dur: 0.26, f: 3200, f2: 400, q: 1.2, gain: 0.09, at: t });
+        this.woodClack(0.12, 1500, t + b * 3);
+        break;
+      case 'guard': // fist: two dull knocks, a bright ring
+        this.woodClack(0.2, 700, t); this.woodClack(0.2, 700, t + b);
+        this.tone({ type: 'triangle', f: 880, dur: 0.5, gain: 0.05, attack: 0.004, at: t + b * 2, send: 0.5 });
+        break;
+      case 'slash': // V: two quick cuts
+        this.hiss({ dur: 0.07, f: 7000, f2: 2500, type: 'highpass', gain: 0.12, at: t });
+        this.hiss({ dur: 0.09, f: 8000, f2: 2000, type: 'highpass', gain: 0.14, at: t + b });
+        this.woodClack(0.1, 1900, t + b * 1.1);
+        break;
+      case 'domain': // circle: gong, then the choir opens
+        this.gong(70, 3, 0.3, t);
+        this.choir([220, 330, 440], 2.2, 0.04, t + b * 2);
+        break;
+      case 'finisher':
+        this.taikoHit(t, 1.2, 'don'); this.taikoHit(t + b, 1.2, 'don'); this.gong(60, 3.5, 0.35, t + b * 2);
+        this.sparkle(6, 0.05, t + b * 2, 0.4);
+        break;
+      default: break;
+    }
+  }
+
+  /** The rule of the fight changes mid-battle: a low bell and a rising pulse, felt before it is read. */
+  ruleShift() {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime + 0.02;
+    this.bell(98, 0.7, 1.6, t);
+    this.taikoHit(t + 0.18, 0.8, 'don'); this.taikoHit(t + 0.36, 0.9, 'don'); this.taikoHit(t + 0.54, 1.1, 'don');
+    this.tone({ f: 110, f2: 330, dur: 0.9, gain: 0.06, attack: 0.1, at: t + 0.1, send: 0.5 });
+  }
+
   substitute() {
     if (!this.ok()) return;
     this.poof(0.3);

@@ -3,12 +3,22 @@
 .panels[hidden] { display: none; }
 .panels.in { opacity: 1; transition: opacity .35s ease; }
 .panels.out { opacity: 0; transition: opacity .55s ease; pointer-events: none; }
-.pn-stage { position: absolute; inset: 0; will-change: transform; }
+.pn-stage { position: absolute; inset: 0; will-change: transform; filter: contrast(1.07) saturate(.93) brightness(1.02); } /* same S-curve + restrained saturation as the 3D grade (post.js) */
 .pn-shot { position: absolute; inset: 0; overflow: hidden; background: #000; will-change: transform, opacity, clip-path; }
 .pn-pane { position: absolute; inset: 0; overflow: hidden; }
 .pn-layer { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; will-change: transform; transform-origin: 50% 50%; backface-visibility: hidden; }
 .pn-layer.tall { top: auto; bottom: -6%; height: 168%; transform-origin: 50% 75%; }
 .pn-layer svg { display: block; width: 100%; height: 100%; }
+/* ROUND 4 bridge to the 3D look: the painted layers get the same thin dark ink outline as the cel-shaded actors, so figures and
+   props read as one cast with the first-person fights (desktop only: drop-shadow on every layer is too costly for phones) */
+@media (hover: hover) and (min-width: 700px) { .pn-layer:not([data-bg]) svg { filter: drop-shadow(0 0 1.1px rgba(8, 5, 16, .85)) drop-shadow(0 1px 2px rgba(8, 5, 16, .45)); } }
+/* split-tone grade: indigo-lifted blacks and cold shadows (lighten), dusty-rose highlights (soft-light), warm film halation (screen) */
+.pn-grade { position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: lighten; background: linear-gradient(180deg, rgb(14, 13, 30), rgb(10, 14, 26)); opacity: .9; }
+.pn-grade::after { content: ''; position: absolute; inset: 0; mix-blend-mode: soft-light; background: radial-gradient(ellipse at 62% 38%, rgba(255, 190, 160, .55), transparent 62%); }
+.pn-halo { position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen; opacity: .22; background: radial-gradient(ellipse at 66% 34%, rgba(255, 150, 90, .5), transparent 46%); }
+.panels.tone-rain .pn-halo { background: radial-gradient(ellipse at 40% 30%, rgba(120, 170, 255, .5), transparent 50%); }
+.panels.tone-void .pn-halo { background: radial-gradient(ellipse at 50% 50%, rgba(170, 110, 255, .5), transparent 52%); }
+.panels.tone-dawn .pn-halo { opacity: .34; background: radial-gradient(ellipse at 50% 70%, rgba(255, 210, 140, .6), transparent 55%); }
 /* two-panel manga spread: slanted gutters, a thin black gap between the panes */
 .pn-pane.split.p0 { right: auto; width: 56%; clip-path: polygon(0 0, 94.6% 0, 83.9% 100%, 0 100%); }
 .pn-pane.split.p1 { left: auto; width: 56%; clip-path: polygon(17.5% 0, 100% 0, 100% 100%, 6.8% 100%); }
@@ -17,9 +27,9 @@
   .pn-pane.split.p1 { left: 0; width: auto; top: auto; height: 56%; clip-path: polygon(0 6.8%, 100% 17.5%, 100% 100%, 0 100%); }
 }
 /* print grain, vignette, letterbox */
-.pn-grain { position: absolute; inset: -20%; pointer-events: none; opacity: .16; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); animation: pnGrain .9s steps(4) infinite; }
+.pn-grain { position: absolute; inset: -20%; pointer-events: none; opacity: .2; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); animation: pnGrain .9s steps(4) infinite; }
 @keyframes pnGrain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } 100% { transform: translate(0, 0); } }
-.pn-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, .62) 100%), linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 22%, transparent 62%, rgba(0, 0, 0, .66)); }
+.pn-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 50%, rgba(8, 6, 22, .66) 100%), linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 22%, transparent 62%, rgba(0, 0, 0, .66)); }
 .pn-bar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; pointer-events: none; transition: height .8s cubic-bezier(.2, .8, .2, 1); }
 .pn-bar.top { top: 0; } .pn-bar.bot { bottom: 0; height: 13vh; }
 .panels:not(.in) .pn-bar { height: 0; }
@@ -69,3 +79,6 @@ body.panel-il #hud, body.panel-il .ascent, body.panel-il .story-obj, body.panel-
 .panels.reduced .pn-cap.show, .panels.reduced .pn-cap.show .tx { animation: none; opacity: 1; -webkit-mask: none; mask: none; }
 .panels.reduced .pn-tag.show { animation: none; opacity: 1; }
 .panels.reduced .pn-bar { transition: none; }
+/* r4: a caption can ride high when the subject stands low in frame */
+.pn-cap.high { bottom: auto; top: calc(9vh + 5.5vh); }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .pn-cap.high { top: calc(7vh + 7vh); } }

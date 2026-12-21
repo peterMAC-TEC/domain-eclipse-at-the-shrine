@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { std, glow, glowSprite, paperTexture, rng, lerp, smooth, clamp } from './util.js';
+
+// ROUND 4 rim light: one shared fresnel edge-glow injected into every standard material that has no shader hook of its own
+// (the procedural Beast / Warden / Sorai, villagers, props). The colour follows the chapter's key light, so the bosses
+// separate from the fog with the same cold-moon / red-eclipse edge the painted interlude art carries.
+const RIM = { uCol: { value: new THREE.Color(0.35, 0.42, 0.75) }, uAmt: { value: 0.34 } };
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = function rimHook(sh) {
+  sh.uniforms.uRimCol = RIM.uCol; sh.uniforms.uRimAmt = RIM.uAmt;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimCol; uniform float uRimAmt;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rk = pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 2.6); totalEmissiveRadiance += uRimCol * rk * uRimAmt; }');
+};
 // util's rng is a plain LCG: consecutive x/y/z/seed draws lie on a few planes, which showed up as long diagonal sheets of particles.
 // Particle fields use this mulberry32 instead (the rest of the world keeps the old stream so layouts do not shift).
 const prng = (seed = 1) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -1664,6 +1674,9 @@ export class World {
     this.hemi.intensity = this.grade.expo * (1.0 + dawn * 1.1 - domain * 0.35) + sky * 1.5;
     this.key.intensity = (1.25 + dawn * 1.3 - domain * 0.8) * (0.7 + this.grade.expo * 0.3) * (1 + pk * 0.55 + this.grow * 0.12);
     this.fill.intensity = (0.95 + sky * 0.8) * (1 - domain * 0.7) + dawn * 0.5;
+    // rim: mostly the cold fill colour, warmed by the key (eclipse red) as the fight nears the summit; dimmer in the domain
+    RIM.uCol.value.copy(this.fill.color).lerp(this.key.color, 0.35 + 0.25 * smooth(-60, -176, cam.z)).multiplyScalar(0.9 + dawn * 0.6);
+    RIM.uAmt.value = (this.phone ? 0.3 : 0.4) * (1 - domain * 0.35);
 
     // mist banks thin out when close, so they never wall the camera in
     const T = this._t, ic = this.mist.instanceColor, ia = ic.array;

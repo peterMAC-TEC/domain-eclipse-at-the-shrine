@@ -2,13 +2,13 @@
 // and the "place" shown on the chapter card. Text of the dialogue itself lives in content.js.
 
 export const SPEAKERS = {
-  REN:     { name: 'REN',     color: '#e8d5b0', emb: 'seal', kanji: '蓮', role: 'quiet, resolute' },
-  KAGERO:  { name: 'KAGERO',  color: '#5ac8ff', emb: 'bolt', kanji: '雷', role: 'proud, conflicted' },
+  REN:     { name: 'REN',     color: '#e8d5b0', emb: 'seal', kanji: '蓮', role: 'counts the names he keeps' },
+  KAGERO:  { name: 'KAGERO',  color: '#5ac8ff', emb: 'bolt', kanji: '雷', role: 'gruff, loyal' },
   BEAST:   { name: 'FOURFOLD', color: '#ff6a30', emb: 'flame', kanji: '炎', role: 'four souls' },
   FLAME:   { name: 'FLAME',   color: '#ffb060', emb: 'ember', kanji: '火', role: 'the spirit in the seal' },
-  WARDEN:  { name: 'WARDEN',  color: '#40ff9a', emb: 'lantern', kanji: '翠', role: 'duty-bound' },
-  SORAI:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'calm, chilling' },
-  ABBOT:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'calm, chilling' },
+  WARDEN:  { name: 'WARDEN',  color: '#40ff9a', emb: 'lantern', kanji: '翠', role: 'keeps a lamp for Chie' },
+  SORAI:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'gentle, formal' },
+  ABBOT:   { name: 'SORAI',   color: '#b878ff', emb: 'void', kanji: '虚', role: 'gentle, formal' },
   NARRATOR:{ name: '',        color: '#cfc3b8', kanji: '', role: '' },
 };
 export const speakerOf = (who) => SPEAKERS[String(who || '').toUpperCase()] || null;

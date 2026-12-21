@@ -15,6 +15,8 @@ Alternates: "Your hands are the weapon." / "Dawn is the deadline." / "Someone ha
 - **Rivals with reasons.** Kagero is the brother who keeps score (411 to 1) and hides love behind insults. The Warden is a guardian who lit a stair for a hundred years on a lie. Each boss has a motive, a taunt and a farewell.
 - **A midpoint that lands.** The beast in Ren's chest is four lost keepers who "had names once". The guide who taught you the signs speaks their names to put them to rest, and Ren asks one word: "Mother?"
 - **A choice that costs.** At the bell: ring it alone (Sorai fades, and Ren says the names of the wife and daughter Sorai could not) or offer your hand (Sorai must live, say them himself, and knock on the first lit door).
+- **A reveal you perform.** The seal-is-a-door moment is not narrated at you: the story holds still until you press your palm to the seal and watch it open.
+- **One small song carries the ending.** Sorai lost the second verse of his dead daughter's lullaby. Ren has it. Ring alone and Ren keeps it for him; offer your hand and Ren sings it back.
 - **A theme players can feel in their own hands.** "Remember the hands": Sorai means it as a plan, Ren turns it into a promise.
 
 ## Story spine (18 chapters, 4 bosses)

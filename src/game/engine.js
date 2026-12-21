@@ -529,7 +529,32 @@ export class Game {
     if (poise) this.poiseHit(poise, key);
     const ratio = foe.hp / foe.max;
     const phase = ratio <= 0.3 ? 3 : ratio <= 0.65 ? 2 : 1;
-    if (phase !== this.phase) { this.phase = phase; this.emit('phase', phase); }
+    if (phase !== this.phase) { this.phase = phase; this.emit('phase', phase); if (phase === 2) this.ruleBeat(); }
+  }
+
+  /**
+   * Mid-fight beat: crossing 65% changes the rule of the fight, once per boss.
+   * Every beat is announced, gives a breath first, and is answerable (Sever / Singularity / a clean guard).
+   */
+  ruleBeat() {
+    const foe = this.foe;
+    if (!foe || foe.ruleBeat || this.chapter?.kind !== 'boss' || this.status !== 'fight') return;
+    foe.ruleBeat = true;
+    const id = foe.key;
+    const BEATS = {
+      warden: { id: 'relight', text: 'The lanterns relight. A shield of flame returns, break it again.', force: null },
+      rival: { id: 'legion', text: 'The Mirage Legion rises. Afterimages from here on: Sever cuts through, Singularity drags him out.', force: null },
+      beast: { id: 'ward', text: 'The beast hardens against your favourite sign. Change it.', force: 'ward' },
+      abbot: { id: 'toll', text: 'The Eclipse bell tolls early. Guard twice.', force: 'toll' },
+    };
+    const b = BEATS[id];
+    if (!b) return;
+    if (id === 'warden') { foe.shield = Math.round((ENEMIES.warden.shield || 380) * 0.55); foe.staggerUntil = 0; }
+    if (b.force) foe.forced = b.force;
+    if (id === 'rival') foe.subAt = Math.min(foe.subAt || 0, this.t + 3);
+    // a breath before the new rule: no strike lands in the first 2-3.6 s after the announcement
+    if (!this.telegraph) this.timeHit = Math.max(this.timeHit, this.t + (id === 'rival' ? 3.6 : 2.2));
+    this.emit('ruleBeat', { id: b.id, text: b.text, boss: id });
   }
 
   // ---------------------------------------------------------------- poise and stagger
@@ -1100,6 +1125,7 @@ export class Game {
 
   /** The designer's script picks a move, then the learning brain may overrule it (see brain.js). */
   tactic() {
+    if (this.foe?.forced) { const attack = this.foe.forced; this.foe.forced = null; return { attack, resist: attack === 'ward' ? [...ATTACK_KEYS].sort((a, b) => this.profile().counts[b] - this.profile().counts[a])[0] : 'none', source: 'beat' }; }
     return this.brain.decide(this.scriptTactic(), this, () => this.rand());
   }
 

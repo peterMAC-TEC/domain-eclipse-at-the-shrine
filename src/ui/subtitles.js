@@ -10,7 +10,7 @@ export function initSubtitles({ getStatus = () => '', reduced = () => false } = 
   if (!el) return;
   el.classList.add('sub');
   el.setAttribute('role', 'status');
-  let timer = 0; let full = ''; let node = null; let busy = false;
+  const seen = new Set(); let timer = 0; let full = ''; let node = null; let busy = false;
 
   // finished line: the story words get their emphasis colour (guarded so our own edit does not retrigger the observer)
   const finish = () => {
@@ -30,7 +30,7 @@ export function initSubtitles({ getStatus = () => '', reduced = () => false } = 
     const who = el.querySelector('.who');
     el.classList.toggle('plated', !!who);
     const sp = who && speakerOf(who.textContent);
-    if (sp && !who.querySelector('.kj')) { el.style.setProperty('--c', sp.color); const k = document.createElement('i'); const face = portrait(who.textContent); k.className = 'kj' + (face ? ' face' : ''); k.innerHTML = face || emblem(sp.emb); who.prepend(k); }
+    if (sp && !who.querySelector('.kj')) { el.style.setProperty('--c', sp.color); if (sp.role && !seen.has(sp.name)) { seen.add(sp.name); who.dataset.role = sp.role; } const k = document.createElement('i'); const face = portrait(who.textContent); k.className = 'kj' + (face ? ' face' : ''); k.innerHTML = face || emblem(sp.emb); who.prepend(k); }
     else if (!sp) el.style.removeProperty('--c');
     clearInterval(timer);
     if (!textNode) return;
