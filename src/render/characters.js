@@ -4,6 +4,8 @@
 // AnimationClip names (logical name -> clip name), bone sockets, scale and forward axis. When a GLB is not
 // supplied (status "missing") or fails to load, the procedural actor stays in place — labelled TEMPORARY —
 // and a development warning names the exact file that is still needed.
+import { gradeFaceTexture } from './face.js';
+import { slimArms } from './slim.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -90,7 +92,7 @@ export class CharacterRig {
         seen.add(m);
         const n = m.name || '';
         if (/^Skin/.test(n)) { m.color.multiplyScalar(kag ? 0.62 : 0.85); m.roughness = 0.62; m.emissive = new THREE.Color(kag ? 0x3a1410 : 0x2a0e08); m.emissiveIntensity = 0.5; }
-        else if (/^Face/.test(n)) { m.color.multiplyScalar(kag ? 0.52 : 0.72); m.roughness = 0.7; m.emissive = new THREE.Color(0x1c0806); m.emissiveIntensity = 0.4; } // faces were blowing out to a pale mask under the rim lights: eyes and brows have to survive
+        else if (/^Face/.test(n)) { gradeFaceTexture(m, kag); m.color.setScalar(kag ? 0.8 : 0.9); m.roughness = 0.7; m.emissive = new THREE.Color(0x1c0806); m.emissiveIntensity = 0.4; } // faces were blowing out to a pale mask under the rim lights: eyes and brows have to survive
         else if (/Tabi|Kimono_White|Wrap_Light/.test(n)) m.color.multiplyScalar(0.7);
         else if (/Lacquer|Iron/.test(n)) { m.metalness = Math.max(m.metalness, 0.5); m.roughness = 0.38; }
         else if (/Gilt/.test(n)) { m.metalness = 0.9; m.roughness = 0.3; m.emissive = new THREE.Color(0x4a2a06); m.emissiveIntensity = 0.5; }
@@ -99,6 +101,7 @@ export class CharacterRig {
         m.needsUpdate = true;
       }
       if (kag && o.isSkinnedMesh && /Kamishimo/.test([].concat(o.material)[0]?.name || '')) this.droopWings(o);
+      if (o.isSkinnedMesh && !/Skin|Face|Hair|Tabi|Sole|Cord|Hakama|Obi/.test([].concat(o.material)[0]?.name || '')) slimArms(o, { k: kag ? 0.76 : 0.74 }); // inflated sleeve / shoulder tubes read as padded boxes
     });
   }
 
