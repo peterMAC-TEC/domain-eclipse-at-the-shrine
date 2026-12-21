@@ -55,6 +55,7 @@ export class CharacterRig {
       const a = new Animator(this, key === 'ren' ? 'ren' : 'kagero');
       if (a.ok) this.anim = a;
     }
+    if (def.motionProfile === 'samurai') { const hb = this.scene.getObjectByName('Head'); if (hb?.isBone) hb.scale.multiplyScalar(1.07); } // head read small at fight distance; slight up-scale (children: face, headband follow)
     (globalThis.__rigs ||= {})[key] = this;
     this.chains = [];
     this.clock = 0;
@@ -96,7 +97,13 @@ export class CharacterRig {
         else if (/Tabi|Kimono_White|Wrap_Light/.test(n)) m.color.multiplyScalar(0.7);
         else if (/Lacquer|Iron/.test(n)) { m.metalness = Math.max(m.metalness, 0.5); m.roughness = 0.38; }
         else if (/Gilt/.test(n)) { m.metalness = 0.9; m.roughness = 0.3; m.emissive = new THREE.Color(0x4a2a06); m.emissiveIntensity = 0.5; }
-        else if (/Kamishimo|Hakama|Kimono_(Blue|Brown|Black|Grey)/.test(n)) { m.roughness = 0.82; }
+        else if (/Kamishimo|Hakama|Kimono_(Blue|Brown|Black|Grey)/.test(n)) {
+          // dark cloth sank into one silhouette blob at fight distance: lift it a touch and give the torso layer a faint sheen so sleeve / torso / hakama separate
+          m.roughness = /Hakama/.test(n) ? 0.84 : 0.72;
+          if (/Black|Kamishimo/.test(n)) m.color.multiplyScalar(kag ? 1.35 : 1.2);
+          else m.color.multiplyScalar(1.1);
+          if (m.emissive && !/Hakama/.test(n)) { m.emissive.copy(m.color).multiplyScalar(0.06); m.emissiveIntensity = 1; }
+        }
         else if (/Hair/.test(n)) { m.roughness = 0.35; m.color.multiplyScalar(1.6); }
         m.needsUpdate = true;
       }
