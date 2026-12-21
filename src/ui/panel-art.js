@@ -108,6 +108,17 @@ function house(x, y, w, h, fill = INK, win = null) {
 
 // ---------------------------------------------------------------- people (unit height 100, feet at 0, facing right)
 /** figure(kind, x, y, h, { flip, rim, pose }) kinds: ren kagero sorai aoi tomo hollow. poses: stand reach up kneel bow */
+/** a reaching arm: tapered forearm + an open hand (palm and four fingers fanned toward the target). returns path markup */
+function reachArm(sx, sy, ex, ey, fill, spread = 1) {
+  const dx = ex - sx, dy = ey - sy, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const q = (x, y) => `${n1(x)} ${n1(y)}`;
+  let s = `<path d="M${q(sx + nx * 3.4, sy + ny * 3.4)} L${q(ex + nx * 2, ey + ny * 2)} L${q(ex - nx * 2, ey - ny * 2)} L${q(sx - nx * 3.4, sy - ny * 3.4)}Z" fill="${fill}"/>`;
+  const px = ex + ux * 2.6, py = ey + uy * 2.6; // palm centre
+  s += `<ellipse cx="${n1(px)}" cy="${n1(py)}" rx="3.4" ry="3.9" transform="rotate(${n1(Math.atan2(uy, ux) * 57.3)} ${n1(px)} ${n1(py)})" fill="${fill}"/>`;
+  [[-.62, 5.4], [-.22, 6.6], [.2, 6.4], [.58, 5]].forEach(([a, l]) => { const aa = a * spread, c = Math.cos(aa), sn = Math.sin(aa), fx = ux * c - uy * sn, fy = ux * sn + uy * c, bx = px + ux * 2.4 + nx * a * 5, by = py + uy * 2.4 + ny * a * 5, tx = bx + fx * l, ty = by + fy * l, w = .95; s += `<path d="M${q(bx - fy * w, by + fx * w)} L${q(tx - fy * .5, ty + fx * .5)} L${q(tx + fy * .5, ty - fx * .5)} L${q(bx + fy * w, by - fx * w)}Z" fill="${fill}"/>`; });
+  return s + `<path d="M${q(px - nx * 2.2 - ux, py - ny * 2.2 - uy)} L${q(px - nx * 5.2 + ux * 1.5, py - ny * 5.2 + uy * 1.5)} L${q(px - nx * 2.6 + ux * 2, py - ny * 2.6 + uy * 2)}Z" fill="${fill}"/>`; // thumb
+}
+
 function fig(kind, x, y, h, { flip = false, rim = 'gold', pose = 'stand', rimSide = 'L' } = {}) {
   const fill = `url(#${rimSide === 'R' ? 'rimR' : 'rim'}-${rim})`; const sc = h / 100;
   const P = (d, f = fill, extra = '') => `<path d="${d}" fill="${f}" ${extra}/>`;
@@ -117,12 +128,12 @@ function fig(kind, x, y, h, { flip = false, rim = 'gold', pose = 'stand', rimSid
   if (kind === 'sorai') {
     b += P(`M-8 ${top - 14} C-15 ${top + 8} -13 ${top + 30} -9 ${top + 44} L9 ${top + 44} C13 ${top + 30} 15 ${top + 8} 8 ${top - 14}Z`, fill); // long hair behind
     b += kneel ? P('M-14 -66 Q0 -70 14 -66 L18 -32 L36 0 L-36 0 L-18 -32Z') : P('M-14 -82 Q0 -86 14 -82 L18 -40 L27 0 L-27 0 L-18 -40Z');
-    b += kneel ? P('M-14 -64 L-36 -22 L-26 -14 L-12 -42Z') + P('M14 -64 L36 -22 L26 -14 L12 -42Z') : up ? P('M-14 -80 L-18 -112 L-11 -112 L-9 -82Z') + P('M14 -80 L18 -112 L11 -112 L9 -82Z') : reach ? P('M-14 -80 L-32 -42 L-24 -36 L-13 -58Z') + P('M14 -80 L44 -72 L42 -64 L12 -62Z') : P('M-14 -80 L-32 -42 L-24 -36 L-13 -58Z') + P('M14 -80 L32 -42 L24 -36 L13 -58Z');
+    b += kneel ? P('M-14 -64 L-36 -22 L-26 -14 L-12 -42Z') + P('M14 -64 L36 -22 L26 -14 L12 -42Z') : up ? P('M-14 -80 L-18 -112 L-11 -112 L-9 -82Z') + P('M14 -80 L18 -112 L11 -112 L9 -82Z') : reach ? P('M-14 -80 L-32 -42 L-24 -36 L-13 -58Z') + reachArm(12, -76, 40, -68, fill) : P('M-14 -80 L-32 -42 L-24 -36 L-13 -58Z') + P('M14 -80 L32 -42 L24 -36 L13 -58Z');
     b += `<ellipse cx="${bow ? 3 : 0}" cy="${kneel ? -75 : bow ? -86 : -89}" rx="7.2" ry="8.4" fill="${fill}"/>` + `<circle cx="${bow ? 3 : 0}" cy="${kneel ? -85 : -99}" r="3.6" fill="${fill}"/>` + P(`M-8 ${kneel ? -79 : -92} Q0 ${kneel ? -90 : -104} 8 ${kneel ? -79 : -92} L7 ${kneel ? -75 : -86} L-7 ${kneel ? -75 : -86}Z`);
   } else if (kind === 'kagero') {
     b += P(`M12 -78 C30 -74 46 -78 58 -90 C48 -70 30 -64 10 -68Z`); // scarf tail
     b += P('M-13 -82 Q0 -85 13 -82 L17 -50 L24 0 L-24 0 L-17 -50Z') + P('M-13 -82 L-8 -91 L8 -91 L13 -82 L9 -76 L-9 -76Z');
-    b += reach ? P('M-13 -80 L-26 -52 L-19 -47 L-13 -62Z') + P('M13 -80 L44 -74 L42 -67 L11 -64Z') : P('M-13 -80 L-27 -50 L-20 -45 L-13 -62Z') + P('M13 -80 L27 -50 L20 -45 L13 -62Z');
+    b += reach ? P('M-13 -80 L-26 -52 L-19 -47 L-13 -62Z') + reachArm(12, -76, 40, -70, fill) : P('M-13 -80 L-27 -50 L-20 -45 L-13 -62Z') + P('M13 -80 L27 -50 L20 -45 L13 -62Z');
     b += `<ellipse cx="0" cy="-92" rx="6.6" ry="7.6" fill="${fill}"/>` + P('M-8 -94 L-12 -105 L-5 -99 L-3 -110 L1 -100 L6 -108 L7 -98 L12 -101 L9 -90 L5 -94 L-5 -92Z');
   } else if (kind === 'aoi') {
     b += P('M-9 -74 Q0 -77 9 -74 L13 -36 L18 0 L-18 0 L-13 -36Z') + `<circle cx="0" cy="-92" r="3.6" fill="${fill}"/>` + `<ellipse cx="0" cy="-82" rx="6.4" ry="7.4" fill="${fill}"/>`;
@@ -138,7 +149,7 @@ function fig(kind, x, y, h, { flip = false, rim = 'gold', pose = 'stand', rimSid
     b += kneel ? P('M-12 -64 Q0 -68 12 -64 L16 -32 L32 0 L-32 0 L-16 -32Z') : P('M-12 -80 Q0 -83 12 -80 L15 -48 L21 0 L-21 0 L-15 -48Z');
     b += kneel ? '' : '<rect x="-14.6" y="-50" width="29.2" height="5" fill="#7a1c18"/>';
     b += up ? P('M-12 -78 L-15 -112 L-9 -112 L-8 -80Z') + P('M12 -78 L15 -112 L9 -112 L8 -80Z') + `<circle cx="-12" cy="-114" r="3.4" fill="${fill}"/><circle cx="12" cy="-114" r="3.4" fill="${fill}"/>`
-      : reach ? P('M-12 -78 L-24 -52 L-18 -47 L-13 -62Z') + P('M12 -78 L42 -70 L40 -63 L10 -60Z') + `<circle cx="43" cy="-67" r="3.6" fill="${fill}"/>`
+      : reach ? P('M-12 -78 L-24 -52 L-18 -47 L-13 -62Z') + reachArm(11, -75, 38, -68, fill)
       : P(`M-12 ${top} L-24 ${top + 28} L-18 ${top + 33} L-13 ${top + 18}Z`) + P(`M12 ${top} L24 ${top + 28} L18 ${top + 33} L13 ${top + 18}Z`);
     b += `<ellipse cx="0" cy="${kneel ? -76 : -88}" rx="7" ry="8" fill="${fill}"/>`;
   }
@@ -202,6 +213,16 @@ function closeUp(who, c, { tear = false, rain = false } = {}) {
   ] };
 }
 const rain_ = (s) => rain(s, 60, .3);
+/** a large open hand reaching right (wrist at 0,0): forearm, palm, four tapered fingers, thumb, rim-lit. curl 0 = open, 1 = loosely curled */
+function bigHand(rim = '#ffd9a0', curl = 0, sc = 1) {
+  const fing = (bx, by, a, l, w) => { const ex = bx + Math.cos(a) * l, ey = by + Math.sin(a) * l, nx = -Math.sin(a), ny = Math.cos(a); return `M${n1(bx + nx * w)} ${n1(by + ny * w)} L${n1(ex + nx * w * .6)} ${n1(ey + ny * w * .6)} Q${n1(ex + Math.cos(a) * w * .8)} ${n1(ey + Math.sin(a) * w * .8)} ${n1(ex - nx * w * .6)} ${n1(ey - ny * w * .6)} L${n1(bx - nx * w)} ${n1(by - ny * w)}Z`; };
+  const ks = [[-.34, 250, 40], [-.12, 280, 40], [.1, 270, 38], [.32, 220, 33]];
+  let d = `M-260 -58 L0 -70 Q60 -92 150 -96 L190 -90 L190 84 Q110 104 0 86 L-260 70Z`; // forearm + palm
+  ks.forEach(([a, l, w], i) => { d += fing(176, -70 + i * 50, a + curl * (.55 + i * .1), l * (1 - curl * .35), w); });
+  d += fing(60, 74, .86 - curl * .3, 190, 40); // thumb
+  const g = (col, dx, dy) => `<path d="${d}" fill="${col}" transform="translate(${dx} ${dy})"/>`;
+  return `<g transform="scale(${sc})">${g(rim, -7, -7)}${g('#0b070b', 0, 0)}<path d="M-260 -58 L0 -70" stroke="${rim}" stroke-width="4" opacity=".7"/></g>`;
+}
 
 // ---------------------------------------------------------------- scenes
 const SCENES = {
@@ -228,7 +249,8 @@ const SCENES = {
     ] };
   },
   eyesRen() { return { focus: .5, layers: [L(.2, faceBand('gold', 21) + eye(500, 440, 150, 'gold', { flip: true }) + eye(1100, 440, 150, 'gold') + ash(2, 26, 0, 1600, 100, 800, '#ffd9a0', .5)), L(.8, `<rect y="0" width="1600" height="60" fill="#000"/>`)] }; },
-  eyesKagero() { return { focus: .5, layers: [L(.2, faceBand('cyan', 33, { tilt: -3 }) + eye(500, 450, 140, 'cyan', { flip: true, narrow: .72, refl: 'bolt' }) + eye(1100, 450, 140, 'cyan', { narrow: .72, refl: 'bolt' }) + bolt(1300, 0, 1150, 160, 4, '#dff6ff', 3))] }; },
+  eyesKagero() { return { focus: .5, layers: [L(.2, faceBand('cyan', 33, { tilt: -3 }) + eye(730, 450, 105, 'cyan', { flip: true, narrow: .72, refl: 'bolt' }) + eye(1075, 450, 105, 'cyan', { narrow: .72, refl: 'bolt' }) + bolt(1250, 0, 1120, 160, 4, '#dff6ff', 3))] }; },
+  eyesKageroL() { return { focus: .5, layers: [L(.2, faceBand('cyan', 33, { tilt: -3 }) + eye(560, 450, 100, 'cyan', { flip: true, narrow: .72, refl: 'bolt' }) + eye(900, 450, 100, 'cyan', { narrow: .72, refl: 'bolt' }) + bolt(960, 0, 880, 160, 4, '#dff6ff', 3))] }; },
   closeRen() { return closeUp('REN', 'gold', { tear: true }); },
   closeKagero() { return closeUp('KAGERO', 'cyan', { rain: true }); },
   closeSorai() { return closeUp('SORAI', 'violet', {}); },
@@ -337,7 +359,7 @@ const SCENES = {
   bellRope() {
     const H = 1350;
     return { tall: true, focus: .5, layers: [
-      L(.05, sky('skyNight', H) + stars(20, 120, 700, .55) + eclipse(800, 360, 190)),
+      L(.05, sky('skyNight', H) + stars(20, 120, 700, .55) + eclipse(1330, 300, 120)),
       L(.35, `<path d="M-60 ${H} L-60 1000 L400 930 L800 990 L1200 920 L1660 1000 L1660 ${H}Z" fill="#0b0712"/>` + fogEl(800, 980, 900, 70, 'violet', .8)),
       L(.65, frame(380, 160, 40, 780) + frame(1180, 160, 40, 780) + frame(340, 140, 920, 44) + `<path d="M300 150 Q800 60 1300 150 L1270 184 L330 184Z" fill="${INK}"/>`
         + `<path d="M690 184 H910 L930 270 C950 330 990 420 1010 560 L1040 640 L560 640 L590 560 C610 420 650 330 670 270Z" fill="url(#bronze)" stroke="#ffd596" stroke-width="3" opacity=".96"/>`
@@ -359,16 +381,17 @@ const SCENES = {
   bellStrike() {
     const sparks = ash(90, 60, 500, 1100, 280, 620, '#ffe2a8', .95);
     return { focus: .5, layers: [
-      L(.1, sky('skyNight') + eclipse(800, 260, 120)),
-      L(.5, `<path d="M560 80 H1040 L1070 190 C1100 290 1150 450 1180 620 L1220 740 L380 740 L420 620 C450 450 500 290 530 190Z" fill="url(#bronze)" stroke="#ffd596" stroke-width="4"/>` + `<path d="M380 740 H1220" stroke="#ffd596" stroke-width="7"/>` + glow(800, 740, 340, 'gold', .95) + glow(800, 740, 130, 'white', 1) + sparks),
+      L(.1, sky('skyNight') + eclipse(760, 230, 110)),
+      L(.5, `<g transform="translate(130 90) scale(.7)"><path d="M560 80 H1040 L1070 190 C1100 290 1150 450 1180 620 L1220 740 L380 740 L420 620 C450 450 500 290 530 190Z" fill="url(#bronze)" stroke="#ffd596" stroke-width="4"/>` + `<path d="M380 740 H1220" stroke="#ffd596" stroke-width="7"/>` + glow(800, 740, 340, 'gold', .95) + glow(800, 740, 130, 'white', 1) + sparks + '</g>'),
       L(.9, `<path d="M0 700 L${1000 - 600} 700 L360 770 L0 800Z" fill="${INK}"/><rect x="-80" y="690" width="760" height="44" rx="20" fill="${INK}" transform="rotate(-6 400 710)"/>` + [0, 1, 2, 3, 4, 5].map((i) => `<path d="M${-40 + i * 40} ${660 + i * 8} L${300 + i * 40} ${690 + i * 8}" stroke="rgba(255,226,170,.5)" stroke-width="3"/>`).join('')),
     ] };
   },
   handOpen() {
     return { focus: .5, layers: [
-      L(.1, sky('skyAsh') + eclipse(1100, 220, 90) + glow(800, 700, 520, 'warm', .2)),
-      L(.5, `<g transform="translate(240 120)">${hand([[0, 300, 360, 260], [360, 260, 560, 200], [360, 280, 600, 280], [360, 300, 590, 360], [360, 320, 520, 430], [240, 360, 330, 470]].slice(1), '#ffd9a0', 56, 5, 6)}<ellipse cx="170" cy="330" rx="230" ry="170" fill="#ffd9a0"/><ellipse cx="176" cy="338" rx="222" ry="162" fill="#0b070b"/><path d="M-120 360 L40 380 L40 470 L-130 490Z" fill="#0b070b"/></g>` + glow(1000, 480, 340, 'gold', .55)),
-      L(.9, `<g transform="translate(1080 560) scale(-1 1)">${hand([[0, 0, 220, -30], [0, 20, 230, 40], [0, 40, 210, 110]], '#b878ff', 38, -4, 5)}<ellipse cx="-10" cy="30" rx="90" ry="80" fill="#b878ff"/><ellipse cx="-6" cy="35" rx="84" ry="74" fill="#0b070b"/></g>` + ash(15, 40, 300, 1300, 200, 800, '#ffe2a8', .8)),
+      L(.1, sky('skyAsh') + eclipse(1180, 200, 90) + glow(800, 640, 560, 'warm', .24)),
+      L(.4, `<path d="M0 760 Q800 720 1600 770 L1600 900 L0 900Z" fill="#07040a"/>` + fogEl(800, 770, 1000, 60, 'violet', .8)),
+      L(.6, `<g transform="translate(540 540) rotate(-4) scale(.62)">${bigHand('#ffd9a0', 0, 1)}</g>` + glow(830, 470, 300, 'gold', .6) + glow(860, 470, 110, 'white', .35)),
+      L(.9, `<g transform="translate(1120 600) scale(-.5 .5) rotate(6)">${bigHand('#b878ff', .5, 1)}</g>` + ash(15, 50, 300, 1300, 200, 800, '#ffe2a8', .85)),
     ] };
   },
   dawnBell() {
@@ -402,6 +425,16 @@ const SCENES = {
         + frame(1110, 160, 34, 640) + `<path d="M1080 170 Q1200 120 1320 170 L1300 196 L1100 196Z" fill="${INK}"/>`),
       L(.85, `<path d="M806 0 L806 345" stroke="#3a2412" stroke-width="14"/>` + fig('ren', 744, 900, 500, { rim: 'gold', rimSide: 'R', pose: 'up' }) + fig('sorai', 868, 900, 540, { rim: 'warm', flip: true, pose: 'up', rimSide: 'R' }) + glow(800, 400, 180, 'gold', .3)),
       L(1.1, ash(61, 70, 300, 1300, 100, 880, '#fff2d0', .9)),
+    ] };
+  },
+  dawnNames() {
+    const r = rnd(12); let win = ''; for (let i = 0; i < 18; i++) win += `<rect x="${n1(80 + r() * 1440)}" y="${n1(690 + r() * 100)}" width="9" height="11" fill="#ffd596"/>`;
+    return { focus: .5, layers: [
+      L(.05, sky('skyDawn') + glow(800, 600, 900, 'gold', .95) + `<circle cx="800" cy="610" r="64" fill="#fff4d8"/>`),
+      L(.3, ridge(97, 700, 90, '#2a1424').svg + fogEl(800, 740, 1100, 80, 'warm', .9)),
+      L(.5, [...Array(8)].map((_, i) => house(20 + i * 210, 850 - (i % 3) * 16, 130 + (i % 2) * 36, 90 + (i % 3) * 18, '#0d060b', i % 2 ? 'gold' : null)).join('') + win),
+      L(.8, `<path d="M0 840 Q800 800 1600 850 L1600 900 L0 900Z" fill="#150a10"/>` + glow(800, 700, 260, 'warm', .5) + fig('aoi', 820, 880, 330, { rim: 'gold', rimSide: 'R' }) + lantern(960, 560, 1.5, true, 'warm') + fig('tomo', 1060, 900, 270, { rim: 'gold', rimSide: 'L', flip: true })),
+      L(1.1, fig('ren', 330, 940, 520, { rim: 'gold', rimSide: 'R' }) + ash(71, 60, 200, 1400, 200, 900, '#fff2d0', .9)),
     ] };
   },
   dawnRoad() {

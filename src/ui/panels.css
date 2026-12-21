@@ -41,7 +41,7 @@
 @keyframes pnTag { 0% { opacity: 0; transform: translateX(-18px); } 12%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(10px); } }
 /* ink caption: sits in the lower letterbox, brush-wipes in left to right */
 .pn-cap { position: absolute; left: 50%; bottom: calc(13vh + 2.6vh); translate: -50% 0; width: min(760px, 88vw); text-align: center; opacity: 0; pointer-events: none; z-index: 3; }
-.pn-cap .tx { display: inline-block; padding: .42em 1.2em; font: italic 400 clamp(1rem, 2.3vw, 1.28rem)/1.5 var(--serif, serif); color: #f3ebe2; background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .8) 8%, rgba(6, 4, 8, .8) 92%, transparent); text-shadow: 0 2px 10px #000; }
+.pn-cap .tx { display: inline-block; padding: .42em 1.2em; font: italic 400 clamp(1.05rem, 2.5vw, 1.45rem)/1.5 var(--serif, serif); color: #f3ebe2; background: linear-gradient(90deg, transparent, rgba(6, 4, 8, .88) 8%, rgba(6, 4, 8, .88) 92%, transparent); text-shadow: 0 2px 10px #000; }
 .pn-cap.speech .tx { font-style: normal; font-weight: 500; }
 .pn-cap .il-plate { margin-bottom: .5em; }
 .pn-cap em { font-style: normal; color: #ffd9a0; text-shadow: 0 0 12px rgba(255, 190, 110, .45), 0 2px 10px #000; }
