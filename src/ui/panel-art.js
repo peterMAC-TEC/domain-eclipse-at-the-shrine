@@ -4,6 +4,7 @@
 // `focus` is the x (0..1) kept in frame on narrow portrait screens.
 
 import { bustInner } from './portraits.js';
+import { paintFace, hasFace, FACE_CSS } from './faces.js';
 
 const INK = '#08050a';
 let _id = 0; const uid = () => `pa${++_id}`;
@@ -45,8 +46,9 @@ export const DEFS = (() => {
   for (const [k, c] of Object.entries(RIM)) s += lin(`rimR-${k}`, [[0, INK], [.7, INK], [1, c]], false);
   s += rad('iris-gold', [[0, '#fff2c8'], [.45, '#f0b050'], [1, '#6a3410']]);
   s += rad('iris-cyan', [[0, '#e8fbff'], [.45, '#50c8ff'], [1, '#12405e']]);
+  s += rad('iris-violet', [[0, '#f4e8ff'], [.45, '#b878ff'], [1, '#3a1a6a']]);
   s += rad('bellLip', [[0, '#fff2c8'], [.5, 'rgba(255,190,100,.5)'], [1, 'rgba(255,190,100,0)']]);
-  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>${s}</defs></svg>`;
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><style>${FACE_CSS}</style><defs>${s}</defs></svg>`;
 })();
 
 // ---------------------------------------------------------------- primitives
@@ -201,10 +203,8 @@ function hand(strokes, rim = '#ffd9a0', w = 30, ox = 3, oy = 3) {
 // ---------------------------------------------------------------- close-ups: a speaker's painted face, lit from one side
 function closeUp(who, c, { tear = false, rain = false } = {}) {
   const sky = c === 'gold' ? 'skyDawn' : c === 'cyan' ? 'skyStorm' : 'skyAsh';
-  const face = `<rect y="760" width="1600" height="200" fill="#0a0508"/><g transform="translate(430 40) scale(7.4)">${bustInner(who)}</g>`
-    + `<rect x="0" y="0" width="1600" height="900" fill="url(#rim-${c === 'gold' ? 'gold' : c})" opacity=".0"/>`
-    + `<path d="M800 0 H1600 V900 H700 Z" fill="#05030a" opacity=".42"/>`
-    + (tear ? `<path d="M${430 + 7.4 * 38.5} ${40 + 7.4 * 56} q-5 56 0 96 q7 -18 5 -48 q-2 -28 -5 -48Z" fill="#cfe8ff" opacity=".7"/>${glow(430 + 7.4 * 38.5, 40 + 7.4 * 62, 60, 'white', .5)}` : '');
+  const face = hasFace(who) ? paintFace(who)
+    : `<rect y="760" width="1600" height="200" fill="#0a0508"/><g transform="translate(430 40) scale(7.4)">${bustInner(who)}</g><path d="M800 0 H1600 V900 H700 Z" fill="#05030a" opacity=".42"/>`;
   return { focus: .5, layers: [
     L(.05, sky.length ? `<rect width="1600" height="900" fill="url(#${sky})"/>` + glow(260, 330, 700, c === 'cyan' ? 'cyan' : c === 'violet' ? 'violet' : 'gold', .5) : ''),
     L(.35, face),
