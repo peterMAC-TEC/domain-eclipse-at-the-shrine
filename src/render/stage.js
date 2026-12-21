@@ -822,8 +822,13 @@ export class Stage {
     const gy = fp.y;
     pos.set(fp.x + Math.sin(base + a) * d, gy + lerp(0.35, h * 0.92, e2), fp.z + Math.cos(base + a) * d);
     look.set(fp.x, gy + lerp(h * 0.6, h * 0.98, e2), fp.z);
-    this.cineLens = lerp(30, 40, e2); this.lensBase = 0;
-    this.cineRoll = lerp(-3.5, 0, e) * Math.PI / 180;
+    // STINGER: as the dolly lands on the face the name card hits - a lens punch, a white-gold flash, a beat of slow-motion and a thud
+    const ik = game.introUntil;
+    if (this._stingK !== ik) { this._stingK = ik; this._stung = false; }
+    if (!this._stung && k >= 0.52) { this._stung = true; this.flashScreen(0xfff0c8, 0.22); this.kickShake(0.35 * (this.reduced ? 0.3 : 1)); this.slowMo(0.45, 0.3); this.fovKick = Math.max(this.fovKick || 0, 7); }
+    const punch = this.reduced ? 0 : Math.max(0, 1 - Math.abs(k - 0.55) / 0.12) * 5;
+    this.cineLens = lerp(30, 40, e2) + punch; this.lensBase = 0;
+    this.cineRoll = lerp(-3.5, 0, e) * Math.PI / 180 + (k > 0.5 && k < 0.7 ? Math.sin((k - 0.5) * 15.7) * 0.012 : 0);
     return true;
   }
 

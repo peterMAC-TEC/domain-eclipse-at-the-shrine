@@ -6,7 +6,7 @@ const out = arg('out', 'out'), from = arg('from', 'rival'), what = arg('what', '
 const W = +arg('w', 1280), H = +arg('h', 720);
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const b = await launch({ url: 'http://127.0.0.1:5188/', width: W, height: H });
+const b = await launch({ url: 'http://127.0.0.1:5205/', width: W, height: H });
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
 await sleep(2500);
 await b.eval(`(() => { window.__now = performance.now(); window.__realRAF = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; window.__v = 0; const AM = new WeakMap(); const sync = () => { for (const a of document.getAnimations()) { if (!AM.has(a)) { AM.set(a, window.__v); a.pause(); } a.currentTime = window.__v - AM.get(a); } }; window.__step = (n) => { for (let i = 0; i < n; i++) { window.__now += 1000/${fps}; window.__v += 1000/${fps}; window.__domain.tick(window.__now); } sync(); }; window.__domain.begin({ from: ${JSON.stringify(from)}, camera: false }); return 1; })()`);
