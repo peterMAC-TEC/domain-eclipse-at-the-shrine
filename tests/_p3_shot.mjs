@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 const out = process.argv[2], port = process.argv[3] || 4377, tag = process.argv[4] || 'a', extra = process.argv[5] || '';
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const b = await launch({ url: `http://127.0.0.1:${port}/${extra}`, width: 1280, height: 720 });
+const b = await launch({ url: `http://127.0.0.1:${port}/${extra}`, width: +(process.env.W||1280), height: +(process.env.H||720) });
 await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
 await sleep(8000);
 await b.eval(`window.__domain.begin({ from: 'rival', sealed: true })`);
