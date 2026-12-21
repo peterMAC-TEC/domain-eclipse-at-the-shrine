@@ -5,7 +5,7 @@ import { Spring } from './motion.js';
 /** underdamped follow: reaches the target as fast as damp(rate) but settles with a little overshoot, so poses "land" */
 const spr = (sp, target, rate, dt, z = 0.74) => { sp.k = (rate * 1.15) ** 2; sp.c = 2 * z * Math.sqrt(sp.k); return sp.step(target, dt); };
 
-const SKIN = 0x82594a;
+const SKIN = 0x93704f;
 const SEGS = [0.042, 0.03, 0.024];
 const FINGER_LEN = [1, 1.1, 1.0, 0.8]; // index, middle, ring, pinky
 const BEND = [1.25, 1.45, 1.0];
@@ -128,7 +128,7 @@ function taper(r0, r1, len, zs = 0.88) {
 function makeHand(side) {
   const root = new THREE.Group();
   // warm skin graded for night: no emissive (the old emissive + rim light is what turned thin fingers pink)
-  const skin = std(SKIN, { roughness: 0.62, metalness: 0 });
+  const skin = std(SKIN, { roughness: 0.62, metalness: 0, emissive: 0x0e0904 });
   const skinDeep = std(0x6e4636, { roughness: 0.7 });
   const fabric = std(0x14151f, { roughness: 0.95 });
   const leather = std(0x2e1c14, { roughness: 0.6 });
@@ -173,7 +173,7 @@ function makeHand(side) {
 
   // fingers: three tapered segments each, joint spheres hide the seams, nails sit on the back
   const fingers = [];
-  const RAD = [0.0086, 0.0075, 0.0066];
+  const RAD = [0.0098, 0.0086, 0.0075];
   for (let i = 0; i < 4; i++) {
     let parent = new THREE.Group();
     parent.position.set(kx(i), 0.092, 0.002);
@@ -183,7 +183,7 @@ function makeHand(side) {
     for (let j = 0; j < 3; j++) {
       const len = SEGS[j] * FINGER_LEN[i];
       const joint = new THREE.Group();
-      const r0 = RAD[j] * w, r1 = (RAD[j + 1] ?? 0.0052) * w;
+      const r0 = RAD[j] * w, r1 = (RAD[j + 1] ?? 0.006) * w;
       joint.add(new THREE.Mesh(taper(r0, r1, len), skin));
       if (j > 0) { const kn = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.06, 10, 8).scale(1, 0.9, 0.9), skin); joint.add(kn); }
       if (j === 2) {
