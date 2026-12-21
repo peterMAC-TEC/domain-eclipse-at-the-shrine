@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * it), strongest around the shoulder cap, easing off toward the wrist. Geometry is cloned so shared GLB meshes are untouched.
  * opts.k = remaining fraction of the radius at the shoulder (0.7 = 30% slimmer), opts.kWrist = at the wrist.
  */
-export function slimArms(mesh, { k = 0.74, kWrist = 0.9 } = {}) {
+export function slimArms(mesh, { k = 0.74, kWrist = 0.7 } = {}) {
   if (!mesh.isSkinnedMesh || mesh.userData.slimmed) return false;
   const sk = mesh.skeleton, names = sk.bones.map((b) => b.name);
   const idx = (n) => names.indexOf(n);
