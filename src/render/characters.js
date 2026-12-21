@@ -98,7 +98,31 @@ export class CharacterRig {
         else if (/Hair/.test(n)) { m.roughness = 0.35; m.color.multiplyScalar(1.6); }
         m.needsUpdate = true;
       }
+      if (kag && o.isSkinnedMesh && /Kamishimo/.test([].concat(o.material)[0]?.name || '')) this.droopWings(o);
     });
+  }
+
+  /**
+   * Kagero's stock kamishimo has stiff horizontal "wings" at the shoulders that read as planks glued to a T-pose. Rotate each wing
+   * down about its shoulder point (in the bind pose, so skinning keeps them following the arms) so they hang like a real
+   * samurai vest, with a slight curl.
+   */
+  droopWings(mesh) {
+    if (mesh.userData.drooped) return;
+    mesh.userData.drooped = true;
+    const g = mesh.geometry = mesh.geometry.clone();
+    const p = g.attributes.position;
+    const px = 0.13, py = 1.43, ang = 1.0; // pivot at the shoulder, ~57 degrees down
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      const ax = Math.abs(x);
+      if (ax <= px || y < 1.15) continue;
+      const w = Math.min(1, (ax - px) / 0.1); // blend in so the seam at the collar stays closed
+      const a = ang * w, s = Math.sin(a), c = Math.cos(a), dx = ax - px, dy = y - py;
+      const nx = dx * c + dy * s, ny = -dx * s + dy * c;
+      p.setX(i, Math.sign(x) * (px + nx)); p.setY(i, py + ny);
+    }
+    p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   }
 
   /**
