@@ -213,6 +213,7 @@
         <label><input type="radio" name="diff" value="mid" checked><span><i class="dots" data-n="2" aria-hidden="true"></i><b>Mid</b><small>Default: forgiving, bosses still learn your habits</small></span></label>
         <label><input type="radio" name="diff" value="lapse"><span><i class="dots" data-n="3" aria-hidden="true"></i><b>Lapse</b><small>Ruthless: short warnings, harder hits, bosses play to win</small></span></label>
       </div></fieldset>
+      <details class="board-min" id="title-board"><summary>Top Pilgrims</summary><div id="title-board-list" class="board"></div></details>
       <details class="more"><summary>More</summary>
       
       <div class="intro-links">
@@ -256,6 +257,11 @@
     <h2 id="end-title"></h2>
     <p id="end-text"></p>
     <div class="end-grid" id="end-grid"></div>
+    <div class="end-board" id="end-board" hidden>
+      <label class="board-name"><span>Top Pilgrims · your name</span><input id="end-name" type="text" maxlength="16" placeholder="Pilgrim" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <p class="board-status" id="end-board-status" aria-live="polite"></p>
+      <div id="end-board-list" class="board"></div>
+    </div>
     <div class="start-actions">
       <button class="primary" type="button" id="retry-chapter" hidden>Retry this chapter <span>C</span></button>
       <button class="primary" type="button" id="restart">Return to the shrine <span>↗</span></button>
