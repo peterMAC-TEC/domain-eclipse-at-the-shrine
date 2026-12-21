@@ -69,3 +69,6 @@ body.panel-il #hud, body.panel-il .ascent, body.panel-il .story-obj, body.panel-
 .panels.reduced .pn-cap.show, .panels.reduced .pn-cap.show .tx { animation: none; opacity: 1; -webkit-mask: none; mask: none; }
 .panels.reduced .pn-tag.show { animation: none; opacity: 1; }
 .panels.reduced .pn-bar { transition: none; }
+/* r4: a caption can ride high when the subject stands low in frame */
+.pn-cap.high { bottom: auto; top: calc(9vh + 5.5vh); }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .pn-cap.high { top: calc(7vh + 7vh); } }

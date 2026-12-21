@@ -16,6 +16,7 @@ const easeIO = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(t));
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
 const TRANS = { fade: 0.7, wipe: 0.6, slide: 0.65, iris: 0.8, cut: 0.12 };
 const PORT_ALT = { eyesRen: 'closeRen', eyesKagero: 'closeKagero' };
+const n1 = (v) => Math.round(v * 10) / 10;
 const PANE_FRAC = 0.56; // each half of a two-panel spread covers 56% of the screen, so the slanted gutters overlap
 
 export function createPanels({ audio, isPaused = () => false, reduced = () => false, onStart, onEnd } = {}) {
@@ -51,7 +52,18 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
       pane.appendChild(el);
       return { el, d: l.d };
     });
-    return { el: pane, layers, tall: sc.tall, focus: sc.focus, cam: spec.cam || { from: [0, 0, 1], to: [0, 0, 1] }, split, idx };
+    const p = { el: pane, layers, tall: sc.tall, focus: spec.focus ?? sc.focus, pz: spec.pz ?? sc.pz, fy: spec.fy ?? sc.fy, cam: spec.cam || { from: [0, 0, 1], to: [0, 0, 1] }, split, idx };
+    fitLayers(p);
+    return p;
+  }
+  /** on narrow (phone) screens crop each painted layer to the window around the scene's focus x, so the subject is never lost off-frame */
+  function fitLayers(p) {
+    const { W, H, port } = dims(p); const artH = p.tall ? 1350 : 900;
+    // on a tall phone screen most scenes keep their subject low in the frame, so also crop the sky: show only a window of height artH / pz around the focus y
+    const pz = port && !p.tall ? p.pz : 1, vh = artH / pz;
+    const vw = Math.min(1600, (W * 1.12) / (H * (p.tall ? 1.68 : 1.12)) * vh);
+    const vx = clamp(p.focus * 1600 - vw / 2, 0, 1600 - vw), vy = pz > 1 ? Math.max(0, p.fy * artH - vh * .5) : 0; // may run past the painted ground into black, which lifts low subjects clear of the caption
+    for (const l of p.layers) l.el.firstChild.setAttribute('viewBox', `${n1(vx)} ${n1(vy)} ${n1(vw)} ${n1(vh)}`);
   }
   function dims(p) {
     const W = innerWidth, H = innerHeight, port = W / H < 1.15;
@@ -62,17 +74,14 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
   function frame(p, e, still) {
     const { W, H } = dims(p); const cam = p.cam;
     const x = still ? cam.to[0] : lerp(cam.from[0], cam.to[0], e), y = still ? cam.to[1] : lerp(cam.from[1], cam.to[1], e), z = still ? lerp(cam.from[2], cam.to[2], .55) : lerp(cam.from[2], cam.to[2], e);
-    const artH = p.tall ? 1350 : 900; const bw = W * 1.12, bh = H * (p.tall ? 1.68 : 1.12);
-    const sc = Math.max(bw / 1600, bh / artH); const over = Math.max(0, 1600 * sc - bw);
-    const dx = clamp((.5 - p.focus) * over, -over / 2, over / 2);
     for (const l of p.layers) {
       const d = Math.min(1, l.d);
       const ky = p.tall ? lerp(.8, 1, d) : d;
       const s = 1 + (z - 1) * (.35 + .65 * d);
-      l.el.style.transform = `translate3d(${(dx + x * W * d).toFixed(1)}px, ${(y * H * ky).toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+      l.el.style.transform = `translate3d(${(x * W * d).toFixed(1)}px, ${(y * H * ky).toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
     }
   }
-  function layoutAll() { if (!run) return; for (const s of [run.cur, run.prev]) if (s) s.panes.forEach((p) => frame(p, s.e || 0, reduced())); }
+  function layoutAll() { if (!run) return; for (const s of [run.cur, run.prev]) if (s) s.panes.forEach((p) => { fitLayers(p); frame(p, s.e || 0, reduced()); }); }
 
   function buildShot(beat) {
     const el = document.createElement('div'); el.className = 'pn-shot';
@@ -98,6 +107,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
   // ---------------------------------------------------------------- audio
   function sting(kind) {
     if (!kind || !audio) return;
+    if (kind === 'silence') { try { audio.duck?.(0.04, 3.2, 1.4); } catch { /* ignore */ } return; } // deliberate quiet: the world drops out under the image
     try { if (audio.stinger && ['hush', 'toll', 'ink', 'rumble', 'swell', 'reveal', 'betrayal', 'dawn'].includes(kind)) audio.stinger(kind); else audio.play?.(kind); } catch { /* audio is optional */ }
   }
 
@@ -128,7 +138,10 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     r.prev = r.cur; r.cur = shot; r.i = i; r.enterAt = r.t;
     const kind = i === 0 ? 'fade' : (b.enter || 'fade'); r.trans = reduced() ? 'fade' : kind; r.tdur = reduced() ? 0.4 : (i === 0 ? 0.9 : TRANS[kind] ?? .7);
     shot.panes.forEach((p) => frame(p, 0, reduced()));
-    showCaption(b); sting(b.sting);
+    r.capAt = b.capAt ? sb.start + b.capAt : 0; // capAt: let the picture sit in silence first, then the caption inks in
+    capEl.classList.toggle('high', b.cap === 'high');
+    if (r.capAt) { capEl.classList.remove('show', 'out'); capEl.innerHTML = ''; } else showCaption(b);
+    sting(b.sting);
     if (!reduced()) { if (b.fx === 'flash') r.flashT = 0.001; if (b.fx === 'shake') r.shakeT = 0.001; if (b.fx === 'speed') r.speedT = 0.001; }
   }
 
@@ -165,6 +178,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     r.cur.e = local; r.cur.panes.forEach((p) => frame(p, easeIO(local), still));
     if (r.prev) { r.prev.e = 1; }
     applyTransition(r);
+    if (r.capAt && r.t >= r.capAt) { r.capAt = 0; showCaption(sb.b); }
     // caption fade-out at the end of a beat
     const left = sb.start + sb.dur - r.t;
     capEl.classList.toggle('out', left < 0.4 && r.i < r.beats.length - 1);
