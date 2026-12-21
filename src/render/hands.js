@@ -5,8 +5,8 @@ import { Spring } from './motion.js';
 /** underdamped follow: reaches the target as fast as damp(rate) but settles with a little overshoot, so poses "land" */
 const spr = (sp, target, rate, dt, z = 0.74) => { sp.k = (rate * 1.15) ** 2; sp.c = 2 * z * Math.sqrt(sp.k); return sp.step(target, dt); };
 
-const SKIN = 0xd49a86;
-const SEGS = [0.04, 0.028, 0.022];
+const SKIN = 0x9a6a56;
+const SEGS = [0.042, 0.03, 0.024];
 const FINGER_LEN = [1, 1.1, 1.0, 0.8]; // index, middle, ring, pinky
 const BEND = [1.25, 1.45, 1.0];
 
@@ -102,7 +102,7 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
         pos.array[k3 + 2] = _a.c.z + _a.N.z * cx + _a.B.z * sy;
         if (kind === 'sleeve') { const band = u < 0.025 ? 1 : 0; // the red trim is painted into the cloth, so it can never tilt away from it
           col.array[k3] = band ? 0.62 * shade : 0.1 * shade + 0.015; col.array[k3 + 1] = band ? 0.03 : 0.085 * shade + 0.012; col.array[k3 + 2] = band ? 0.06 : 0.2 * shade + 0.03; }
-        else { col.array[k3] = 0.86 * shade; col.array[k3 + 1] = 0.55 * shade; col.array[k3 + 2] = 0.46 * shade; } // forearm in the hand's skin tone
+        else { col.array[k3] = 0.36 * shade; col.array[k3 + 1] = 0.27 * shade; col.array[k3 + 2] = 0.2 * shade; } // forearm in the hand's skin tone
       }
     }
     pos.needsUpdate = true; col.needsUpdate = true;
@@ -120,38 +120,40 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
 
 function makeHand(side) {
   const root = new THREE.Group();
-  const skin = std(SKIN, { roughness: 0.5, emissive: 0x2a0a08 });
-  const leather = std(0x4a3029, { roughness: 0.6 });
-  const cloth = std(0xd9cdb6, { roughness: 0.92 });
-  const plateMat = std(0x9aa3c4, { roughness: 0.42, metalness: 0.12, emissive: 0x1a1e30 });
-  const inlay = glow(0xd0182a, 1.6);
+  const skin = std(SKIN, { roughness: 0.55, emissive: 0x1a0705 });
+  const leather = std(0x241512, { roughness: 0.55 });
+  const cloth = std(0x8f8068, { roughness: 0.95 });
+  const plateMat = std(0x2c3038, { roughness: 0.38, metalness: 0.55, emissive: 0x07080c });
+  const inlay = glow(0xa01422, 0.9);
   const ellip = (r, sx, sy, sz, mat, x = 0, y = 0, z = 0, seg = [16, 12]) => {
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg[0], seg[1]).scale(sx, sy, sz), mat);
     m.position.set(x, y, z); root.add(m); return m;
   };
 
   // anatomy: skin palm and heel underneath, a fingerless leather glove over the back of the hand, bare knuckles and fingers
-  ellip(0.5, 0.088, 0.1, 0.034, skin, 0, 0.046, 0);
-  ellip(0.5, 0.06, 0.045, 0.034, skin, -side * 0.012, 0.012, 0.004, [12, 8]);
+  ellip(0.5, 0.078, 0.098, 0.028, skin, 0, 0.046, 0);
+  ellip(0.5, 0.052, 0.042, 0.028, skin, -side * 0.012, 0.012, 0.004, [12, 8]);
   const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.03, 4, 10).scale(1.25, 1, 0.75), skin);
   wrist.position.y = -0.012;
   root.add(wrist);
   // steel back-of-hand guard (kote) strapped on with leather, red inlay; the rest of the back of the hand stays bare skin
-  ellip(0.5, 0.056, 0.046, 0.007, plateMat, 0, 0.05, 0.0178, [20, 10]);
-  ellip(0.5, 0.007, 0.034, 0.013, inlay, 0, 0.05, 0.0182, [8, 6]);
-  ellip(0.5, 0.044, 0.006, 0.013, inlay, 0, 0.058, 0.0182, [8, 6]);
+  ellip(0.5, 0.05, 0.044, 0.006, plateMat, 0, 0.05, 0.0152, [20, 10]);
+  ellip(0.5, 0.005, 0.03, 0.01, inlay, 0, 0.05, 0.0156, [8, 6]);
+  ellip(0.5, 0.038, 0.004, 0.01, inlay, 0, 0.058, 0.0156, [8, 6]);
   const band = (y, sx, sz, tube, mat = cloth, tilt = 0) => {
     const g = new THREE.TorusGeometry(1, 0.045, 5, 24); g.rotateX(Math.PI / 2); g.scale(sx, tube, sz);
     const m = new THREE.Mesh(g, mat); m.position.y = y; m.rotation.z = tilt; root.add(m); return m;
   };
   band(0.022, 0.0405, 0.0185, 0.1, leather, 0.04); // leather strap holding the guard
   band(0.0, 0.0345, 0.0235, 0.1, cloth, -0.05); band(-0.011, 0.0345, 0.0235, 0.1, cloth, 0.05); band(-0.022, 0.0355, 0.024, 0.1, cloth, -0.04);
+  // tekko-style wraps: a bandage band across the knuckles and a diagonal wrap over the back of the hand
+  band(0.075, 0.037, 0.021, 0.1, cloth, 0.06); band(0.066, 0.038, 0.022, 0.1, cloth, -0.08);
   // finger-base knuckles (skin) so the glove edge does not read as a flat cut
-  for (let i = 0; i < 4; i++) ellip(0.5, 0.027, 0.03, 0.026, skin, side * (-0.03 + i * 0.02), 0.086, 0.002, [10, 8]);
+  for (let i = 0; i < 4; i++) ellip(0.5, 0.021, 0.026, 0.021, skin, side * (-0.03 + i * 0.02), 0.086, 0.002, [10, 8]);
 
-  const nailMat = std(0xf2cdbd, { roughness: 0.25 });
+  const nailMat = std(0x9c6c5c, { roughness: 0.3 });
   const fingers = [];
-  const RAD = [0.0105, 0.0092, 0.0079];
+  const RAD = [0.0082, 0.0072, 0.0062];
   for (let i = 0; i < 4; i++) {
     const baseX = side * (-0.03 + i * 0.02);
     let parent = new THREE.Group();
@@ -184,13 +186,13 @@ function makeHand(side) {
   thumbBase.position.set(-side * 0.04, 0.018, 0.002);
   thumbBase.rotation.z = side * 0.75;
   root.add(thumbBase);
-  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10).scale(0.044, 0.05, 0.03), skin);
+  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10).scale(0.036, 0.046, 0.024), skin);
   thenar.position.set(0, 0.006, 0.002); thumbBase.add(thenar);
   const thumb = [];
   let tp = thumbBase;
   [0.034, 0.03].forEach((len, j) => {
     const joint = new THREE.Group();
-    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0118 - j * 0.0014, len, 4, 10).scale(1, 1, 0.9), skin);
+    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0096 - j * 0.0012, len, 4, 10).scale(1, 1, 0.9), skin);
     seg.position.y = len / 2;
     joint.add(seg);
     if (j === 1) {
@@ -206,7 +208,7 @@ function makeHand(side) {
   });
 
   // sigil ring: a thin line of light riding on the wrist wraps (the arm is a separate camera-space tube: see makeArm)
-  const ringMat = glow(0xb68cff, 2.2);
+  const ringMat = glow(0xb68cff, 0.8);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.0021, 6, 32).scale(1, 0.72, 1), ringMat);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = -0.026;
@@ -268,7 +270,7 @@ export class Hands {
     this.R = makeHand(1);
     this.L = makeHand(-1);
     this.root.add(this.R.root, this.L.root, this.R.arm.group, this.L.arm.group);
-    rimify(this.root, 0x9a7cff, 0.55);
+    rimify(this.root, 0x9a7cff, 0.4);
     this.active = null;
     this.t = 0;
     this.kick = 0;

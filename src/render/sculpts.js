@@ -256,7 +256,7 @@ export const SCULPTS = {
       const ROBE = 0x22142c, ROBE_D = 0x120a18, VIOLET = 0x6a24b8, GOLD = 0xb89048, BONE = 0xe9dfd0;
       // bell-shaped robe: a stack of soft discs, widest at the hem
       s.capsule([0, 0.25, 0], [0, 2.4, 0], 1.12, 0.42, { color: ROBE, k: 0.2 });
-      s.capsule([-0.55, 2.22, 0], [0.55, 2.22, 0], 0.2, 0.2, { color: ROBE, k: 0.2 }); // sloped shoulders
+      s.capsule([0, 2.34, 0], [0.62, 2.12, 0], 0.26, 0.17, { color: ROBE, k: 0.22, mirror: true }); // sloped shoulders that fall away to the arm
       s.box([0, -0.6, 0], [2, 0.6, 2], 0, { op: 'sub', k: 0.04 }); // flat floor
       // deep vertical folds: alternating ridges and grooves round the skirt
       for (let i = 0; i < 14; i++) {
@@ -268,7 +268,7 @@ export const SCULPTS = {
       s.capsule([0.16, 2.25, 0.46], [0.27, 0.1, 1.06], 0.03, 0.04, { op: 'paint', color: VIOLET, mirror: true });
       s.box([0, 0.06, 0], [2, 0.07, 2], 0, { op: 'paint', color: VIOLET });
       // heavy mantle draped over the shoulders, trailing violet-hemmed tatters: a proper silhouette from the front
-      s.capsule([-0.9, 2.3, -0.05], [0.9, 2.3, -0.05], 0.22, 0.22, { color: ROBE, k: 0.2 });
+      s.capsule([0, 2.4, -0.06], [0.92, 2.0, -0.04], 0.26, 0.13, { color: ROBE, k: 0.22, mirror: true });
       for (let i = 0; i < 7; i++) { const x = -0.84 + i * 0.28; s.capsule([x, 2.25, 0.1], [x * 1.12, 1.55 - (i % 2) * 0.22, 0.12], 0.09, 0.02, { color: ROBE_D, k: 0.06 }); s.sphere([x * 1.12, 1.6 - (i % 2) * 0.22, 0.12], 0.04, { op: 'paint', color: VIOLET }); }
       // sash with hanging tassel
       s.torus([0, 1.55, 0], 0.74, 0.08, { color: VIOLET, k: 0.04 });
@@ -404,15 +404,13 @@ export const SCULPTS = {
     res: 44,
     build(s) {
       const HOT = 0xffffff, MID = 0xc8c8c8, LOW = 0x7a7a7a;
-      // teardrop flame: round body, flicking tips leaning back
-      s.sphere([0, 0, 0], 0.42, { color: HOT });
-      s.capsule([0, 0.1, -0.05], [0, 0.62, -0.32], 0.3, 0.04, { color: MID, k: 0.18 });
-      s.capsule([0.16, 0.1, -0.05], [0.34, 0.45, -0.3], 0.14, 0.02, { color: MID, k: 0.14 });
-      s.capsule([-0.16, 0.1, -0.05], [-0.3, 0.5, -0.28], 0.14, 0.02, { color: MID, k: 0.14 });
-      s.ellipsoid([0, -0.22, 0], [0.38, 0.2, 0.38], { op: 'paint', color: LOW }); // dimmer underside reads as volume
-      s.ellipsoid([0, 0.05, 0.3], [0.3, 0.3, 0.15], { op: 'paint', color: HOT });
-      // two paper shrine-ward streamers hanging from its sides
-      for (const x of [-1, 1]) s.box([x * 0.4, -0.3, 0], [0.045, 0.2, 0.008], 0.008, { color: MID, k: 0.03, rot: [0, 0, x * 0.25] });
+      // slender ember flame: a narrow bulb that stretches into a long licking tongue, with two smaller flickers
+      s.ellipsoid([0, 0, 0], [0.3, 0.38, 0.28], { color: HOT });
+      s.capsule([0, 0.15, -0.04], [0, 0.95, -0.3], 0.22, 0.02, { color: MID, k: 0.2 });
+      s.capsule([0.12, 0.1, -0.04], [0.3, 0.6, -0.26], 0.1, 0.015, { color: MID, k: 0.14 });
+      s.capsule([-0.12, 0.1, -0.04], [-0.26, 0.7, -0.24], 0.09, 0.015, { color: MID, k: 0.14 });
+      s.ellipsoid([0, -0.25, 0], [0.3, 0.16, 0.28], { op: 'paint', color: LOW }); // darker underside reads as volume
+      s.ellipsoid([0, 0.02, 0.22], [0.2, 0.26, 0.1], { op: 'paint', color: HOT });
     },
   },
   // ================================================================ THE PILGRIM (Ren, seen from behind in the opening)
