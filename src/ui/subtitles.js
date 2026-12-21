@@ -37,14 +37,14 @@ export function initSubtitles({ getStatus = () => '', reduced = () => false } = 
     full = textNode.textContent; node = textNode;
     if (reduced() || full.length < 3) { finish(); return; }
     // the unrevealed rest stays in the layout (hidden), so the plate keeps its final size instead of growing letter by letter
-    let n = 0;
+    let n = 0; const t0 = performance.now();
     const wrap = document.createElement('span'); wrap.className = 'tw';
     const on = document.createElement('span'); const off = document.createElement('span'); off.style.visibility = 'hidden'; off.textContent = full;
     wrap.append(on, off);
     busy = true; textNode.replaceWith(wrap); node = wrap; setTimeout(() => { busy = false; }, 0);
     el.classList.add('typing');
     timer = setInterval(() => {
-      n = Math.min(full.length, n + Math.max(1, Math.round(CPS / 30)));
+      n = Math.min(full.length, Math.max(n + 1, Math.floor((performance.now() - t0) / 1000 * CPS))); // wall-clock paced: a slow frame never leaves a line half-typed
       on.textContent = full.slice(0, n); off.textContent = full.slice(n);
       if (n >= full.length) reveal();
     }, 33);

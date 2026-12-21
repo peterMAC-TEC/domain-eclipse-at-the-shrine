@@ -190,7 +190,7 @@ function route(type, payload) {
     case 'choice': audio.setIntensity(0); audio.play('choiceHush'); { const showIt = () => { if (game.status === 'choice') hud.showChoice(payload, (i) => game.chooseEnding(i)); }; if (!game.demo && TRIGGERS.choice) panels.play(TRIGGERS.choice, showIt); else showIt(); } break;
     case 'ending': hud.hideChoice(); audio.play('ending', payload); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
-    case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
+    case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && runWall0 && !game.demo) payload.time = Math.max(payload.time || 0, (performance.now() - runWall0 - pausedMs) / 1000); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); later(() => hud.showEnd('won', game, payload), 1500); break;
     case 'lesson': break;
     case 'drillStep': audio.play('drillStep', payload); hud.toast(`${TECHNIQUES[payload].name} ✓`, 'good'); break;
@@ -350,6 +350,7 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   dismissBoot(true);
   await audio.unlock();
   lastStart = { from, sealed, demo };
+  runWall0 = performance.now(); pausedMs = 0; pauseAt = 0;
   // ink wipe from the title into the run
   const wipe = $('wipe');
   if (wipe && !$('intro').hidden) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
@@ -404,8 +405,11 @@ function toTitle() {
   updateBest();
 }
 
+// wall-clock play time for the end card: the rules clock (game.t) stands still behind story panels, cinematics and slow-motion, so it under-reads what the player lived
+let runWall0 = 0, pausedMs = 0, pauseAt = 0;
 function setPaused(p) {
   if (game.status === 'idle' || game.status === 'won' || game.status === 'defeat') return;
+  if (p && !paused) pauseAt = performance.now(); else if (!p && paused && pauseAt) { pausedMs += performance.now() - pauseAt; pauseAt = 0; }
   paused = p;
   try { if (p) speechSynthesis.pause(); else speechSynthesis.resume(); } catch { /* no speech */ }
   $('pause').hidden = !p;
