@@ -1,0 +1,12 @@
+import { launch } from './cdp.mjs';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b = await launch({ url: 'about:blank', width: 1280, height: 800 });
+await b.send('Page.navigate', { url: 'http://127.0.0.1:4173/?qa' }); await sleep(5000);
+await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
+await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(1000);
+await b.eval(`window.__domain.begin({ from: 'rival', camera: false }); 1`); await sleep(10000);
+console.log(JSON.stringify(await b.eval(`(() => { const st = window.__domain.stage, out = {}; const cam = st.camera; cam.updateMatrixWorld(); 
+ const fr = new (cam.position.constructor.prototype.constructor)(); 
+ st.scene.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine) return; let v = true; for (let p = o; p; p = p.parent) if (!p.visible) { v = false; break; } if (!v) return; const g = o.geometry; const idx = g.index ? g.index.count : (g.attributes.position?.count || 0); let t = idx / 3 * (o.isInstancedMesh ? o.count : 1); let top = o; while (top.parent && top.parent !== st.scene) top = top.parent; const key = (top.name || top.type) + ':' + (top.children?.length || 0) + (o.isSkinnedMesh ? ' skinned' : ''); out[key] = out[key] || { tris: 0, meshes: 0 }; out[key].tris += t; out[key].meshes++; });
+ return Object.entries(out).sort((a, b) => b[1].tris - a[1].tris).slice(0, 14); })()`)));
+await b.close(); process.exit(0);

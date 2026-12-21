@@ -141,6 +141,30 @@ export class Stage {
     Object.values(this.actors).forEach((a, i) => { a.group.visible = vis[i]; });
   }
 
+  /**
+   * Warm first-use costs behind the loading screen: world shaders/buffers, each spell and impact effect, every actor and the
+   * post chain, so the first boss spawn, fireball, hit and execution do not hitch. State is restored; fx fast-forwarded.
+   */
+  warmUp() {
+    if (this._warmed) return; this._warmed = true;
+    const fx = this.fx, at = new THREE.Vector3(0, 1.4, -4);
+    try {
+      this.world.warm?.(this.renderer, this.camera);
+      const vis = Object.values(this.actors).map((a) => a.group.visible);
+      Object.values(this.actors).forEach((a) => { a.group.visible = true; });
+      const to = at.clone(), from = new THREE.Vector3(0, 1.2, -0.6);
+      ['red', 'blue', 'slash', 'guard'].forEach((k) => { try { fx.spell(k, from, to, 1); } catch { /* best effort */ } });
+      try { fx.guardHit?.(true); } catch { /* best effort */ }
+      fx.flash(at, 0xffffff); fx.ring(at, 0xffffff, 4, 0.5, { faceCamera: true }); fx.sparks(at, 0xffd36a, 8); fx.shards(at, 0xffffff, 6, true); fx.burst(at, 0xff6a1a, 8);
+      ['red', 'blue', 'guard', 'slash', 'domain'].forEach((k) => fx.chargeOrb(at, 1, 0.016, k, this.camera.quaternion));
+      fx.update(0.016);
+      this.post.render(); this.post.render();
+      fx.chargeOrb(at, 0, 0.016, 'red');
+      fx.update(8); fx.update(8);
+      Object.values(this.actors).forEach((a, i) => { a.group.visible = vis[i]; });
+    } catch (e) { console.warn('[stage] warm-up skipped', e); }
+  }
+
   // ------------------------------------------------------------------ settings
   setQuality(q) {
     this.quality = q;
@@ -162,7 +186,7 @@ export class Stage {
     const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
     const budget = (this.quality === 'low' ? 1.1e6 : this.quality === 'medium' ? 2.1e6 : 3.6e6) * (phone ? 0.45 : 1);
     const cap = (this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2) * (phone ? 0.85 : 1);
-    const pr = Math.max(0.75, Math.min(devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1, w * h))));
+    const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1, w * h))) * (this.dynRes || 1));
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;

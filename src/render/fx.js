@@ -3,6 +3,7 @@ import { additive, glowSprite, glowTexture, clamp, smooth, lerp, rand } from './
 
 const COLORS = { red: 0xff6a1a, blue: 0x5aa8ff, slash: 0xffb8ff, guard: 0x6fe8ff, domain: 0xb06aff, finisher: 0xffffff };
 
+const _pc = new THREE.Color();
 class Particles {
   constructor(N = 1800) {
     this.N = N;
@@ -39,10 +40,11 @@ class Particles {
   emit(x, y, z, vx, vy, vz, life, size, color, grav = 0) {
     const i = this.head;
     this.head = (this.head + 1) % this.N;
-    const c = color instanceof THREE.Color ? color : new THREE.Color(color);
-    this.pos.set([x, y, z], i * 3);
-    this.vel.set([vx, vy, vz], i * 3);
-    this.col.set([c.r, c.g, c.b], i * 3);
+    const c = color instanceof THREE.Color ? color : _pc.set(color); // scratch colour: no allocation per spark
+    const j = i * 3;
+    this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z;
+    this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz;
+    this.col[j] = c.r; this.col[j + 1] = c.g; this.col[j + 2] = c.b;
     this.life[i] = life;
     this.max[i] = life;
     this.size0[i] = size;
