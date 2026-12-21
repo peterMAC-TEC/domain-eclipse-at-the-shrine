@@ -318,7 +318,10 @@ export class Stage {
           if (payload.key !== 'blue') this.fx.shards(aim, payload.crit ? 0xffe27a : hc, payload.combo || payload.crit ? 10 : 7, !!(payload.combo || payload.crit));
           this.onImpact?.(payload);
           this.kickShake(payload.key === 'blue' ? 0.35 : payload.key === 'red' ? 0.5 : 0.2);
-          this.hitstop = Math.max(this.hitstop, payload.key === 'slash' ? 0.03 : 0.05);
+          // weight scales with the blow: a chip is a tick, a charged Fireball / crit / combo finisher bites and lingers
+          const heavy = Math.min(1, (payload.amount || 20) / 60) + (payload.crit ? 0.35 : 0) + (payload.combo || payload.counter ? 0.3 : 0);
+          this.hitstop = Math.max(this.hitstop, (payload.key === 'slash' ? 0.025 : 0.04) + 0.07 * Math.min(1, heavy));
+          if (heavy > 0.8) { this.flashScreen(payload.key === 'blue' ? 0xbcd4ff : 0xffe2b0, 0.1 + 0.08 * Math.min(1, heavy - 0.8)); this.kickShake(0.15 * heavy); }
           if (payload.counter) { this.fx.burst(aim, 0xffe27a, 50, 7, 0.6, 0.16, 0); this.fx.flash(aim, 0xffe27a, 6, 0.4); }
         });
         break;

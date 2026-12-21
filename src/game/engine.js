@@ -560,7 +560,12 @@ export class Game {
   /** Sidestep one lane. Gives brief invulnerability; a late dodge is a Perfect Dodge. */
   dodge(dir) {
     if (this.status !== 'fight') return false;
-    if (this.t < this.dodgeCd) { this.lastFail = 'dodge'; return false; }
+    if (this.t < this.dodgeCd) {
+      // input buffer: a sidestep tapped a hair before the last one has recovered still goes through the moment it is ready
+      if (this.dodgeCd - this.t <= 0.2) { this.bufDodge = { dir, until: this.t + 0.2 }; return false; }
+      this.lastFail = 'dodge'; return false;
+    }
+    this.bufDodge = null;
     this.lane = Math.max(-1, Math.min(1, this.lane + dir));
     this.dodgeAt = this.t;
     this.dodgeUntil = this.t + DODGE_IFRAMES;
@@ -873,6 +878,7 @@ export class Game {
 
   stepFight(dt) {
     this.t += dt;
+    if (this.bufDodge) { const b = this.bufDodge; if (this.t > b.until) this.bufDodge = null; else if (this.t >= this.dodgeCd) { this.bufDodge = null; this.dodge(b.dir); } }
     if (this.buffered) { const b = this.buffered; if (this.t > b.until) this.buffered = null; else if (!this.blockedReason(b.key)) { this.buffered = null; const ch0 = this.chapter; this.cast(b.key); if (this.status !== 'fight' || this.chapter !== ch0) return; } }
     this.stepLines();
     this.stepHeart(dt);
