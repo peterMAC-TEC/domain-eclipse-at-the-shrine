@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * The stock GLB sleeves and shoulder pads are inflated tubes (reads as padded boxes / puffy armour, especially seen from behind).
@@ -45,5 +46,63 @@ export function slimArms(mesh, { k = 0.74, kWrist = 0.7 } = {}) {
     }
   }
   P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+  return true;
+}
+
+/**
+ * Runtime "de-blocking" pass for stock GLB armour and cloth (gauntlets, pauldrons, cuffs, kamishimo): welds coincident vertices,
+ * relaxes the hard chunky silhouette edges with a few damped Laplacian steps (open-boundary verts are pinned so seams stay shut,
+ * bind pose so skinning keeps following), then rebuilds normals with a crease angle so panels read as rounded cloth/lacquer
+ * instead of flat facets. Skin attributes are untouched. Geometry is cloned.
+ * opts: iter (relax steps), lambda (step size), crease (radians; edges sharper than this stay hard).
+ */
+export function softenMesh(mesh, { iter = 2, lambda = 0.35, crease = 0.95 } = {}) {
+  if (mesh.userData.softened || !mesh.geometry?.attributes?.position) return false;
+  mesh.userData.softened = true;
+  let g = mesh.geometry.clone();
+  const P = g.attributes.position;
+  const n = P.count;
+  const ix = g.index ? g.index.array : null;
+  const triCount = ix ? ix.length / 3 : n / 3;
+  const tri = (t, k) => (ix ? ix[t * 3 + k] : t * 3 + k);
+  // weld by position
+  const key = new Map(), rep = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000);
+    let r = key.get(k); if (r === undefined) { r = i; key.set(k, i); }
+    rep[i] = r;
+  }
+  const nb = new Map(), edgeCount = new Map();
+  const add = (a, b) => { let s = nb.get(a); if (!s) nb.set(a, s = new Set()); s.add(b); };
+  for (let t = 0; t < triCount; t++) {
+    for (let k = 0; k < 3; k++) {
+      const a = rep[tri(t, k)], b = rep[tri(t, (k + 1) % 3)];
+      if (a === b) continue;
+      add(a, b); add(b, a);
+      const e = a < b ? a + '_' + b : b + '_' + a;
+      edgeCount.set(e, (edgeCount.get(e) || 0) + 1);
+    }
+  }
+  const pinned = new Set();
+  for (const [e, c] of edgeCount) if (c < 2) { const [a, b] = e.split('_'); pinned.add(+a); pinned.add(+b); }
+  const cur = new Map();
+  for (const r of nb.keys()) cur.set(r, [P.getX(r), P.getY(r), P.getZ(r)]);
+  for (let it = 0; it < iter; it++) {
+    const nxt = new Map();
+    for (const [r, s] of nb) {
+      const p = cur.get(r);
+      if (pinned.has(r)) { nxt.set(r, p); continue; }
+      let x = 0, y = 0, z = 0;
+      for (const o of s) { const q = cur.get(o); x += q[0]; y += q[1]; z += q[2]; }
+      const c = s.size;
+      nxt.set(r, [p[0] + (x / c - p[0]) * lambda, p[1] + (y / c - p[1]) * lambda, p[2] + (z / c - p[2]) * lambda]);
+    }
+    for (const [r, p] of nxt) cur.set(r, p);
+  }
+  for (let i = 0; i < n; i++) { const p = cur.get(rep[i]); if (p) P.setXYZ(i, p[0], p[1], p[2]); }
+  P.needsUpdate = true;
+  g = toCreasedNormals(g, crease);
+  g.computeBoundingSphere();
+  mesh.geometry = g;
   return true;
 }

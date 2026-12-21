@@ -5,7 +5,7 @@
 // supplied (status "missing") or fails to load, the procedural actor stays in place — labelled TEMPORARY —
 // and a development warning names the exact file that is still needed.
 import { gradeFaceTexture } from './face.js';
-import { slimArms } from './slim.js';
+import { slimArms, softenMesh } from './slim.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -102,6 +102,10 @@ export class CharacterRig {
       }
       if (kag && o.isSkinnedMesh && /Kamishimo/.test([].concat(o.material)[0]?.name || '')) this.droopWings(o);
       if (o.isSkinnedMesh && !/Skin|Face|Hair|Tabi|Sole|Cord|Hakama|Obi/.test([].concat(o.material)[0]?.name || '')) slimArms(o, { k: kag ? 0.76 : 0.74 }); // inflated sleeve / shoulder tubes read as padded boxes
+      if (o.isSkinnedMesh && !/Skin|Face|Hair|Tabi|Sole|Cord|Obi/.test([].concat(o.material)[0]?.name || '') && !/[?&]noSoften/.test(globalThis.location?.search || '')) {
+        const hak = /Hakama/.test([].concat(o.material)[0]?.name || '');
+        softenMesh(o, hak ? { iter: 0, crease: 0.7 } : { iter: 2, lambda: 0.35, crease: 0.95 }); // de-block gauntlets / pauldrons / cuffs
+      }
     });
   }
 
