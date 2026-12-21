@@ -96,3 +96,6 @@ body:not(.running) #intro::before { content: ""; position: absolute; inset: 0; z
 .end-board .board-name input:focus { outline: 1px solid var(--line-strong); }
 .end-board .board-list { margin-inline: auto; }
 @media (max-width: 700px), (max-height: 560px) { .end-board .board-list li:nth-child(n+6) { display: none; } }
+.screen.end .end-board p { margin: 6px auto 0; font: 500 .58rem var(--hud); letter-spacing: .24em; color: var(--dim); text-align: center; }
+.screen.end .end-board .board { display: flex; flex-direction: column; align-items: center; }
+.screen.end .end-board .board-list { width: 100%; }

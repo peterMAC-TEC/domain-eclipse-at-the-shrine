@@ -21,6 +21,12 @@ Players reported the circle sign (Forbidden Seal) was not recognised. Changes in
 - the crossed-fingers finisher also counts when the tips swap sides, and no longer needs matching depth.
 Gesture tests: 46/46 (8 new). Still needs a real-webcam check by a player.
 
+## Leaderboard ("Top Pilgrims")
+
+- Server: `server/scores.js`, `api/scores.js` (POST submit, GET top), dev middleware in `vite.config.js`. Database: `supabase/leaderboard.sql` (table `scores`, locked; RPCs `submit_score`, `top_scores`).
+- Client: `src/ui/board.js`. Name field and auto-submit on the end card (win or final defeat, never demo runs); "Top Pilgrims" list on the title and the end card; this device's top 5 shows when the server is offline. Tests: `tests/scores.mjs`.
+- Owner must: (1) paste `supabase/leaderboard.sql` into the Supabase SQL editor and run it; (2) confirm `SUPABASE_URL` and `SUPABASE_KEY` are set on Vercel (same ones /api/track uses). Until then the game works and shows the local list.
+
 ## Earlier (already live)
 
 - Supabase play tracking (10 newest events per player) and bosses that remember the player (112b60b, d1b747a).
