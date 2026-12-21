@@ -16,7 +16,7 @@ const RAD = Math.PI / 180;
 
 const camY = (z) => terrainY(z) + 1.65;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
-const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.5, abbot: 3.6, rival: 2.6 };
+const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.0, abbot: 3.6, rival: 2.6 };
 const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
 
 /** Where the camera stands (z) and where the foe stands (z) for the current chapter. */

@@ -189,10 +189,11 @@ export const SCULPTS = {
   'warden.body': {
     res: 80,
     build(s) {
-      const IRON = 0x4a4652, PLATE = 0x5e5868, LACE = 0xb8281c, GOLD = 0xc89a40, MASK = 0x0b0809, CLOTH = 0x3a1a20;
+      const IRON = 0x585468, PLATE = 0x7a7690, LACE = 0xd22a1c, GOLD = 0xe0b04a, MASK = 0x16101a, CLOTH = 0x4a2030, BONE = 0xf0e6d2, JADE = 0x4affb0;
       // legs: armoured thighs, greaves and broad sabatons
-      s.capsule([0.28, 1.42, 0], [0.31, 0.78, 0.04], 0.24, 0.19, { color: CLOTH, mirror: true });
-      s.capsule([0.31, 0.78, 0.04], [0.3, 0.14, 0.02], 0.2, 0.17, { color: IRON, k: 0.05, mirror: true });
+      s.capsule([0.28, 1.42, 0], [0.31, 0.78, 0.04], 0.28, 0.22, { color: CLOTH, mirror: true });
+      s.capsule([0.31, 0.78, 0.04], [0.3, 0.14, 0.02], 0.24, 0.19, { color: IRON, k: 0.05, mirror: true });
+      s.box([0.31, 0.45, 0.2], [0.07, 0.3, 0.03], 0.015, { color: PLATE, k: 0.02, mirror: true }); // shin guard
       s.ellipsoid([0.3, 0.08, 0.1], [0.17, 0.1, 0.28], { color: IRON, k: 0.05, mirror: true });
       s.sphere([0.31, 0.78, 0.2], 0.09, { color: GOLD, k: 0.03, mirror: true }); // knee cop
       // cuirass and abdomen
@@ -223,7 +224,17 @@ export const SCULPTS = {
       s.box([0, 2.95, 0.45], [0.36, 0.3, 0.3], 0.05, { op: 'sub', k: 0.04 }); // open the face under the visor
       s.box([0, 3.2, 0.34], [0.42, 0.035, 0.12], 0.02, { color: IRON, k: 0.02, rot: [-0.25, 0, 0] }); // visor brim
       s.ellipsoid([0, 3.03, 0.18], [0.27, 0.22, 0.22], { color: MASK, k: 0.03 }); // menpo
+      // an oni menpo: cheek plates, a hard nose ridge, a snarl of fangs, a knotted brow. It has to read as a face at ten metres
+      s.ellipsoid([0.16, 2.95, 0.3], [0.1, 0.1, 0.08], { color: PLATE, k: 0.04, mirror: true });
+      s.capsule([0, 3.1, 0.36], [0, 2.95, 0.43], 0.032, 0.048, { color: IRON, k: 0.03 });
+      s.box([0, 2.88, 0.395], [0.17, 0.014, 0.04], 0, { op: 'paint', color: 0x8a0a14 }); // the mouth
+      for (let i = -3; i <= 3; i++) { const x = i * 0.045; s.box([x, 2.9, 0.405], [0.014, 0.028, 0.03], 0, { op: 'paint', color: BONE }); s.box([x + 0.022, 2.865, 0.405], [0.011, 0.02, 0.03], 0, { op: 'paint', color: BONE }); }
+      s.box([0.12, 3.16, 0.37], [0.13, 0.022, 0.05], 0.01, { color: GOLD, k: 0.02, rot: [0, 0, -0.32] }); // knotted brows
+      s.box([-0.12, 3.16, 0.37], [0.13, 0.022, 0.05], 0.01, { color: GOLD, k: 0.02, rot: [0, 0, 0.32] });
       s.box([0, 3.1, 0.37], [0.2, 0.022, 0.05], 0.01, { op: 'sub', k: 0.005 }); // eye slit (the glowing eyes sit in it)
+      // kuwagata: gold crescent horns sweeping off the helm
+      s.capsule([0.1, 3.42, 0.3], [0.36, 3.6, 0.36], 0.045, 0.035, { color: GOLD, k: 0.03, mirror: true });
+      s.capsule([0.36, 3.6, 0.36], [0.5, 3.98, 0.38], 0.035, 0.012, { color: GOLD, k: 0.03, mirror: true });
       s.box([0, 3.45, 0.3], [0.04, 0.12, 0.04], 0.02, { color: GOLD, k: 0.02 }); // maedate crest base
       // war-banner pole (sashimono) and flag rising behind the shoulders, shoulder spikes, kabuto wings (fukigaeshi)
       s.capsule([0, 2.2, -0.56], [0, 4.5, -0.6], 0.04, 0.03, { color: IRON, k: 0.02 });

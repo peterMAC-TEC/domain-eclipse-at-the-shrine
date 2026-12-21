@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { Animator } from './animator.js';
 import { buildKatana } from './katana.js';
+import { Chain, buildCharm } from './cloth.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
 
@@ -53,6 +54,9 @@ export class CharacterRig {
       if (a.ok) this.anim = a;
     }
     (globalThis.__rigs ||= {})[key] = this;
+    this.chains = [];
+    this.clock = 0;
+    if (def.motionProfile === 'samurai') { try { this.addSecondary(key === 'ren' ? 'ren' : 'kagero'); } catch (e) { console.warn('[characters] secondary motion skipped', e?.message || e); } }
     this.missingClips = Object.entries(def.clips || {}).filter(([k, name]) => !this.anim && !this.clips.has(name)).map(([k, name]) => `${k} -> ${name}`);
     if (this.missingClips.length) console.warn(`[characters] ${def.file}: ${this.missingClips.length} expected clips missing (${this.missingClips.join(', ')}). Those moves keep the procedural pose.`);
   }
@@ -86,7 +90,7 @@ export class CharacterRig {
         seen.add(m);
         const n = m.name || '';
         if (/^Skin/.test(n)) { m.color.multiplyScalar(kag ? 0.62 : 0.85); m.roughness = 0.62; m.emissive = new THREE.Color(kag ? 0x3a1410 : 0x2a0e08); m.emissiveIntensity = 0.5; }
-        else if (/^Face/.test(n)) { m.color.multiplyScalar(0.78); m.roughness = 0.65; }
+        else if (/^Face/.test(n)) { m.color.multiplyScalar(kag ? 0.52 : 0.72); m.roughness = 0.7; m.emissive = new THREE.Color(0x1c0806); m.emissiveIntensity = 0.4; } // faces were blowing out to a pale mask under the rim lights: eyes and brows have to survive
         else if (/Tabi|Kimono_White|Wrap_Light/.test(n)) m.color.multiplyScalar(0.7);
         else if (/Lacquer|Iron/.test(n)) { m.metalness = Math.max(m.metalness, 0.5); m.roughness = 0.38; }
         else if (/Gilt/.test(n)) { m.metalness = 0.9; m.roughness = 0.3; m.emissive = new THREE.Color(0x4a2a06); m.emissiveIntensity = 0.5; }
@@ -95,6 +99,31 @@ export class CharacterRig {
         m.needsUpdate = true;
       }
     });
+  }
+
+  /**
+   * Secondary motion: what makes each of them read as a person in silhouette. Ren trails a saffron travelling scarf;
+   * Kagero ties a crimson hachimaki (two flying tails) and wears his mother's omamori charm and bell on a cord at the hip.
+   */
+  addSecondary(who) {
+    const add = (o) => { const c = new Chain(this, o); if (c.ok) this.chains.push(c); return c; };
+    const band = (bone, y, r, h, color, em) => {
+      const b = this.scene.getObjectByName(bone); if (!b) return null;
+      const inv = this.scene.quaternion.clone().invert();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, h, 18, 1, true), new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide, emissive: color, emissiveIntensity: em }));
+      m.position.set(0, y, 0); m.castShadow = false; b.add(m); return m;
+    };
+    if (who === 'ren') {
+      band('Neck', 0.035, 0.066, 0.07, 0xd89a3c, 0.1);
+      add({ bone: 'Neck', offset: [0.03, 0.02, -0.07], rest: [0.15, -1, -0.5], n: 9, len: 0.62, width: 0.095, taper: 0.8, color: 0xe0a844, color2: 0x9a5a1c, gravity: 6, drag: 0.94, stiff: 0.03, flutter: 0.9, phase: 0.4 });
+      add({ bone: 'Neck', offset: [-0.02, 0.02, -0.07], rest: [-0.2, -1, -0.6], n: 8, len: 0.46, width: 0.08, taper: 0.75, color: 0xcf8f34, color2: 0x8a4c18, gravity: 6, drag: 0.94, stiff: 0.03, flutter: 0.9, phase: 2.2 });
+    } else {
+      band('Head', 0.115, 0.103, 0.045, 0xb41f2f, 0.3);
+      add({ bone: 'Head', offset: [0.015, 0.115, -0.1], rest: [0.2, -0.8, -1], n: 8, len: 0.46, width: 0.05, taper: 0.9, color: 0xc4202f, color2: 0x6a0e1a, gravity: 3.5, drag: 0.95, stiff: 0.04, flutter: 1.0, phase: 1.1 });
+      add({ bone: 'Head', offset: [-0.015, 0.11, -0.1], rest: [-0.25, -0.9, -1], n: 8, len: 0.36, width: 0.045, taper: 0.9, color: 0xc4202f, color2: 0x6a0e1a, gravity: 3.5, drag: 0.95, stiff: 0.04, flutter: 1.0, phase: 3.4 });
+      const c = add({ bone: 'Hips', offset: [-0.2, -0.02, 0.1], rest: [0, -1, 0.15], n: 5, len: 0.26, width: 0.008, taper: 1, color: 0xe0b050, gravity: 16, drag: 0.9, stiff: 0.0, flutter: 0.1, cord: true, glow: 0.4 });
+      if (c.ok) { c.charm = c.hang(buildCharm(0xa01a30, 2.1)); this.charm = c.charm; }
+    }
   }
 
   has(name) { return this.clips.has(this.def.clips?.[name]) || !!this.anim?.has(name); }
@@ -234,8 +263,8 @@ export class CharacterRig {
       const yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(d.x, d.z)));
       this.anim.setLook(yaw, Math.max(-0.3, Math.min(0.3, -Math.atan2(d.y - 1.5, Math.hypot(d.x, d.z)) * 0.5)));
     }
-    if (this.anim) { this.anim.update(dt); return; }
-    this.mixer.update(dt);
+    if (this.anim) this.anim.update(dt); else this.mixer.update(dt);
+    if (this.chains.length) { this.clock += dt; for (const c of this.chains) c.update(dt, this.clock); }
   }
 }
 

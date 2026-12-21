@@ -1015,7 +1015,7 @@ export class Warden extends Actor {
     super();
     const iron = this.track(std(0x251d24, { roughness: 0.45, metalness: 0.7 }));
     const root = (this.root = new THREE.Group());
-    root.scale.setScalar(1.55);
+    root.scale.setScalar(1.34); // tall enough to loom, small enough that the camera frames the helm and its face
     this.group.add(root);
     this.body = new THREE.Group();
     root.add(this.body);
@@ -1024,9 +1024,11 @@ export class Warden extends Actor {
     this.body.add(new THREE.Mesh(sculptGeo('warden.body'), this.track(sculptMat({ roughness: 0.5, metalness: 0.35 }))));
     this.eyeMat = glow(0x40ff9a, 3);
     for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.022, 0.02), this.eyeMat);
-      e.position.set(s * 0.09, 3.1, 0.35);
+      const e = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.034, 0.02), this.eyeMat);
+      e.position.set(s * 0.1, 3.1, 0.385);
+      e.rotation.z = s * 0.3; // a slanted, furious glare
       this.body.add(e);
+      const eg = glowSprite(0x40ff9a, 0.3, 0.55); eg.position.set(s * 0.1, 3.1, 0.43); this.body.add(eg);
       const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.9, 5), glow(0x2ad880, 1.3));
       horn.position.set(s * 0.3, 3.75, 0.2);
       horn.rotation.z = -s * 0.7;
@@ -1038,9 +1040,18 @@ export class Warden extends Actor {
     const cape = new THREE.Mesh(new THREE.LatheGeometry([[0.62, 2.9], [0.72, 2.2], [0.85, 1.2], [1.0, 0.25]].map(([x, y]) => new THREE.Vector2(x, y)), 16, Math.PI * 0.62, Math.PI * 0.76), capeM);
     this.cape = cape;
     this.body.add(cape);
+    // paper lanterns on cords: lantern bodies glow jade, black lacquer caps, a tassel; each pivots from the belt so it swings
+    const lampBody = new THREE.SphereGeometry(0.13, 12, 10), capGeo = new THREE.CylinderGeometry(0.075, 0.09, 0.05, 10), lampCap = std(0x120c10, { roughness: 0.5 });
     this.beltLamps = [-0.45, 0, 0.45].map((x, i) => {
-      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 8), glow(0x40ff9a, 1.6));
-      lamp.position.set(x, 1.45 - Math.abs(x) * 0.2, 0.62);
+      const lamp = new THREE.Group();
+      lamp.position.set(x, 1.62 - Math.abs(x) * 0.2, 0.6);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4), lampCap); cord.position.y = -0.08;
+      const bodyM = new THREE.Mesh(lampBody, glow(0x40ff9a, 1.9)); bodyM.scale.set(0.95, 1.25, 0.95); bodyM.position.y = -0.32;
+      const top = new THREE.Mesh(capGeo, lampCap); top.position.y = -0.2;
+      const bot = top.clone(); bot.position.y = -0.46;
+      const tas = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.14, 5), std(0xd22a1c, { roughness: 0.7 })); tas.position.y = -0.56; tas.rotation.x = Math.PI;
+      const halo = glowSprite(0x40ff9a, 0.7, 0.55); halo.position.y = -0.32;
+      lamp.add(cord, bodyM, top, bot, tas, halo);
       this.body.add(lamp);
       return lamp;
     });
