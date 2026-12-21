@@ -1190,19 +1190,21 @@ export class Wisp extends Actor {
   constructor() {
     super();
     // sculpted teardrop flame with paper streamers; unlit, tinted each frame, shaded by its vertex colours
-    this.core = new THREE.Mesh(sculptGeo('wisp.body'), glow(0xbfe8ff, 2.2, { vertexColors: true }));
-    this.faceMat = glow(0x120a1c, 1);
+    this.core = new THREE.Mesh(sculptGeo('wisp.body'), glow(0xffc27a, 2.2, { vertexColors: true }));
+    this.faceMat = glow(0x2a0c06, 1);
+    // calm, abstract face: two thin downturned-closed slits, like a spirit at rest (no round eyes, no smile)
     for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), this.faceMat);
-      e.scale.y = 1.6;
-      e.position.set(s * 0.15, 0.06, 0.39);
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), this.faceMat);
+      e.scale.set(1.9, 0.22, 0.5);
+      e.rotation.z = s * -0.22;
+      e.position.set(s * 0.12, 0.1, 0.27);
       this.core.add(e);
     }
     this.group.add(this.core);
-    this.aura = glowSprite(0x9fd8ff, 5, 0.8);
+    this.aura = glowSprite(0xff8a3a, 4, 0.6);
     this.group.add(this.aura);
     this.tail = Array.from({ length: 6 }, (_, i) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.04, 10, 8), additive(0x9fd8ff, 1.2, { opacity: 0.5 - i * 0.07 }));
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.04, 10, 8), additive(0xff8a3a, 1.2, { opacity: 0.4 - i * 0.055 }));
       this.group.add(m);
       return m;
     });
@@ -1211,10 +1213,10 @@ export class Wisp extends Actor {
     this.tickCommon(dt);
     const t = this.time;
     const p = s.tg ? windup(s.tg.p) : 0;
-    const red = new THREE.Color().setRGB(1, 0.35, 0.3);
-    const cool = new THREE.Color().setRGB(0.75, 0.9, 1);
+    const red = new THREE.Color().setRGB(1, 0.12, 0.1);
+    const cool = new THREE.Color().setRGB(1, 0.46, 0.16);
     const c = cool.lerp(red, p);
-    this.core.material.color.copy(c).multiplyScalar(1.45); // bright, but low enough that the flame shading survives bloom
+    this.core.material.color.copy(c).multiplyScalar(1.15); // bright, but low enough that the flame shading survives bloom
     this.aura.material.color.copy(c);
     this.core.position.y = Math.sin(t * 2) * 0.2 + this.kick * 0.2;
     this.core.position.z = this.kick * 4 - p * 0.6;

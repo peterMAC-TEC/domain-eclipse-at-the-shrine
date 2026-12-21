@@ -404,15 +404,13 @@ export const SCULPTS = {
     res: 44,
     build(s) {
       const HOT = 0xffffff, MID = 0xc8c8c8, LOW = 0x7a7a7a;
-      // teardrop flame: round body, flicking tips leaning back
-      s.sphere([0, 0, 0], 0.42, { color: HOT });
-      s.capsule([0, 0.1, -0.05], [0, 0.62, -0.32], 0.3, 0.04, { color: MID, k: 0.18 });
-      s.capsule([0.16, 0.1, -0.05], [0.34, 0.45, -0.3], 0.14, 0.02, { color: MID, k: 0.14 });
-      s.capsule([-0.16, 0.1, -0.05], [-0.3, 0.5, -0.28], 0.14, 0.02, { color: MID, k: 0.14 });
-      s.ellipsoid([0, -0.22, 0], [0.38, 0.2, 0.38], { op: 'paint', color: LOW }); // dimmer underside reads as volume
-      s.ellipsoid([0, 0.05, 0.3], [0.3, 0.3, 0.15], { op: 'paint', color: HOT });
-      // two paper shrine-ward streamers hanging from its sides
-      for (const x of [-1, 1]) s.box([x * 0.4, -0.3, 0], [0.045, 0.2, 0.008], 0.008, { color: MID, k: 0.03, rot: [0, 0, x * 0.25] });
+      // slender ember flame: a narrow bulb that stretches into a long licking tongue, with two smaller flickers
+      s.ellipsoid([0, 0, 0], [0.3, 0.38, 0.28], { color: HOT });
+      s.capsule([0, 0.15, -0.04], [0, 0.95, -0.3], 0.22, 0.02, { color: MID, k: 0.2 });
+      s.capsule([0.12, 0.1, -0.04], [0.3, 0.6, -0.26], 0.1, 0.015, { color: MID, k: 0.14 });
+      s.capsule([-0.12, 0.1, -0.04], [-0.26, 0.7, -0.24], 0.09, 0.015, { color: MID, k: 0.14 });
+      s.ellipsoid([0, -0.25, 0], [0.3, 0.16, 0.28], { op: 'paint', color: LOW }); // darker underside reads as volume
+      s.ellipsoid([0, 0.02, 0.22], [0.2, 0.26, 0.1], { op: 'paint', color: HOT });
     },
   },
   // ================================================================ THE PILGRIM (Ren, seen from behind in the opening)
