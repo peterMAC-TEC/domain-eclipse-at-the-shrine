@@ -1,6 +1,7 @@
 // Story presentation: speaker plate (name, kanji emblem, character colour), emphasis words, the ascent bar
 // (how far up the mountain Ren is) and the one-line chapter objective. Pure DOM; it never touches game state.
 import { SPEAKERS, speakerOf, PLACES, MARKS, emblem } from '../data/story.js';
+import { portrait } from './portraits.js';
 
 const $ = (id) => document.getElementById(id);
 // words that carry the story: the player's eye should land on them
@@ -16,7 +17,8 @@ export function showLine(line) {
   t.classList.toggle('speech', !!sp);
   t.style.setProperty('--c', who?.color || '#cfc3b8');
   t.classList.remove('show'); void t.offsetWidth;
-  const plate = who?.name ? `<span class="il-plate"><b class="kj">${emblem(who.emb)}</b><span class="nm">${who.name}</span></span>` : '';
+  const face = who?.name && portrait(sp.who);
+  const plate = who?.name ? `<span class="il-plate${face ? ' face' : ''}"><b class="kj">${face || emblem(who.emb)}</b><span class="nm">${who.name}</span></span>` : '';
   t.innerHTML = plate + '<span class="tx">' + (sp ? '\u201c' + emphasise(sp.text) + '\u201d' : emphasise(line)) + '</span>';
   t.classList.add('show');
 }

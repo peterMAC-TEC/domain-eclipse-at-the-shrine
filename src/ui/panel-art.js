@@ -3,6 +3,8 @@
 // (1600 x 1350 when `tall`, for tilt shots). `d` is the parallax depth: 0 = sky (barely moves), 1 = foreground.
 // `focus` is the x (0..1) kept in frame on narrow portrait screens.
 
+import { bustInner } from './portraits.js';
+
 const INK = '#08050a';
 let _id = 0; const uid = () => `pa${++_id}`;
 const rnd = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -145,10 +147,10 @@ function fig(kind, x, y, h, { flip = false, rim = 'gold', pose = 'stand', rimSid
 
 /** eye close-up (the viewer's right eye; flip for the left) */
 function eye(cx, cy, w, c, { flip = false, narrow = 1, refl = 'eclipse' } = {}) {
-  const id = uid(), h = w * .36 * narrow; const sgn = flip ? -1 : 1;
+  const id = uid(), h = w * .46 * narrow; const sgn = flip ? -1 : 1;
   const upper = `M${-w} ${h * .15} Q${-w * .35} ${-h * 1.2} ${w * .85} ${-h * .55} Q${w * 1.05} ${-h * .38} ${w * 1.15} ${-h * .05}`;
   const lower = `Q${w * .4} ${h * .85} ${-w} ${h * .15}Z`;
-  const irisR = h * .98;
+  const irisR = h * .86;
   return `<g transform="translate(${cx} ${cy}) scale(${sgn} 1)"><clipPath id="${id}"><path d="${upper} ${lower}"/></clipPath>`
     + `<path d="${upper} ${lower}" fill="#c9bdb6" opacity=".82"/>`
     + `<g clip-path="url(#${id})"><circle cx="${w * .12}" cy="${-h * .12}" r="${irisR}" fill="url(#iris-${c})"/><circle cx="${w * .12}" cy="${-h * .12}" r="${irisR * .42}" fill="#080406"/>`
@@ -185,6 +187,22 @@ function hand(strokes, rim = '#ffd9a0', w = 30, ox = 3, oy = 3) {
   return draw(rim, w, 0, 0) + draw('#0b070b', w - 5, ox, oy);
 }
 
+// ---------------------------------------------------------------- close-ups: a speaker's painted face, lit from one side
+function closeUp(who, c, { tear = false, rain = false } = {}) {
+  const sky = c === 'gold' ? 'skyDawn' : c === 'cyan' ? 'skyStorm' : 'skyAsh';
+  const face = `<rect y="760" width="1600" height="200" fill="#0a0508"/><g transform="translate(430 40) scale(7.4)">${bustInner(who)}</g>`
+    + `<rect x="0" y="0" width="1600" height="900" fill="url(#rim-${c === 'gold' ? 'gold' : c})" opacity=".0"/>`
+    + `<path d="M800 0 H1600 V900 H700 Z" fill="#05030a" opacity=".42"/>`
+    + (tear ? `<path d="M${430 + 7.4 * 38.5} ${40 + 7.4 * 56} q-5 56 0 96 q7 -18 5 -48 q-2 -28 -5 -48Z" fill="#cfe8ff" opacity=".7"/>${glow(430 + 7.4 * 38.5, 40 + 7.4 * 62, 60, 'white', .5)}` : '');
+  return { focus: .5, layers: [
+    L(.05, sky.length ? `<rect width="1600" height="900" fill="url(#${sky})"/>` + glow(260, 330, 700, c === 'cyan' ? 'cyan' : c === 'violet' ? 'violet' : 'gold', .5) : ''),
+    L(.35, face),
+    L(.8, ash(9, 34, 0, 1600, 0, 900, c === 'cyan' ? '#bfe8ff' : '#ffe2c0', .6) + (rain ? rain_(9) : '')),
+    L(1, `<rect width="1600" height="900" fill="url(#vig)"/><rect y="0" width="1600" height="50" fill="#000"/>`),
+  ] };
+}
+const rain_ = (s) => rain(s, 60, .3);
+
 // ---------------------------------------------------------------- scenes
 const SCENES = {
   villageNight() {
@@ -211,6 +229,9 @@ const SCENES = {
   },
   eyesRen() { return { focus: .5, layers: [L(.2, faceBand('gold', 21) + eye(500, 440, 150, 'gold', { flip: true }) + eye(1100, 440, 150, 'gold') + ash(2, 26, 0, 1600, 100, 800, '#ffd9a0', .5)), L(.8, `<rect y="0" width="1600" height="60" fill="#000"/>`)] }; },
   eyesKagero() { return { focus: .5, layers: [L(.2, faceBand('cyan', 33, { tilt: -3 }) + eye(500, 450, 140, 'cyan', { flip: true, narrow: .72, refl: 'bolt' }) + eye(1100, 450, 140, 'cyan', { narrow: .72, refl: 'bolt' }) + bolt(1300, 0, 1150, 160, 4, '#dff6ff', 3))] }; },
+  closeRen() { return closeUp('REN', 'gold', { tear: true }); },
+  closeKagero() { return closeUp('KAGERO', 'cyan', { rain: true }); },
+  closeSorai() { return closeUp('SORAI', 'violet', {}); },
   mountainBell() {
     const H = 1350; const r = rnd(41);
     let path = ''; const pts = [[260, 1250], [900, 1180], [520, 1060], [1000, 960], [640, 860], [980, 760], [760, 660], [920, 560], [800, 470]];

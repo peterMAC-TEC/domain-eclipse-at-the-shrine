@@ -39,8 +39,10 @@ export const INTERLUDES = {
           { scene: 'eyesKagero', cam: { from: [0, 0, 1.0], to: [0, 0, 1.12] } },
         ], dur: 3.8, enter: 'wipe', sting: 'ink', fx: 'flash',
         text: 'Kagero obeyed in everything. Obedience was all he was given.' },
-      { scene: 'charmHand', dur: 4.4, cam: { from: [0.02, 0, 1.18], to: [-0.01, 0, 1.0] }, enter: 'iris', sting: 'toll',
-        text: { who: 'KAGERO', text: 'I chose his order over you. Never again. Take my charm.' } },
+      { scene: 'closeKagero', dur: 3.8, cam: { from: [0.02, 0, 1.0], to: [-0.01, 0, 1.1] }, enter: 'iris', sting: 'ink',
+        text: { who: 'KAGERO', text: 'I chose his order over you. I will not do it twice.' } },
+      { scene: 'charmHand', dur: 4.2, cam: { from: [0.02, 0, 1.18], to: [-0.01, 0, 1.0] }, enter: 'fade', sting: 'toll',
+        text: { who: 'KAGERO', text: 'Take my charm. Go.' } },
     ],
   },
 
@@ -78,6 +80,8 @@ export const INTERLUDES = {
         text: 'The Abbot is broken. The bell hangs still beneath the black sun.' },
       { scene: 'soraiKneel', dur: 3.8, cam: { from: [0.03, 0, 1.14], to: [-0.02, 0, 1.0] }, enter: 'wipe', sting: 'ink',
         text: { who: 'SORAI', text: 'Ring it, and grief returns to every house below.' } },
+      { scene: 'closeSorai', dur: 3.8, cam: { from: [-0.02, 0, 1.0], to: [0.02, 0, 1.12] }, enter: 'fade', sting: 'hush',
+        text: { who: 'SORAI', text: 'I only wanted them to stop hurting. Was that so wrong?' } },
       { split: [
           { scene: 'bellStrike', cam: { from: [0, 0, 1.0], to: [0.02, 0, 1.12] } },
           { scene: 'handOpen', cam: { from: [0, 0, 1.12], to: [-0.02, 0, 1.0] } },
@@ -94,6 +98,8 @@ export const INTERLUDES = {
         text: 'One strike. The black sun cracks, and light comes home.' },
       { scene: 'ashFade', dur: 4.4, cam: { from: [0.02, 0, 1.12], to: [-0.01, 0, 1.0] }, enter: 'iris', sting: 'dawn',
         text: { who: 'REN', text: 'Goodbye, Master. I will remember for both of us.' } },
+      { scene: 'closeRen', dur: 4.0, cam: { from: [0, 0, 1.12], to: [0, 0, 1.0] }, enter: 'fade', sting: 'dawn',
+        text: 'He walks down alone, carrying every name the valley lost.' },
     ],
   },
 

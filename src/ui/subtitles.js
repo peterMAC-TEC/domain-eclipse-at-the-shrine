@@ -2,6 +2,7 @@
 // speaker name plate, typewriter reveal, a tap/click/Enter skip, and thin letterbox bars outside of fights.
 // It only decorates the existing element, so story timing and the HUD queue are unchanged.
 import { speakerOf, emblem } from '../data/story.js';
+import { portrait } from './portraits.js';
 import { emphasise } from './story.js';
 const CPS = 62; // characters per second
 export function initSubtitles({ getStatus = () => '', reduced = () => false } = {}) {
@@ -29,7 +30,7 @@ export function initSubtitles({ getStatus = () => '', reduced = () => false } = 
     const who = el.querySelector('.who');
     el.classList.toggle('plated', !!who);
     const sp = who && speakerOf(who.textContent);
-    if (sp && !who.querySelector('.kj')) { el.style.setProperty('--c', sp.color); const k = document.createElement('i'); k.className = 'kj'; k.innerHTML = emblem(sp.emb); who.prepend(k); }
+    if (sp && !who.querySelector('.kj')) { el.style.setProperty('--c', sp.color); const k = document.createElement('i'); const face = portrait(who.textContent); k.className = 'kj' + (face ? ' face' : ''); k.innerHTML = face || emblem(sp.emb); who.prepend(k); }
     else if (!sp) el.style.removeProperty('--c');
     clearInterval(timer);
     if (!textNode) return;
