@@ -451,6 +451,12 @@ export class Stage {
         if (this.actors.abbot.group.visible) this.fx.burst(aim, 0xff4a6a, 80, 9, 1.0, 0.22, 0);
         break;
       }
+      case 'ruleBeat': {
+        this.pulse = 1; this.world.surge(1); this.kickShake(0.6); this.hitstop = Math.max(this.hitstop, 0.1);
+        this.flashScreen(payload.id === 'relight' ? 0x40ff9a : 0xffd36a, 0.22); this.fovKick = 8;
+        this.fx.ring(this.foePos.clone().setY(this.foePos.y + 0.1), 0xffd36a, 16, 1.0);
+        break;
+      }
       case 'hollowed': this.fx.ring(aim, 0xc27aff, 10, 1.0, { faceCamera: true }); this.flashScreen(0xc27aff, 0.2); break;
       case 'bossDown': {
         this.world.surge(0.7);
