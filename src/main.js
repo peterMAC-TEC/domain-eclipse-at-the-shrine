@@ -89,7 +89,7 @@ const PROBE = /probeAssets/.test(location.search);
 let charStatus = null;
 stage.onThunder = () => audio.play('thunderFar');
 stage.onImpact = (p) => { if (['fight', 'down', 'execution'].includes(game.status)) hud.hitMarker(stage.projectFoe(), p.crit || p.combo); };
-loadAllCharacters(stage, { probe: PROBE }).then((r) => { charStatus = r; });
+loadAllCharacters(stage, { probe: PROBE }).then((r) => { charStatus = r; }).finally(() => { if (game.status === 'idle') requestAnimationFrame(() => setTimeout(() => stage.warmUp?.(), 0)); });
 function assetStatusText() {
   const a = audio.assets.ready ? audio.assets.stats : null;
   const c = charStatus?.manifest ? `${charStatus.loaded.length}/${Object.keys(charStatus.manifest.characters).length} character models supplied` : 'character manifest loading';
@@ -759,6 +759,8 @@ addEventListener('pointerdown', () => audio.unlock(), { once: true });
 let last = performance.now();
 let dtSmooth = 0;
 let fpsFrames = 0, fpsT = 0, fpsSlow = 0, fpsHitch = false;
+const DYN = [1, 0.85, 0.72, 0.62];
+let dynEma = 0.0166, dynHold = 4, dynUp = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   tick(now);
@@ -802,9 +804,20 @@ function tick(now) {
   // only for this session (never saved), and never while the tab is hidden
   fpsFrames++; fpsT += real;
   if (real > 0.25 || document.hidden) fpsHitch = true;
+  // adaptive resolution first (cheap, invisible), visual tier only if the lowest render scale still cannot hold ~30 fps
+  if (running && game.status === 'fight' && !paused && !document.hidden && real < 0.25) {
+    dynEma += (real - dynEma) * 0.06;
+    dynHold -= real;
+    if (dynHold <= 0) {
+      const i = DYN.indexOf(stage.dynRes || 1);
+      if (dynEma > 0.0215 && i < DYN.length - 1) { stage.setDynRes?.(DYN[i + 1]); dynHold = 2.5; dynUp = 0; }
+      else if (dynEma < 0.0165 && i > 0) { dynUp += real; if (dynUp > 6) { stage.setDynRes?.(DYN[i - 1]); dynHold = 3; dynUp = 0; dynEma = 0.0166; } }
+      else dynUp = 0;
+    }
+  }
   if (fpsT > 3) {
     const fps = fpsFrames / fpsT;
-    const slow = fps < 30 && !fpsHitch && !paused && running && game.status === 'fight';
+    const slow = fps < 30 && !fpsHitch && !paused && running && game.status === 'fight' && (stage.dynRes || 1) <= DYN[DYN.length - 1];
     fpsSlow = slow ? fpsSlow + 1 : 0;
     if (fpsSlow >= 3 && stage.quality !== 'low') {
       const q = stage.quality === 'high' ? 'medium' : 'low';

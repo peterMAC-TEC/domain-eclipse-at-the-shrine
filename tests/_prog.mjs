@@ -1,0 +1,11 @@
+import { launch } from './cdp.mjs';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b = await launch({ url: 'about:blank', width: 1280, height: 800 });
+await b.send('Page.navigate', { url: 'http://127.0.0.1:4173/?qa' }); await sleep(25000);
+await b.eval(`new Promise((r) => { const t = setInterval(() => { if (window.__domain?.game) { clearInterval(t); r(1); } }, 200); })`);
+await b.eval(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`); await sleep(1000);
+await b.eval(`(() => { const i = window.__domain.stage.renderer.info; window.__before = i.programs.map((p) => p.cacheKey); })(); window.__domain.begin({ from: 'rival', camera: false }); 1`); await sleep(6000);
+const r = await b.eval(`(() => { const i = window.__domain.stage.renderer.info; const old = new Set(window.__before); const nw = i.programs.filter((p) => !old.has(p.cacheKey)); 
+  return nw.map((p) => { const k = p.cacheKey; const near = window.__before.find((o) => o.slice(0, 40) === k.slice(0, 40)); let d = ''; if (near) { let a = 0; while (a < k.length && k[a] === near[a]) a++; d = 'diff@' + a + ' new:' + k.slice(Math.max(0, a - 30), a + 60) + ' || old:' + near.slice(Math.max(0, a - 30), a + 60); } return p.name + ' ' + d; }); })()`);
+console.log(r.join('\n'));
+await b.close(); process.exit(0);

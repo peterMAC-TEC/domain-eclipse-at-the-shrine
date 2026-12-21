@@ -57,5 +57,5 @@ function tacticianDev(env) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ''); // server-side only: never passed to client code
-  return { plugins: [tacticianDev({ OPENROUTER_API_KEY: env.OPENROUTER_API_KEY, OPENROUTER_MODEL: env.OPENROUTER_MODEL, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_KEY: env.SUPABASE_KEY })] };
+  return { build: { chunkSizeWarningLimit: 700, rollupOptions: { output: { manualChunks(id) { if (id.includes('node_modules/three')) return 'three'; } } } }, plugins: [tacticianDev({ OPENROUTER_API_KEY: env.OPENROUTER_API_KEY, OPENROUTER_MODEL: env.OPENROUTER_MODEL, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_KEY: env.SUPABASE_KEY })] };
 });
