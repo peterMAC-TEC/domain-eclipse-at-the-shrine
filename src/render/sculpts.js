@@ -278,10 +278,13 @@ export const SCULPTS = {
       s.capsule([0, 2.2, -0.56], [0, 4.5, -0.6], 0.04, 0.03, { color: IRON, k: 0.02 });
       // the flag is a rippling cloth, not a slab: a crossbar, then overlapping thin lames that wave in z and taper to a swallow-tail with tassels
       s.capsule([-0.26, 4.46, -0.6], [0.26, 4.46, -0.6], 0.03, 0.03, { color: IRON, k: 0.02 });
-      for (let j = 0; j < 16; j++) {
-        const y = 4.42 - j * 0.085, z = -0.6 + Math.sin(j * 0.75) * 0.11 + j * 0.006, w = 0.42 * (1 - Math.max(0, j - 10) * 0.14) * (1 + Math.sin(j * 0.75) * 0.06);
-        s.ellipsoid([Math.sin(j * 0.5) * 0.03, y, z], [Math.max(0.05, w), 0.075, 0.03], { color: j % 5 === 2 ? LACE : CLOTH, k: 0.09 });
+      // flat overlapping panels with a wide blend read as one continuous rippling sheet (round blobs read as a stack of beads from behind)
+      for (let j = 0; j < 7; j++) {
+        const y = 4.32 - j * 0.19, z = -0.6 + Math.sin(j * 1.1) * 0.06, w = 0.25 * (j < 5 ? 1 : 0.8 - (j - 5) * 0.2);
+        s.box([0, y, z], [w, 0.12, 0.018], 0.012, { color: j === 2 ? LACE : CLOTH, k: 0.07, rot: [Math.cos(j * 1.1) * 0.35, 0, 0] });
       }
+      s.box([0.16, 3.0, -0.6], [0.07, 0.09, 0.016], 0.01, { color: CLOTH, k: 0.05, rot: [0, 0, 0.3] }); // swallow-tail points
+      s.box([-0.16, 3.0, -0.6], [0.07, 0.09, 0.016], 0.01, { color: CLOTH, k: 0.05, rot: [0, 0, -0.3] });
       for (let i = -1; i <= 1; i++) { s.capsule([i * 0.1, 3.1, -0.58], [i * 0.11, 2.72, -0.56], 0.018, 0.01, { color: LACE, k: 0.02 }); s.sphere([i * 0.11, 2.7, -0.56], 0.03, { color: GOLD, k: 0.02 }); }
       s.ellipsoid([0, 4.0, -0.6], [0.06, 0.2, 0.034], { op: 'paint', color: GOLD });
       s.cone([0.98, 2.96, 0.0], 0.09, 0.5, { color: GOLD, k: 0.03, mirror: true, rot: [0, 0, -0.5] });
@@ -392,6 +395,8 @@ export const SCULPTS = {
       // tall black hat, slightly forward
       s.capsule([0, 0.42, -0.08], [0, 1.0, -0.2], 0.24, 0.07, { color: HAT, k: 0.06 });
       s.torus([0, 0.44, -0.08], 0.26, 0.04, { color: 0x6a24b8, k: 0.02, rot: [-0.18, 0, 0] });
+      // eclipse halo: a thin dark ring standing behind the head, giving him a saint-like silhouette from any angle
+      s.torus([0, 0.18, -0.5], 0.5, 0.025, { color: 0x6a24b8, k: 0.01, rot: [Math.PI / 2, 0, 0] });
     },
   },
   // the sleeve is two parts so it can bend: the upper sleeve hangs from the shoulder, the forearm + cuff + hand
