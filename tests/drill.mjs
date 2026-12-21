@@ -12,9 +12,9 @@ step(g.telegraph.end - g.t - 0.25); ok(g.cast('guard'), 'guard accepted'); step(
 ok(g.lesson === 'domain', 'blocked strike moves on to the circle sign');
 ok(g.cast('domain'), 'circle sign accepted in training');
 step(1.6);
-ok(g.chapter.id === 'wake', `story begins after training (${g.chapter.id})`);
+ok(g.chapter.id === 'rival', `story begins after training (${g.chapter.id})`);
 ok(g.t - t0 < 20, `training takes ${(g.t - t0).toFixed(1)}s of game time`);
 ok(ev.filter(([e]) => e === 'drillStep').length === 5, 'five steps announced');
-const h = new Game(() => {}); h.start(); ok(h.skipDrill() && h.chapter.id === 'wake', 'skip training goes to the story');
+const h = new Game(() => {}); h.start(); ok(h.skipDrill() && h.chapter.id === 'rival', 'skip training goes to the story');
 ok(DRILL.length === 5, 'five moves');
 console.log(`${pass} passed, ${fail} failed`); if (fail) process.exit(1);

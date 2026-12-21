@@ -120,16 +120,6 @@ export const ACT_OF = { train: 'prologue', wake: 'prologue', forestGate: 'prolog
 
 export const CHAPTERS = [
   { id: 'train', kind: 'tutorial', level: 1, title: 'Training Camp' },
-  { id: 'wake', kind: 'story', level: 1, title: 'The Night the Sun Went Out', dur: 9.2,
-    line: 'MIDNIGHT · Dawn is six hours off. All around him Hinomori is forgetting. Ren is not. He does not ask why.',
-    lines: [
-      { at: 4.2, who: 'REN', text: 'Someone has to carry their names up. I will carry them.' },
-    ] },
-  { id: 'forestGate', kind: 'gate', level: 1, title: 'The Cedar Path',
-    line: 'ONE IN THE MORNING · Mrs. Aoi leaves her door lit for someone. She cannot say who. Tomo will not let go of Ren’s kite.',
-    lines: [{ at: 4.4, who: 'REN', text: 'You do not know me. That is all right. I know you both.' }] },
-  { id: 'forestRun', kind: 'waves', level: 2, title: 'The Whispering Woods', waves: ['hollow', 'hollow', 'swift'], lead: 2.9,
-    lines: [{ at: 0.5, who: 'FLAME', text: 'Hollowed, not gone. Send them back to the dark, or they will follow you up.' }] },
   { id: 'rival', kind: 'boss', enemy: 'rival', level: 2, title: 'Kagero, the Shadow Heir',
     line: 'KAGERO · Four hundred and eleven wins to none. Show me what Sorai put in your hands.',
     lines: [
@@ -159,14 +149,6 @@ export const CHAPTERS = [
       { at: 9.9, who: 'FLAME', text: 'I hid you in the ashes, small flame. Sorai only thinks he found you.' },
     ] },
   { id: 'boon1', kind: 'boon', level: 2, title: 'A Quiet Lantern', line: 'A roadside lantern. Ren sits a moment, humming four bars of a lullaby he cannot place. Something in his chest answers, softly. Choose a gift.' },
-  { id: 'stairGate', kind: 'gate', level: 2, title: 'The Pilgrim’s Road',
-    line: 'THREE IN THE MORNING · From the dark below, Kagero’s voice. He is not far behind.',
-    lines: [{ at: 4.5, who: 'KAGERO', text: 'Sorai will be kind to you up there. Kindness is how he works. Remember that.' }] },
-  { id: 'approach', kind: 'waves', level: 2, title: 'The Pilgrim’s Road', waves: ['armored'], lead: 1.9,
-    lines: [{ at: 0.5, who: 'FLAME', text: 'Fire will not bite that armour. Pull it open with Singularity, then cut. The sky is paling.' }] },
-  { id: 'reveal', kind: 'story', level: 3, title: 'The Shrine Above', dur: 5.4,
-    line: 'FIVE IN THE MORNING · The Warden has lit this stair for a hundred years. He does not step aside.',
-    lines: [{ at: 2.6, who: 'REN', text: 'He lied to me too, Warden. Whatever he promised you.' }] },
   { id: 'warden', kind: 'boss', enemy: 'warden', level: 3, title: 'The Lantern Warden',
     line: 'WARDEN · A hundred years I kept this stair. The promise is all I have left.',
     lines: [
@@ -181,9 +163,6 @@ export const CHAPTERS = [
       { at: 8.8, who: 'REN', text: 'Lend me one flame, keeper. I will carry it the rest of the way.' },
     ] },
   { id: 'boon2', kind: 'boon', level: 3, title: 'The Last Lantern', line: 'The Warden’s last flame, still lit. Choose its gift.' },
-  { id: 'stairs', kind: 'waves', level: 3, title: 'Stair Wraiths', waves: ['hollow', 'swift', 'armored', 'swift'], lead: 1.25,
-    lines: [{ at: 0.8, who: 'KAGERO', text: 'Go! I am not doing this for you. I simply dislike these stairs.' }] },
-  { id: 'summitWalk', kind: 'story', level: 3, title: 'The Pilgrim’s Stair', dur: 2.1 },
   { id: 'meditate', kind: 'story', level: 3, title: 'The Summit Shrine', dur: 8.5, landingAt: 3.65,
     lines: [
       { at: 0.8, who: 'SORAI', text: 'Five signs, five locks. You opened every one on the way up. You were never my student, Ren. Only my key.' },

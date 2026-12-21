@@ -27,5 +27,5 @@ for (const [ch, id] of Object.entries(TRIGGERS.chapter)) { if (!ids.has(ch)) fai
 if (!INTERLUDES[TRIGGERS.choice]) fail('choice trigger missing');
 for (const [e, id] of Object.entries(TRIGGERS.ending)) { if (!ENDINGS[e]) fail(`ending ${e} does not exist`); if (!INTERLUDES[id]) fail(`ending ${e} -> missing interlude ${id}`); }
 console.log(`${Object.keys(INTERLUDES).length} interludes, ${sceneKeys.length} scenes, ${CHAPTERS.length} chapters intact`);
-if (CHAPTERS.length !== 18) fail(`chapter count changed: ${CHAPTERS.length}`);
+if (CHAPTERS.length !== 10) fail(`chapter count changed: ${CHAPTERS.length}`);
 process.exit(bad ? 1 : 0);

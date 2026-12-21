@@ -195,7 +195,7 @@ export const INTERLUDES = {
 // where each interlude plays. chapter: when that chapter begins. choice: when the bell choice is about to appear.
 // ending: the epilogue of that ending (the dawn flyover follows it).
 export const TRIGGERS = {
-  chapter: { train: 'hook', wake: 'names', forestGate: 'woods', boon0: 'brothers', boon1: 'door', stairGate: 'roadside', reveal: 'ember', boon2: 'promise', stairs: 'hold', summitWalk: 'summit' },
+  chapter: { train: 'hook', boon0: 'brothers', boon1: 'door', boon2: 'promise' },
   choice: 'rope',
   ending: { bell: 'end_bell', mercy: 'end_mercy' },
 };
