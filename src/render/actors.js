@@ -1077,6 +1077,18 @@ export class Warden extends Actor {
     const capeM = this.track(std(0x3a0f12, { roughness: 0.85 }));
     capeM.side = THREE.DoubleSide;
     const cape = new THREE.Mesh(new THREE.LatheGeometry([[0.62, 2.9], [0.72, 2.2], [0.85, 1.2], [1.0, 0.25]].map(([x, y]) => new THREE.Vector2(x, y)), 16, Math.PI * 0.62, Math.PI * 0.76), capeM);
+    { // pleated, tattered cape: radial ripples that deepen toward the hem plus a jagged lower edge (was a smooth cone)
+      const cg = cape.geometry = new THREE.LatheGeometry([[0.62, 2.9], [0.7, 2.5], [0.76, 2.0], [0.84, 1.5], [0.92, 0.95], [1.0, 0.45], [1.04, 0.25]].map(([x, y]) => new THREE.Vector2(x, y)), 40, Math.PI * 0.62, Math.PI * 0.76);
+      const pp = cg.attributes.position;
+      for (let i = 0; i < pp.count; i++) {
+        const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), ang = Math.atan2(x, z), d = Math.hypot(x, z);
+        const low = 1 - Math.min(1, y / 2.9);
+        const rip = Math.sin(ang * 17) * 0.05 * (0.2 + low) + Math.sin(ang * 6 + y * 2) * 0.03;
+        const k = (d + rip) / d;
+        pp.setXYZ(i, x * k, y - (y < 0.5 ? Math.abs(Math.sin(ang * 23)) * 0.28 : 0), z * k);
+      }
+      cg.computeVertexNormals();
+    }
     this.cape = cape;
     this.body.add(cape);
     // paper lanterns on cords: lantern bodies glow jade, black lacquer caps, a tassel; each pivots from the belt so it swings

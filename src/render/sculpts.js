@@ -276,8 +276,14 @@ export const SCULPTS = {
       s.box([0, 3.45, 0.3], [0.04, 0.12, 0.04], 0.02, { color: GOLD, k: 0.02 }); // maedate crest base
       // war-banner pole (sashimono) and flag rising behind the shoulders, shoulder spikes, kabuto wings (fukigaeshi)
       s.capsule([0, 2.2, -0.56], [0, 4.5, -0.6], 0.04, 0.03, { color: IRON, k: 0.02 });
-      s.box([0.0, 4.0, -0.6], [0.02, 0.6, 0.26], 0.01, { color: CLOTH, k: 0.01 });
-      s.box([0.0, 4.3, -0.6], [0.025, 0.3, 0.2], 0, { op: 'paint', color: LACE });
+      // the flag is a rippling cloth, not a slab: a crossbar, then overlapping thin lames that wave in z and taper to a swallow-tail with tassels
+      s.capsule([-0.26, 4.46, -0.6], [0.26, 4.46, -0.6], 0.03, 0.03, { color: IRON, k: 0.02 });
+      for (let j = 0; j < 16; j++) {
+        const y = 4.42 - j * 0.085, z = -0.6 + Math.sin(j * 0.75) * 0.11 + j * 0.006, w = 0.42 * (1 - Math.max(0, j - 10) * 0.14) * (1 + Math.sin(j * 0.75) * 0.06);
+        s.ellipsoid([Math.sin(j * 0.5) * 0.03, y, z], [Math.max(0.05, w), 0.075, 0.03], { color: j % 5 === 2 ? LACE : CLOTH, k: 0.09 });
+      }
+      for (let i = -1; i <= 1; i++) { s.capsule([i * 0.1, 3.1, -0.58], [i * 0.11, 2.72, -0.56], 0.018, 0.01, { color: LACE, k: 0.02 }); s.sphere([i * 0.11, 2.7, -0.56], 0.03, { color: GOLD, k: 0.02 }); }
+      s.ellipsoid([0, 4.0, -0.6], [0.06, 0.2, 0.034], { op: 'paint', color: GOLD });
       s.cone([0.98, 2.96, 0.0], 0.09, 0.5, { color: GOLD, k: 0.03, mirror: true, rot: [0, 0, -0.5] });
       s.box([0.6, 3.1, -0.05], [0.3, 0.25, 0.03], 0.02, { color: PLATE, k: 0.02, mirror: true, rot: [0, 0.7, 0.45] });
       s.box([0.6, 3.1, -0.05], [0.3, 0.025, 0.035], 0, { op: 'paint', color: GOLD, mirror: true, rot: [0, 0.7, 0.45] });
@@ -313,15 +319,16 @@ export const SCULPTS = {
   'warden.upper': { // unit upper arm, centred, running along y (-0.5 .. 0.5): scaled in y to the shoulder-elbow distance
     res: 36,
     build(s) {
-      s.capsule([0, 0.5, 0], [0, -0.5, 0], 0.17, 0.14, { color: 0x4a2030, k: 0.06 });
+      s.capsule([0, 0.5, 0], [0, -0.5, 0], 0.2, 0.16, { color: 0x4a2030, k: 0.06 });
+      s.ellipsoid([0, 0.28, 0], [0.22, 0.2, 0.2], { color: 0x4a2030, k: 0.08 }); // deltoid / biceps mass
       s.ellipsoid([0, -0.05, 0.1], [0.14, 0.3, 0.07], { color: 0x585468, k: 0.05 }); // rerebrace
     },
   },
   'warden.fore': { // unit forearm + gauntlet, centred, y -0.5 .. 0.5 (wrist at -0.5)
     res: 40,
     build(s) {
-      s.capsule([0, 0.5, 0], [0, -0.42, 0], 0.14, 0.12, { color: 0x585468, k: 0.06 });
-      s.ellipsoid([0, 0.02, 0.08], [0.13, 0.36, 0.06], { color: 0x7a7690, k: 0.05 }); // vambrace
+      s.capsule([0, 0.5, 0], [0, -0.42, 0], 0.17, 0.14, { color: 0x585468, k: 0.06 });
+      s.ellipsoid([0, 0.02, 0.08], [0.16, 0.36, 0.08], { color: 0x7a7690, k: 0.05 }); // vambrace
       s.ellipsoid([0, 0.5, 0.0], [0.17, 0.1, 0.17], { color: 0xe0b04a, k: 0.05 }); // elbow cop
       s.ellipsoid([0, -0.5, 0.01], [0.15, 0.13, 0.14], { color: 0x3a3646, k: 0.05 }); // gauntlet
     },
