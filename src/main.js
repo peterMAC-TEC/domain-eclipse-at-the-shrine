@@ -189,7 +189,7 @@ function route(type, payload) {
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); later(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'choice': audio.setIntensity(0); audio.play('choiceHush'); { const showIt = () => { if (game.status === 'choice') hud.showChoice(payload, (i) => game.chooseEnding(i)); }; if (!game.demo && TRIGGERS.choice) panels.play(TRIGGERS.choice, showIt); else showIt(); } break;
-    case 'ending': hud.hideChoice(); audio.play('ending', payload); noteEnding(payload); break;
+    case 'ending': if (!game.demo && TRIGGERS.ending[payload]) setTimeout(() => hud.hideChoice(), 450); else hud.hideChoice(); /* the ending cutscene fades in over the choice, not over the bare world */ audio.play('ending', payload); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); later(() => hud.showEnd('won', game, payload), 1500); break;
@@ -348,6 +348,7 @@ const NO_SKIP = ['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']
 addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || NO_SKIP.includes(e.key) || paused || !$('settings').hidden || !$('help').hidden) return; if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
+let wiping = false;
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
   panels.cancel(); cancelInterlude(); // a restart from the pause menu must not leave the old cutscene (or its pending callback) alive
   cancelEndTimers(); pendingDefeat = false; hud.hideEnd();
@@ -355,8 +356,15 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
   await audio.unlock();
   lastStart = { from, sealed, demo };
   // ink wipe from the title into the run
+  // the title stays up until the ink has covered the screen (about 0.45 s into the 1.1 s wipe), and only then does the run start behind it:
+  // no hard cut from the title to the arena, and the cold-open cutscene fades in over the black
   const wipe = $('wipe');
-  if (wipe && !$('intro').hidden) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
+  if (wipe && !$('intro').hidden) {
+    if (wiping) return; // a second tap on Play during the wipe must not start the run twice
+    wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go');
+    const ms = parseFloat(getComputedStyle(wipe).animationDuration) * 1000 * 0.42 || 0;
+    if (ms > 50) { wiping = true; await new Promise((r) => setTimeout(r, ms)); wiping = false; }
+  }
   $('intro').hidden = true;
   $('end').hidden = true;
   closeDojo(true);

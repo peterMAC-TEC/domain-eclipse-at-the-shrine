@@ -12,7 +12,7 @@ await sleep(1500);
 await b.eval(`new Promise((r) => { const t = setInterval(() => { const e = document.getElementById('boot'); if (!e || e.hidden || getComputedStyle(e).display === 'none') { clearInterval(t); r(1); } else dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, 400); setTimeout(() => r(0), 30000); })`);
 await sleep(800);
 await b.eval(`(() => {
-  const ids = ['boot', 'intro', 'panels', 'interlude', 'title-card', 'pause', 'drill-skip', 'end', 'boon', 'choice', 'defeat', 'cue', 'dialogue', 'objective', 'coach', 'fallen', 'kill'];
+  const ids = ['boot', 'intro', 'panels', 'storyobj', 'place', 'interlude', 'title-card', 'pause', 'drill-skip', 'end', 'boon', 'choice', 'defeat', 'cue', 'dialogue', 'objective', 'coach', 'fallen', 'kill'];
   const tl = window.__tl = []; const t0 = performance.now(); let last = '';
   const vis = (e) => { if (!e || e.hidden) return 0; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; return Math.round(+cs.opacity * 100) / 100; };
   const place = document.querySelector('.place-card');
