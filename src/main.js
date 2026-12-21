@@ -152,7 +152,7 @@ function route(type, payload) {
   switch (type) {
     case 'start': hud.hideEnd(); hud.hideBoon(); break;
     case 'chapter': hud.hideDefeat(); hud.clearNumbers(); hud.hitStreak('reset'); pendingDefeat = false; onChapter(payload); syncBelt(payload); break;
-    case 'cast': audio.handSeal?.(); audio.play('cast', payload); hud.setCastCue(payload); hud.castBurst(payload); break;
+    case 'cast': audio.handSeal?.(); audio.play('cast', payload); audio.signStinger?.(payload); hud.setCastCue(payload); hud.castBurst(payload); break;
     case 'damage': setTimeout(() => { audio.play('impact'); if (payload.amount && ['fight', 'down', 'execution'].includes(game.status)) { hud.damageNumber(payload.amount, payload.key, payload.crit); hud.hitStreak('add'); } }, (stage.lastDelay || 0.1) * 1000); break;
     case 'telegraph':
       proof?.onTelegraph(payload);
@@ -179,7 +179,8 @@ function route(type, payload) {
     case 'bossDown': hud.clearDialogue(); // a taunt from the fight must not hang over the death
       if (payload !== 'final') killCine(game.executedBoss); fightEnd(game, tactician, 'won'); audio.setMusicState('resolve'); audio.play(game.executedBoss ? 'release' : 'bossDown'); { const en = ENEMIES[game.chapter.enemy]; hud.killBanner(en?.name || 'Boss', game.executedBoss ? 'EXECUTED' : 'ELIMINATED', en?.hue); } if (payload !== 'final') { if (game.executedBoss) hud.showDefeat(game.chapter, game); else pendingDefeat = true; } break;
     case 'bossGone': hud.hideDefeat(); break;
-    case 'finisher': audio.play('finisher'); break;
+    case 'finisher': audio.play('finisher'); audio.signStinger?.('finisher'); impactFrame(0.9); break;
+    case 'ruleBeat': audio.ruleShift?.(); impactFrame(0.6); hud.toast(payload.text, 'good'); hud.say(payload.text, 4, 0); break;
     case 'shatter': audio.play('shatter'); break;
     case 'landing': audio.play('landing'); if (settings.voice) audio.speak('The mountain let you climb. I decide what comes back down.'); break;
     case 'bell': audio.play('bell'); break;
