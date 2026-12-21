@@ -274,7 +274,8 @@ function onChapter(id) {
   $('objective').hidden = true;
   const afterPanel = () => { if (opening) showInterlude(ACTS[opening], beats); else beats(); };
   // a silent story panel interlude plays at natural breaks (data/interludes.js TRIGGERS), then the act flyover / chapter beats follow
-  const pid = game.demo ? null : (id === 'epilogue' ? TRIGGERS.ending[game.ending] : TRIGGERS.chapter[id]);
+  let pid = game.demo ? null : (id === 'epilogue' ? TRIGGERS.ending[game.ending] : TRIGGERS.chapter[id]);
+  if (pid === 'hook') { if (hookShown) pid = null; hookShown = true; } // the cold open sells the story once per visit; a restart goes straight back to the drill
   if (pid) panels.play(pid, afterPanel); else afterPanel();
 }
 
@@ -284,7 +285,7 @@ function onChapter(id) {
 const narrator = new Narrator();
 narrator.onState = (on) => audio.voiceBed?.(on);
 const panels = createPanels({ audio, isPaused: () => paused, reduced: () => settings.reduced });
-let shownAct = null, interlude = null;
+let shownAct = null, interlude = null, hookShown = false;
 // distinct voices for speakers (pitch / rate of the device voice)
 const VOICE = { REN: { pitch: 0.95, rate: 0.88 }, KAGERO: { pitch: 1.15, rate: 1.0 }, BEAST: { pitch: 0.2, rate: 0.78 }, WARDEN: { pitch: 0.55, rate: 0.82 }, SORAI: { pitch: 0.7, rate: 0.8 } };
 const SPOKEN_KICKER = { PROLOGUE: 'Prologue', 'CHAPTER I': 'Chapter one', 'CHAPTER II': 'Chapter two', 'CHAPTER III': 'Chapter three', 'FINAL CHAPTER': 'The final chapter', EPILOGUE: 'Epilogue' };
