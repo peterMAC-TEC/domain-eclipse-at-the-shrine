@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { std, glow, glowSprite, paperTexture, rng, lerp, smooth, clamp } from './util.js';
+// util's rng is a plain LCG: consecutive x/y/z/seed draws lie on a few planes, which showed up as long diagonal sheets of particles.
+// Particle fields use this mulberry32 instead (the rest of the world keeps the old stream so layouts do not shift).
+const prng = (seed = 1) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 /** Height of the pilgrim road. The camera and actors stand on this. */
 export const terrainY = (z) => {
@@ -1386,7 +1389,7 @@ export class World {
     const N = Math.round(220 * this.density);
     const base = new Float32Array(N * 3);
     const seed = new Float32Array(N);
-    const r = rng(1234);
+    const r = prng(1234);
     for (let i = 0; i < N; i++) {
       base[i * 3] = r() * 50; base[i * 3 + 1] = r() * 20; base[i * 3 + 2] = r() * 50; seed[i] = r();
     }
@@ -1404,8 +1407,8 @@ export class World {
           p = mod(p - uCam + size*.5, size) - size*.5 + uCam;
           vec4 mv = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (6. + seed*7.) * (20. / -mv.z);
-          vS = seed; vA = smoothstep(.5, 4., -mv.z);
+          gl_PointSize = min((6. + seed*7.) * (20. / -mv.z), 22.);
+          vS = seed; vA = smoothstep(1.5, 7., -mv.z);
         }`,
       fragmentShader: /* glsl */ `
         uniform float uTime, uDawn, uZone; varying float vS; varying float vA;
@@ -1415,11 +1418,11 @@ export class World {
           float d = length(q * vec2(1.0, 2.0));
           float m = 1. - smoothstep(.2, .3, d);
           vec3 petal = mix(vec3(.74,.5,.58), vec3(.86,.74,.78), fract(vS*5.));
-          vec3 leaf = mix(vec3(.36,.16,.12), vec3(.46,.3,.14), fract(vS*5.));
-          vec3 ash = vec3(.42,.42,.5);
+          vec3 leaf = mix(vec3(.56,.3,.2), vec3(.7,.48,.22), fract(vS*5.));
+          vec3 ash = vec3(.78,.76,.86);
           vec3 col = mix(mix(petal, leaf, smoothstep(.2,.6,uZone)), ash, smoothstep(1.2,1.8,uZone));
           col = mix(col, vec3(.95,.76,.78), uDawn*.6);
-          gl_FragColor = vec4(col, m * vA * .62);
+          gl_FragColor = vec4(col, m * vA * .42); // soft, pale motes: dark opaque discs read as black holes against the bright fog
         }`,
     });
     this.leaves = new THREE.Points(geo, this.leafMat);
@@ -1428,10 +1431,10 @@ export class World {
   }
 
   buildEmbers() {
-    const N = Math.round(380 * this.density);
+    const N = Math.round(210 * this.density);
     const base = new Float32Array(N * 3);
     const seed = new Float32Array(N);
-    const r = rng(99);
+    const r = prng(99);
     for (let i = 0; i < N; i++) {
       base[i * 3] = r() * 60;
       base[i * 3 + 1] = r() * 24;
@@ -1452,12 +1455,12 @@ export class World {
           p = mod(p - uCam + size*.5, size) - size*.5 + uCam;
           vec4 mv = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (2.6 + seed*4.) * uScale * (22. / -mv.z);
-          vA = smoothstep(0., 3., -mv.z) * (0.3 + .7*fract(seed*7. + uTime*.2));
+          gl_PointSize = min((2.4 + seed*3.4) * uScale * (22. / -mv.z), 11.);
+          vA = smoothstep(2.2, 9., -mv.z) * (1. - smoothstep(34., 60., -mv.z)) * (0.3 + .7*fract(seed*7. + uTime*.2)) * step(.38, seed);
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uTint; varying float vA;
-        void main(){ float d = length(gl_PointCoord-.5); float a = 1. - smoothstep(0., .5, d); gl_FragColor = vec4(uTint*1.5, a*a*vA*.8); }`,
+        void main(){ float d = length(gl_PointCoord-.5); float a = 1. - smoothstep(0., .5, d); gl_FragColor = vec4(uTint*1.15, a*a*vA*.55); }`,
     });
     this.embers = new THREE.Points(geo, this.emberMat);
     this.embers.frustumCulled = false;
@@ -1466,8 +1469,8 @@ export class World {
 
   /** fine cold ash drifting down through the beams of light */
   buildAsh() {
-    const N = Math.round(520 * this.density);
-    const base = new Float32Array(N * 3), seed = new Float32Array(N), r = rng(555);
+    const N = Math.round(340 * this.density);
+    const base = new Float32Array(N * 3), seed = new Float32Array(N), r = prng(555);
     for (let i = 0; i < N; i++) { base[i * 3] = r() * 80; base[i * 3 + 1] = r() * 28; base[i * 3 + 2] = r() * 80; seed[i] = r(); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
@@ -1483,8 +1486,8 @@ export class World {
           p = mod(p - uCam + size*.5, size) - size*.5 + uCam;
           vec4 mv = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (1.8 + seed*2.6) * (26. / -mv.z);
-          vA = smoothstep(.6, 5., -mv.z) * (1. - smoothstep(30., 70., -mv.z)) * (.25 + seed*.5);
+          gl_PointSize = min((1.8 + seed*2.6) * (26. / -mv.z), 6.);
+          vA = smoothstep(2., 8., -mv.z) * (1. - smoothstep(30., 70., -mv.z)) * (.25 + seed*.5);
         }`,
       fragmentShader: /* glsl */ `
         varying float vA; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(vec3(.58,.58,.7), (1.-smoothstep(.1,.5,d)) * vA); }`,
@@ -1498,7 +1501,7 @@ export class World {
   /** low spirit-lights drifting at knee height: a different colour each act, they give the ground depth and parallax */
   buildWisps() {
     const N = Math.round(150 * this.density);
-    const base = new Float32Array(N * 3), seed = new Float32Array(N), r = rng(313);
+    const base = new Float32Array(N * 3), seed = new Float32Array(N), r = prng(313);
     for (let i = 0; i < N; i++) { base[i * 3] = r() * 56; base[i * 3 + 1] = r(); base[i * 3 + 2] = r() * 56; seed[i] = r(); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
@@ -1516,7 +1519,7 @@ export class World {
           p.y = uCam.y - 1.5 + 0.2 + seed*3.4 + sin(uTime*.8 + seed*60.)*.35;
           vec4 mv = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (9. + seed*12.) * (22. / -mv.z);
+          gl_PointSize = min((9. + seed*12.) * (22. / -mv.z), 34.);
           float tw = .55 + .45*sin(uTime*(1.1+seed*1.7) + seed*80.);
           vA = smoothstep(1.5, 5., -mv.z) * (1. - smoothstep(22., 30., -mv.z)) * tw * (.35 + seed*.65);
         }`,

@@ -30,22 +30,22 @@ const GradeShader = {
       col.g = texture2D(tDiffuse, uv).g;
       col.b = texture2D(tDiffuse, uv - c*ca).b;
       float v = 1. - smoothstep(.2, .98, r*1.28);
-      col *= mix(1., v, uVignette);
+      col *= mix(vec3(1.), vec3(v), uVignette) * mix(vec3(1.), vec3(.93,.92,1.1), (1. - v) * uVignette); // the dark corners lean indigo, not dead grey
       col = mix(col, vec3(.9,.02,.04)*.8, uHit * smoothstep(.45,1.05,r*1.4) * .7); // damage reads at the screen edges only; the target stays clear
       col *= 1. - uDim*.65;
       // volumetric light: screen-space god rays marched toward the eclipse. Only what is genuinely bright (sky, lamps, FX) shafts through,
       // so the trees and architecture cut it into beams for free
       if (uRays > 0.001) {
-        vec2 dir = (uSun - vUv) * (1./12.); vec2 suv = vUv; vec3 acc = vec3(0.); float wgt = 1.;
-        float jit = hash(vUv*uRes + fract(uTime));
+        int rn = uRes.x < 900. ? 7 : 12; /* phones march fewer steps */ vec2 dir = (uSun - vUv) / float(rn); vec2 suv = vUv; vec3 acc = vec3(0.); float wgt = 1.;
+        float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + fract(uTime*7.)*.618); // interleaved gradient noise: smooth, not glittery
         suv += dir * jit;
         for (int i = 0; i < 12; i++) {
-          suv += dir; vec3 s = texture2D(tDiffuse, suv).rgb;
+          if (i >= rn) break; suv += dir; vec3 s = texture2D(tDiffuse, suv).rgb;
           float sl = dot(s, vec3(.299,.587,.114));
-          acc += s * smoothstep(.55, 1.6, sl) * wgt; wgt *= .93;
+          acc += s * smoothstep(.8, 2.1, sl) * smoothstep(.4, .62, suv.y) * wgt; // only the upper frame feeds the shafts: ground lamps and embers no longer smear into glitter trails // high threshold: sky and lamps shaft, tiny ember sprites do not smear into streaks wgt *= .93;
         }
         float fall = smoothstep(1.3, .0, length(vUv - uSun));
-        col += (acc * (1./12.)) * uRayCol * uRays * (.35 + fall * .9);
+        col += (acc / float(rn)) * uRayCol * uRays * (.45 + fall * 1.15);
       }
       col = mix(col, col*uDomTint + vec3(.02,0.,.06), uDomain*.55);
       col += uFlashColor * uFlash;
