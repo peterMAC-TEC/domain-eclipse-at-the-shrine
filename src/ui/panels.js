@@ -7,6 +7,7 @@ import { INTERLUDES } from '../data/interludes.js';
 import { DEFS, buildScene } from './panel-art.js';
 import { speakerOf, emblem } from '../data/story.js';
 import { emphasise } from './story.js';
+import { portrait } from './portraits.js';
 
 const $ = (id) => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -14,6 +15,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeIO = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(t));
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
 const TRANS = { fade: 0.7, wipe: 0.6, slide: 0.65, iris: 0.8, cut: 0.12 };
+const PORT_ALT = { eyesRen: 'closeRen', eyesKagero: 'closeKagero' };
 const PANE_FRAC = 0.56; // each half of a two-panel spread covers 56% of the screen, so the slanted gutters overlap
 
 export function createPanels({ audio, isPaused = () => false, reduced = () => false, onStart, onEnd } = {}) {
@@ -38,7 +40,8 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
 
   // ---------------------------------------------------------------- scene DOM
   function makePane(spec, split, idx) {
-    const sc = buildScene(spec.scene);
+    // on a tall phone screen a wide eyes-only band would crop the eyes off, so show the whole painted face instead
+    const sc = buildScene(innerWidth / innerHeight < 1.15 && PORT_ALT[spec.scene] || spec.scene);
     const pane = document.createElement('div');
     pane.className = 'pn-pane' + (split ? ` split p${idx}` : '');
     const layers = sc.layers.map((l) => {
@@ -86,7 +89,8 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     const sp = typeof t === 'string' ? null : t, who = sp && speakerOf(sp.who);
     capEl.style.setProperty('--c', who?.color || '#cfc3b8');
     capEl.classList.toggle('speech', !!sp);
-    const plate = who?.name ? `<span class="il-plate"><b class="kj">${emblem(who.emb)}</b><span class="nm">${who.name}</span></span>` : '';
+    const face = who?.name && portrait(sp.who);
+    const plate = who?.name ? `<span class="il-plate${face ? ' face' : ''}"><b class="kj">${face || emblem(who.emb)}</b><span class="nm">${who.name}</span></span>` : '';
     capEl.innerHTML = plate + `<span class="tx">${sp ? '\u201c' + emphasise(sp.text) + '\u201d' : emphasise(t)}</span>`;
     capEl.classList.add('show');
   }

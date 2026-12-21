@@ -60,3 +60,10 @@ body.storytime .place-card { display: none; }
 .interlude.lines .il-skip, .interlude.in .il-skip { animation: ilFade .6s 1s ease forwards; }
 @keyframes ilFade { to { opacity: .9; } }
 @media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .place-card { top: 9%; gap: .35em; } .place-card .pc-em { font-size: 1.1rem; } .place-card .pc-t { font-size: 1.2rem; } body.has-sub .place-card { top: 7%; } }
+
+/* r3: painted speaker portraits replace the emblem tile when the character has a face */
+.il-plate.face { gap: .8em; padding: 0 1.2em 0 0; }
+.il-plate.face .kj { width: 3.5em; height: 3.5em; background: #07040a; border-right: 2px solid var(--c); overflow: hidden; }
+.il-plate .kj.face svg, .il-plate.face .kj svg, .dialogue.sub .who .kj.face svg { width: 100%; height: 100%; display: block; }
+.dialogue.sub .who .kj.face { width: 2.9em; height: 2.9em; background: #07040a; border: 2px solid var(--c); border-radius: 2px; overflow: hidden; vertical-align: middle; }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .il-plate.face .kj { width: 2.8em; height: 2.8em; } .dialogue.sub .who .kj.face { width: 2.3em; height: 2.3em; } }
