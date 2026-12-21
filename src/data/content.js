@@ -81,7 +81,7 @@ export const ACTS = {
     'Hinomori, midnight. A black sun hangs over the mountain, and beneath it, the bell.',
     'Ren wakes to a silent village. By dawn, every face in it will forget its own name for good.',
     'Master Sorai climbed at dusk to ring that bell. Ren heard nothing. Not one stroke.',
-    'At the door, Sorai held Ren’s wrists and said only: remember the hands.',
+    'At the door, Sorai pressed Ren’s wrists, hummed four bars of a lullaby, and said only: remember the hands.',
     'Five signs. One bell. One night.',
   ] },
   rival: { kicker: 'CHAPTER I', title: 'Kagero, the Shadow Heir', shot: 'gate', lines: [
@@ -94,7 +94,7 @@ export const ACTS = {
   beast: { kicker: 'CHAPTER II', title: 'The Fourfold Beast', shot: 'beast', lines: [
     'Kagero’s charm is still warm in his fist. Over Ren’s heart, the old seal begins to burn.',
     { who: 'REN', text: 'It has been quiet all my life. Now something is pushing from the inside.' },
-    'It was never a seal. It was a door, and something has been knocking for seventeen years.',
+    'Under the seal, something has turned over in its sleep. It is not alone.',
     { who: 'BEAST', text: 'WE HAD NAMES ONCE. NOW WE ARE FOUR SOULS, ONE HUNGER. LET US OUT, SMALL FLAME.' },
   ] },
   warden: { kicker: 'CHAPTER III', title: 'The Lantern Warden', shot: 'stair', lines: [
@@ -158,7 +158,7 @@ export const CHAPTERS = [
       { at: 7.3, who: 'REN', text: 'Mother?' },
       { at: 9.9, who: 'FLAME', text: 'I hid you in the ashes, small flame. Sorai only thinks he found you.' },
     ] },
-  { id: 'boon1', kind: 'boon', level: 2, title: 'A Quiet Lantern', line: 'A roadside lantern. Ren sits a moment. Something in his chest is crying, softly. Choose a gift.' },
+  { id: 'boon1', kind: 'boon', level: 2, title: 'A Quiet Lantern', line: 'A roadside lantern. Ren sits a moment, humming four bars of a lullaby he cannot place. Something in his chest answers, softly. Choose a gift.' },
   { id: 'stairGate', kind: 'gate', level: 2, title: 'The Pilgrim’s Road',
     line: 'THREE IN THE MORNING · From the dark below, Kagero’s voice. He is not far behind.',
     lines: [{ at: 4.5, who: 'KAGERO', text: 'Sorai will be kind to you up there. Kindness is how he works. Remember that.' }] },
@@ -242,7 +242,7 @@ export const DIFFICULTY_ALIAS = { wanderer: 'peace', pilgrim: 'mid', penitent: '
 export const CHOICE = {
   kicker: 'THE FOURTH BELL',
   title: 'Sorai kneels in the broken boundary.',
-  text: 'SORAI · I rang it backwards, and it made no sound. After thirty years of grief, that silence was mercy. Ring it now and grief floods every house below. I buried my wife and daughter under this sun. I cannot bury them twice. Strike it alone and I fade with the dark. Offer your hand, and I must live to face the morning. The dawn comes either way. Decide what it costs.',
+  text: 'SORAI · I rang it backwards, and it made no sound. After thirty years of grief, that silence was mercy. Ring it now and grief floods every house below. I buried Shiori and Mio under this sun. I cannot bury them twice. Strike it alone and I fade with the dark. Offer your hand, and I must live to face the morning. The dawn comes either way. Decide what it costs.',
   options: [
     { id: 'bell', pick: 'red', key: '1', sign: 'Palm', name: 'Ring the bell', text: 'Strike the bell alone. Dawn is clean and quiet, and Sorai is gone with the dark he made.' },
     { id: 'mercy', pick: 'guard', key: '3', sign: 'Fist', name: 'Offer your hand', text: 'Ring it together. Sorai lives, and must face the grief he tried to bury. It will not be easy.' },

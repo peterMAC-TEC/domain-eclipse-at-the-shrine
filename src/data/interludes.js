@@ -52,6 +52,10 @@ export const INTERLUDES = {
     beats: [
       { scene: 'sealChest', dur: 3.8, cam: { from: [0, 0, 1.0], to: [0, -0.02, 1.22] }, enter: 'fade', sting: 'hush',
         text: 'Seventeen years ago, Sorai pressed a seal to a child’s chest.' },
+      // interactive: the story holds still until the player presses a palm to the seal and watches it act; only then does the line land
+      { scene: 'sealChest', dur: 5.0, cam: { from: [0, -0.02, 1.22], to: [0, -0.04, 1.36] }, enter: 'cut', sting: 'rumble',
+        hold: { at: 1.1, need: 1.5, prompt: 'Hold: press your palm to the seal' },
+        text: { who: 'REN', text: 'It is warm. Like a hand pressing back from the other side.' } },
       { scene: 'doorKnock', dur: 4.0, cam: { from: [0, 0.02, 1.0], to: [0, -0.01, 1.16] }, enter: 'wipe', sting: 'rumble', fx: 'shake',
         text: 'Behind it, four keepers became one hunger. One kept the latch.' },
       { scene: 'keyRen', dur: 3.8, cam: { from: [0, 0.03, 1.12], to: [0, -0.01, 1.0] }, enter: 'iris', sting: 'reveal',
@@ -65,8 +69,8 @@ export const INTERLUDES = {
     beats: [
       { scene: 'lanternStair', dur: 3.8, cam: { from: [0, 0.04, 1.0], to: [0, -0.02, 1.16] }, enter: 'fade', sting: 'hush',
         text: 'The Warden kept this stair for a promise: an end to all grief.' },
-      { scene: 'graveSorai', dur: 4.2, cam: { from: [-0.02, 0, 1.15], to: [0.02, 0, 1.0] }, enter: 'wipe', sting: 'ink',
-        text: 'Sorai buried his family once. He swore no one would weep again.' },
+      { scene: 'graveSorai', dur: 5.3, cam: { from: [-0.02, 0, 1.15], to: [0.02, 0, 1.0] }, enter: 'wipe', sting: 'ink',
+        text: 'Sorai buried a wife and a daughter in one week. He swore no one would weep like that again.' },
       { scene: 'hollowStair', dur: 3.9, cam: { from: [0.02, 0.01, 1.0], to: [-0.02, 0, 1.14] }, enter: 'slide', sting: 'betrayal',
         text: 'But the dead never return from the dark. Only the living forget.' },
     ],
@@ -109,8 +113,8 @@ export const INTERLUDES = {
         text: 'The Abbot is broken. The bell hangs still beneath the black sun.' },
       { scene: 'soraiKneel', dur: 3.8, cam: { from: [0.03, 0, 1.14], to: [-0.02, 0, 1.0] }, enter: 'wipe', sting: 'ink',
         text: { who: 'SORAI', text: 'Ring it, and grief returns to every house below.' } },
-      { scene: 'closeSorai', dur: 3.8, cam: { from: [-0.02, 0, 1.0], to: [0.02, 0, 1.12] }, enter: 'fade', sting: 'hush',
-        text: { who: 'SORAI', text: 'I only wanted them to stop hurting. Was that so wrong?' } },
+      { scene: 'closeSorai', dur: 6.6, cam: { from: [-0.02, 0, 1.0], to: [0.02, 0, 1.12] }, enter: 'fade', sting: 'hush',
+        text: { who: 'SORAI', text: 'Mio would not sleep without her persimmon song. I have lost the second verse. Thirty years, and I cannot finish a lullaby.' } },
       { split: [
           { scene: 'bellStrike', cam: { from: [0, 0, 1.0], to: [0.02, 0, 1.12] } },
           { scene: 'handOpen', cam: { from: [0, 0, 1.12], to: [-0.02, 0, 1.0] } },
@@ -125,8 +129,8 @@ export const INTERLUDES = {
     beats: [
       { scene: 'dawnBell', dur: 4.2, cam: { from: [0, 0.02, 1.0], to: [0, 0, 1.14] }, enter: 'fade', sting: 'toll',
         text: 'One strike. The black sun cracks, and light comes home.' },
-      { scene: 'ashFade', dur: 4.4, cam: { from: [0.02, 0, 1.12], to: [-0.01, 0, 1.0] }, enter: 'iris', sting: 'dawn',
-        text: { who: 'REN', text: 'Goodbye, Master. I will remember for both of us.' } },
+      { scene: 'ashFade', dur: 5.0, cam: { from: [0.02, 0, 1.12], to: [-0.01, 0, 1.0] }, enter: 'iris', sting: 'dawn',
+        text: { who: 'REN', text: 'Goodbye, Master. I kept the second verse. I will sing it to the valley for you.' } },
       { scene: 'dawnNames', dur: 5.2, cam: { from: [0.02, 0, 1.12], to: [-0.01, 0, 1.0] }, enter: 'wipe', sting: 'dawn',
         text: 'Mrs. Aoi looked up from her door. Tomo, holding a paper kite, said one word: Ren.' },
       { scene: 'closeRen', dur: 4.0, cam: { from: [0, 0, 1.12], to: [0, 0, 1.0] }, enter: 'fade', sting: 'dawn',
@@ -140,8 +144,8 @@ export const INTERLUDES = {
     beats: [
       { scene: 'twoHands', dur: 4.4, cam: { from: [0.02, 0.01, 1.1], to: [-0.01, 0, 1.0] }, enter: 'fade', sting: 'swell',
         text: 'Two hands on one rope. The bell rings across the valley.' },
-      { scene: 'dawnRoad', dur: 4.4, cam: { from: [-0.02, 0, 1.0], to: [0.02, 0, 1.12] }, enter: 'wipe', sting: 'dawn',
-        text: { who: 'SORAI', text: 'I forgot that grief is the shape love leaves behind.' } },
+      { scene: 'dawnRoad', dur: 6.0, cam: { from: [-0.02, 0, 1.0], to: [0.02, 0, 1.12] }, enter: 'wipe', sting: 'dawn',
+        text: { who: 'REN', text: 'The second verse: the persimmon keeps the sun till morning. You sang it over my bed every night.' } },
       { scene: 'dawnNames', dur: 5.2, cam: { from: [0.02, 0, 1.12], to: [-0.01, 0, 1.0] }, enter: 'wipe', sting: 'dawn',
         text: 'Mrs. Aoi looked up from her door. Tomo, holding a paper kite, said one word: Ren.' },
     ],

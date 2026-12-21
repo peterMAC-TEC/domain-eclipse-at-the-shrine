@@ -69,3 +69,18 @@ body.panel-il #hud, body.panel-il .ascent, body.panel-il .story-obj, body.panel-
 .panels.reduced .pn-cap.show, .panels.reduced .pn-cap.show .tx { animation: none; opacity: 1; -webkit-mask: none; mask: none; }
 .panels.reduced .pn-tag.show { animation: none; opacity: 1; }
 .panels.reduced .pn-bar { transition: none; }
+
+/* interactive beat: hold a palm to the seal until it acts */
+.pn-seal { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 50% 44%, #fff4d6 0, rgba(255, 190, 110, .75) 14%, rgba(255, 110, 40, .28) 38%, transparent 66%); }
+.pn-hold { position: absolute; left: 50%; bottom: calc(13vh + 2.6vh); translate: -50% 0; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .7em; pointer-events: none; opacity: 0; --p: 0; }
+.pn-hold.on { opacity: 1; animation: pnHoldIn .6s cubic-bezier(.3, .7, .2, 1) both; }
+.pn-hold.done { opacity: 0; transition: opacity .45s ease; animation: none; }
+.pn-hold svg { width: clamp(76px, 14vmin, 112px); height: auto; overflow: visible; filter: drop-shadow(0 0 14px rgba(255, 170, 90, .55)); }
+.pn-hold .bg { fill: rgba(6, 4, 8, .55); stroke: rgba(255, 226, 170, .28); stroke-width: 3; }
+.pn-hold .fg { fill: none; stroke: #ffd596; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p)); transform: rotate(-90deg); transform-origin: 50% 50%; }
+.pn-hold .palm { fill: none; stroke: #f3ebe2; stroke-width: 5; stroke-linecap: round; }
+.pn-hold span { padding: .4em 1.2em; font: 600 .66rem/1.4 var(--sans, sans-serif); letter-spacing: .26em; text-transform: uppercase; color: #ffe9c4; background: rgba(6, 4, 8, .72); border-radius: 99px; text-shadow: 0 1px 8px #000; }
+.pn-hold.on svg { animation: pnBeat 1.3s ease-in-out infinite; }
+@keyframes pnHoldIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pnBeat { 50% { transform: scale(1.06); } }
+.panels.reduced .pn-hold.on svg { animation: none; }
