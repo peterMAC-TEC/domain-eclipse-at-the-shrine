@@ -28,7 +28,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     document.body.insertAdjacentHTML('beforeend', DEFS);
     root = document.createElement('div');
     root.id = 'panels'; root.className = 'panels'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-live', 'polite'); root.setAttribute('aria-label', 'Story');
-    root.innerHTML = '<div class="pn-stage"></div><div class="pn-grain"></div><div class="pn-vig"></div><div class="pn-speed"></div><div class="pn-flash"></div>'
+    root.innerHTML = '<div class="pn-stage"></div><div class="pn-grade"></div><div class="pn-halo"></div><div class="pn-grain"></div><div class="pn-vig"></div><div class="pn-speed"></div><div class="pn-flash"></div>'
       + '<i class="pn-bar top"></i><i class="pn-bar bot"></i><div class="pn-tag"><small></small><b></b></div><div class="pn-cap" aria-hidden="false"></div>'
       + '<i class="pn-prog"><b></b></i><span class="il-skip">Tap or press any key to skip</span>';
     document.body.appendChild(root);
