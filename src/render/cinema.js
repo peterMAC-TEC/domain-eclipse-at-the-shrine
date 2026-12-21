@@ -256,11 +256,12 @@ export const SCENES = {
     shots: [
       // anticipation: first person, hands crossed, the lens tightens, the world holds its breath
       A(0, 0.5, { fp: true, lens: [62, 54], roll: [0, 2], sway: 0.004 }),
-      // Ren from behind, arms crossed, the Abbot looming
-      A(0.5, 1.1, { cam: [[1.5, 1.45, -179.4], [1.0, 1.5, -178.4]], look: [[0, 1.4, -176], [0, 1.5, -176]], lens: [38, 34], roll: [5, 3], sway: 0.006,
+      // LOW WIDE (no close-up on the seated Abbot): the camera lies in the dust behind Ren. His crossed-arms silhouette fills the
+      // lower frame, the Abbot sits dead centre on the dais, the bell pavilion hangs to the right and the black sun burns above them all
+      A(0.5, 1.1, { cam: [[-2.4, 0.45, -172.6], [-2.0, 0.5, -173.2]], look: [[1.6, 4.6, -187], [1.8, 4.9, -187]], lens: [40, 36], roll: [4, 2.5], sway: 0.006,
         a: { ren: { p: [0, -176], face: 180, m: 'idle', vis: true } }, cues: [{ k: 0.0, do: 'move', name: 'domain' }, { k: 0.1, do: 'flash', color: 0xffffff, v: 0.15 }] }),
-      // the mask, extreme close-up, dutch angle, creeping in
-      A(1.1, 1.65, { cam: [[0.9, 4.3, -183.6], [0.45, 4.25, -184.8]], look: [[0, 4.2, -188], [0, 4.2, -188]], lens: [52, 64], roll: [-8, -12], sway: 0.004 }),
+      // the same lens, a slow push as the seal blooms: bell, Abbot and eclipse locked in one frame
+      A(1.1, 1.65, { cam: [[-2.0, 0.5, -173.2], [-1.4, 0.55, -175]], look: [[1.8, 4.9, -187], [2.4, 5.4, -187]], lens: [36, 32], roll: [2.5, 1], sway: 0.004 }),
       // impact: freeze-frame inside the shatter; the camera whips around the body
       A(1.65, 2.15, { orbit: { c: [0, -188], r: [5.5, 9], a: [-20, 150], y: [3, 5.5], ly: 3.3 }, lens: [30, 48], roll: [10, 0], ease: 'out', whip: 1 }),
       // reaction: a slow rising pull-back as the light breaks over the summit

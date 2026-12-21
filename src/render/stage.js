@@ -17,6 +17,8 @@ const RAD = Math.PI / 180;
 const camY = (z) => terrainY(z) + 1.65;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.0, abbot: 3.6, rival: 2.6 };
+// the Abbot is measured while hunched on the dais, but stands over 8 m tall (with the rising aura) once he wakes: never frame him smaller than this
+const BODY_MIN = { abbot: 8.2 };
 const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
 
 /** Where the camera stands (z) and where the foe stands (z) for the current chapter. */
@@ -818,26 +820,70 @@ export class Stage {
     if (Math.abs(b.k - was) > 1e-4 || b.k > 0.001) { const h = `${(b.k * 10.5).toFixed(2)}%`; b.top.style.height = h; b.bottom.style.height = h; }
   }
 
+  /** Real world-space bounds of the foe (cached per boss): { h, w, cy } measured from its meshes, falling back to the AIM table. */
+  foeBounds() {
+    const key = this.foeKey, g = this.foe?.group;
+    if (!g) return { h: 2, w: 2, cy: 1 };
+    this._fb ||= {};
+    const c = this._fb[key];
+    if (c && c.g === g) return c;
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3(), mb = new THREE.Box3();
+    g.traverse((o) => { if (!o.isMesh || !o.visible || o.isSprite) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.transparent || m.depthWrite === false || m.blending === THREE.AdditiveBlending)) return; mb.setFromObject(o); if (isFinite(mb.min.y)) b.union(mb); });
+    const fb = { g, h: AIM[key] || 2, w: (AIM[key] || 2) * 0.9, cy: (AIM[key] || 2) * 0.5, measured: false };
+    if (isFinite(b.min.y) && isFinite(b.max.y) && b.max.y - b.min.y > 0.5) {
+      fb.h = Math.max(b.max.y - b.min.y, BODY_MIN[key] || 0); fb.w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); fb.cy = (b.max.y + b.min.y) / 2 - this.foePos.y; fb.cy = Math.max(fb.cy, fb.h * (BODY_MIN[key] ? 0.5 : 0)); fb.measured = true;
+    }
+    return (this._fb[key] = fb);
+  }
+
+  /** Test helper: the first solid scenery mesh between the camera and the foe's chest (null = clear line of sight). */
+  sightBlocked() {
+    if (!this.foe) return null;
+    const from = this.camera.position, to = this.foe.group.position.clone(); to.y += this.foeBounds().h * 0.55;
+    const dir = to.clone().sub(from), dist = dir.length(); dir.normalize();
+    const rc = new THREE.Raycaster(from, dir, 0.2, dist - 0.5);
+    const solids = [];
+    this.scene.traverse((o) => {
+      if (!o.isMesh || !o.visible || o.isSprite || o.isPoints || o.isLine) return;
+      for (let q = o.parent; q; q = q.parent) if (!q.visible) return;
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!mat || mat.transparent || mat.depthWrite === false || mat.colorWrite === false) return;
+      for (let q = o; q; q = q.parent) if (q === this.foe.group) return;
+      solids.push(o);
+    });
+    const hit = rc.intersectObjects(solids, false)[0];
+    return hit ? { name: hit.object.name || hit.object.parent?.name || hit.object.type, d: +hit.distance.toFixed(1), of: +dist.toFixed(1) } : null;
+  }
+
   /** Boss entrance shot (runs while game.introUntil is in the future). Sets pos/look/lens/roll; false if it cannot be framed. */
   bossIntroShot(pos, look, game) {
     const dur = Math.max(0.5, game.bossIntro || 2.3), t = clamp(game.t - (game.introUntil - dur), 0, dur), k = t / dur;
-    const h = AIM[this.foeKey] || 2, fp = this.foePos;
+    const fb = this.foeBounds(), fp = this.foePos, H = Math.max(1.5, fb.h), W = Math.min(fb.w, H * 0.95);
     const cz = station(game).cam, flat = this.v.set(0 - fp.x, 0, cz - fp.z);
     if (flat.lengthSq() < 0.01) return false;
     flat.normalize();
-    // angle round the boss (from the player's side), distance and height all ease together: wide and low, then in on the face
-    const e = ease(k), e2 = ease(clamp((k - 0.35) / 0.65));
-    const a = lerp(-0.62, 0.34, e) * (this.foeKey === 'beast' ? 1.2 : 1), d = lerp(h * 3.9 + 3, h * 1.55 + 1.1, e2);
+    // FRAME FROM THE REAL BODY: D is the distance at which the whole creature (with a margin) fits the lens both ways, so no boss
+    // can fill the frame with a belly or a pair of legs; the dolly starts wide and low (full silhouette, heroic angle), then
+    // drifts up and in to the head and shoulders - never closer than a bust shot.
+    const lens = lerp(32, 38, ease(clamp((k - 0.35) / 0.65))), tv = Math.tan(lens * RAD / 2), asp = this.camera.aspect || 1.78;
+    const D = Math.max(H * 1.22 / 2 / tv, W * 1.12 / 2 / (tv * asp));
+    const e = ease(k), e2 = ease(clamp((k - 0.3) / 0.7));
+    // the Abbot's court is walled by the torii gate at z -174: his dolly starts wide on the left INSIDE the arena (never through the gate pillars)
+    const abbot = this.foeKey === 'abbot';
+    const a = lerp(abbot ? -1.1 : -0.62, 0.3, e) * (this.foeKey === 'beast' ? 1.15 : 1), d = lerp(D * (abbot ? 1.0 : 1.28), D * 0.9, e2);
     const base = Math.atan2(flat.x, flat.z);
     const gy = fp.y;
-    pos.set(fp.x + Math.sin(base + a) * d, gy + lerp(0.35, h * 0.92, e2), fp.z + Math.cos(base + a) * d);
-    look.set(fp.x, gy + lerp(h * 0.6, h * 0.98, e2), fp.z);
+    pos.set(fp.x + Math.sin(base + a) * d, gy + lerp(H * 0.16, H * 0.6, e2), fp.z + Math.cos(base + a) * d);
+    look.set(fp.x, gy + lerp(fb.cy * 0.95, H * 0.66, e2), fp.z);
+    // keep the Abbot's camera inside his arena, behind the torii gate (z -174), however tall and narrow the screen
+    if (abbot && pos.z > -177.5) { const f = (-177.5 - fp.z) / (pos.z - fp.z); pos.x = fp.x + (pos.x - fp.x) * f; pos.z = -177.5; }
     // STINGER: as the dolly lands on the face the name card hits - a lens punch, a white-gold flash, a beat of slow-motion and a thud
     const ik = game.introUntil;
     if (this._stingK !== ik) { this._stingK = ik; this._stung = false; }
     if (!this._stung && k >= 0.52) { this._stung = true; this.flashScreen(0xfff0c8, 0.22); this.kickShake(0.35 * (this.reduced ? 0.3 : 1)); this.slowMo(0.45, 0.3); this.fovKick = Math.max(this.fovKick || 0, 7); }
     const punch = this.reduced ? 0 : Math.max(0, 1 - Math.abs(k - 0.55) / 0.12) * 5;
-    this.cineLens = lerp(30, 40, e2) + punch; this.lensBase = 0;
+    this.cineLens = lens + punch; this.lensBase = 0;
     this.cineRoll = lerp(-3.5, 0, e) * Math.PI / 180 + (k > 0.5 && k < 0.7 ? Math.sin((k - 0.5) * 15.7) * 0.012 : 0);
     return true;
   }
