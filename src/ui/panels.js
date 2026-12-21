@@ -131,7 +131,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
   function applyTransition(r) {
     const shot = r.cur, k = clamp((r.t - r.enterAt) / r.tdur), e = easeOut(k), el = shot.el;
     el.style.opacity = ''; el.style.clipPath = ''; el.style.transform = '';
-    if (k >= 1) { if (r.prev) { r.prev.el.remove(); r.prev = null; } return; }
+    if (k >= 1) { if (r.prev) { r.prev.el.remove(); r.prev = null; } shot.panes.forEach((p) => { p.el.style.transform = ''; p.el.style.opacity = ''; }); return; }
     switch (r.trans) {
       case 'wipe': { const x = lerp(-18, 118, e); el.style.clipPath = `polygon(0 0, ${x}% 0, ${x - 16}% 100%, 0 100%)`; break; }
       case 'slide': el.style.transform = `translate3d(${(1 - e) * 100}%,0,0)`; if (r.prev) r.prev.el.style.transform = `translate3d(${-e * 22}%,0,0)`; break;
