@@ -254,6 +254,8 @@ const SCENES = {
   closeRen() { return closeUp('REN', 'gold', { tear: true }); },
   closeKagero() { return closeUp('KAGERO', 'cyan', { rain: true }); },
   closeSorai() { return closeUp('SORAI', 'violet', {}); },
+  // the Warden, lit only by one paper lantern he keeps for a woman a hundred years gone
+  closeWarden() { const s = closeUp('WARDEN', 'jade', {}); s.layers.splice(2, 0, L(.5, glow(1180, 470, 340, 'jade', .55) + `<path d="M1120 330 q60 -40 120 0 v140 q-60 30 -120 0Z" fill="#d8ffe6" opacity=".82"/><path d="M1120 330 q60 -40 120 0" fill="none" stroke="#40ff9a" stroke-width="6"/>`)); return s; },
   mountainBell() {
     const H = 1350; const r = rnd(41);
     let path = ''; const pts = [[260, 1250], [900, 1180], [520, 1060], [1000, 960], [640, 860], [980, 760], [760, 660], [920, 560], [800, 470]];
