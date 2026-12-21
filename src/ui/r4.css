@@ -1,0 +1,38 @@
+/* R4 UI: phones get a thin, safe-area-aware letterbox (the world fills the screen), boss plates shrink so the boss stays visible,
+   the hex/ward overlay steps aside during intros, and the hands/sign legend stays off the fight view until needed. */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --bar-t: 12vh; --bar-b: 12vh; }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) {
+  :root { --bar-t: calc(var(--sat) + 16px); --bar-b: calc(var(--sab) + 50px); }
+  /* act interludes + comic panels + cinebars + letterbox: slim bars, skip pill rides inside the bottom bar */
+  .interlude::before { height: var(--bar-t); } .interlude::after { height: var(--bar-b); }
+  @keyframes ilBars { from { height: 30vh; } }
+  .interlude #il-text { bottom: calc(var(--bar-b) + 12px); }
+  .interlude .il-skip, .panels .il-skip { bottom: calc(var(--sab) + 12px); font-size: .56rem; padding: .35em .9em; }
+  .pn-bar.top { height: var(--bar-t); } .pn-bar.bot { height: var(--bar-b); }
+  .pn-tag { top: calc(var(--bar-t) + 8px); } .pn-cap { bottom: calc(var(--bar-b) + 10px); }
+  body.cine .cinebars i, body.cinematic .letterbox { height: calc(var(--sat) + 22px); }
+  body.cine .cinebars i:last-child, body.cinematic .letterbox.bottom { height: calc(var(--sab) + 30px); }
+  body.cinematic .dialogue, body.sub-bars.has-sub .dialogue.sub { bottom: calc(var(--sab) + 44px) !important; }
+  body.cinematic .belt, body.cine .belt { bottom: calc(var(--sab) + 40px); }
+  .exec-skip { bottom: calc(var(--sab) + 40px); right: 12px; }
+  body.cine .cue.exec { top: calc(var(--sat) + 30px); }
+  /* boss name plate: a slim strip low in the frame, no band, emblem and epithet off */
+  .title-card.boss, body.bossintro .title-card.boss { top: auto !important; bottom: calc(var(--sab) + 120px) !important; transform: none; padding: 0 5vw; }
+  body.running:not(.has-sub):not(.cinematic):not(.storytime) .title-card.boss { top: auto !important; transform: none; }
+  .title-card.boss strong { font-size: clamp(1.25rem, 6.4vw, 1.7rem); letter-spacing: .07em; }
+  .title-card.boss small { font-size: .6em; margin-bottom: 4px; }
+  .title-card.boss strong::after { margin-top: 8px; width: 80px; }
+  .title-card.boss .tc-emblem, .title-card.boss .tc-epithet { display: none; }
+  .title-card.boss .tc-band { top: -14px; bottom: -16px; opacity: .55; }
+}
+/* hex/ward overlay and sign legend: out of the way for intros; legend only when the tutorial/coach asks for it */
+body.bossintro .coach, body.bossintro .toasts, body.bossintro .ward, body.bossintro .hex, body.bossintro [class*="hex"], body.bossintro .sigil-ring, body.bossintro .shrine-ring { opacity: 0 !important; visibility: hidden; transition: opacity .2s; }
+body.running:not(.tutorial):not(.practice) .sign-legend, body.running:not(.tutorial):not(.practice) .legend, body.running:not(.tutorial):not(.practice) .hands-legend { display: none !important; }
+/* phone telegraph: one clean line, sign icon + its name, nothing clipped */
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) {
+  body.running .cue .cue-sign { transform: none !important; width: auto !important; height: auto !important; margin: 0 !important; display: flex !important; align-items: center; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+  body.running .cue .cue-sign svg { width: 30px !important; height: 30px !important; flex: none; }
+  body.running .cue .cue-sign b, body.running .cue .cue-sign small { display: none !important; }
+  body.running .cue .cue-sign em { font-style: normal; font: 700 .68rem var(--hud, sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--hue, #ffd9a0); white-space: nowrap; }
+  body.running .cue strong { font-size: .95rem !important; line-height: 1.1; }
+}
