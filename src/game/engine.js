@@ -560,7 +560,12 @@ export class Game {
   /** Sidestep one lane. Gives brief invulnerability; a late dodge is a Perfect Dodge. */
   dodge(dir) {
     if (this.status !== 'fight') return false;
-    if (this.t < this.dodgeCd) { this.lastFail = 'dodge'; return false; }
+    if (this.t < this.dodgeCd) {
+      // input buffer: a sidestep tapped a hair before the last one has recovered still goes through the moment it is ready
+      if (this.dodgeCd - this.t <= 0.2) { this.bufDodge = { dir, until: this.t + 0.2 }; return false; }
+      this.lastFail = 'dodge'; return false;
+    }
+    this.bufDodge = null;
     this.lane = Math.max(-1, Math.min(1, this.lane + dir));
     this.dodgeAt = this.t;
     this.dodgeUntil = this.t + DODGE_IFRAMES;
@@ -761,13 +766,18 @@ export class Game {
   takeHit(attackKey, base, source) {
     if (!this.lastHitBy || this.lastHitBy.attack !== ATTACKS[attackKey]?.name) this.lastHitBy = { attack: ATTACKS[attackKey]?.name || 'a strike', by: this.foe?.name || '', hint: ATTACKS[attackKey]?.hint || '' };
     if (source === 'boss' && this.chapter.kind === 'boss') this.brain.observe(attackKey, 'hit');
-    const dmg = Math.round(base * this.diff.taken * this.stats.armor);
+    let dmg = Math.round(base * this.diff.taken * this.stats.armor);
+    // LAST STAND: the first blow in a fight that would kill you from a healthy bar leaves you on a sliver instead.
+    // A death should feel earned over several mistakes, never like one unlucky hit out of nowhere. Once per attempt.
+    const lastStand = this.enc && !this.enc.stood && this.health - dmg <= 0 && this.health > this.stats.maxHealth * 0.2 && ['boss', 'waves'].includes(this.chapter?.kind);
+    if (lastStand) { this.enc.stood = true; dmg = this.health - Math.max(4, Math.round(this.stats.maxHealth * 0.05)); this.run.lastStands = (this.run.lastStands || 0) + 1; }
     this.health = Math.max(0, this.health - dmg);
     this.run.hits++;
     if (this.enc) this.enc.hits++;
     const ak = ATTACKS[attackKey];
     this.lastHit = ak && !ak.unblockable && !ak.perfectOnly && dmg > 0 ? { t: this.t, dmg, attack: attackKey, source } : null;
     this.emit('hit', { attack: attackKey, dmg, source });
+    if (lastStand) { this.energy = Math.min(100, this.energy + 40); this.emit('lastStand', { hp: this.health }); }
     // a hit during the Domain's startup breaks it: the Seal is spent
     if (this.domainActive && !this.domainBound && this.chapter.id !== 'final') {
       this.domainUntil = 0;
@@ -868,6 +878,7 @@ export class Game {
 
   stepFight(dt) {
     this.t += dt;
+    if (this.bufDodge) { const b = this.bufDodge; if (this.t > b.until) this.bufDodge = null; else if (this.t >= this.dodgeCd) { this.bufDodge = null; this.dodge(b.dir); } }
     if (this.buffered) { const b = this.buffered; if (this.t > b.until) this.buffered = null; else if (!this.blockedReason(b.key)) { this.buffered = null; const ch0 = this.chapter; this.cast(b.key); if (this.status !== 'fight' || this.chapter !== ch0) return; } }
     this.stepLines();
     this.stepHeart(dt);

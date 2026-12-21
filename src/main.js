@@ -167,6 +167,7 @@ function route(type, payload) {
     case 'strikeNear': if (game.chapter?.kind === 'boss') { audio.play('strikeNear', payload); const b = document.body; b.classList.remove('windup'); void b.offsetWidth; b.classList.add('windup'); clearTimeout(route.wt); route.wt = setTimeout(() => b.classList.remove('windup'), 480); } break;
     case 'heartbeat': audio.play('heartbeat', payload); break;
     case 'lateGuard': audio.play('lateGuard', payload); hud.toast(`Late guard · -${payload.back} saved`, 'good'); noteFeel('late'); break;
+    case 'lastStand': audio.play('lastStand', payload); hud.toast('Not yet · one breath left', 'good'); noteFeel('lastStand'); break;
     case 'wraithSpawn': audio.play('wraithSpawn'); break;
     case 'wraithDown': audio.play('wraithDown'); break;
     case 'shieldBreak': audio.play('shieldBreak'); hud.toast('Shield shattered', 'good'); break;

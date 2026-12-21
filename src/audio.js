@@ -1054,6 +1054,16 @@ export class GameAudio {
           this.thump(70, 38, 0.16, g, t + 0.12, 0.05);
           this.thump(58, 34, 0.2, g * 0.75, t + 0.38, 0.05); }
         break;
+      case 'lastStand':
+        // the blow that should have ended it: everything drops out, a deep heart-thump, then one bright breath of bell
+        this.duck(0.3, 0.9);
+        this.thump(52, 28, 0.5, 0.7);
+        this.thump(64, 30, 0.35, 0.5, t + 0.3, 0.05);
+        this.hiss({ dur: 0.5, f: 600, f2: 3400, q: 0.8, gain: 0.16, type: 'bandpass', attack: 0.35 });
+        this.tone({ f: 880, dur: 1.1, gain: 0.1, attack: 0.02, send: 0.5, delay: 0.55 });
+        this.tone({ f: 1320, dur: 0.9, gain: 0.06, attack: 0.02, send: 0.5, delay: 0.6 });
+        this.caption('Not yet');
+        break;
       case 'lateGuard':
         // the Shield caught most of it: a muffled block, no bell
         this.duck(0.8, 0.1);

@@ -38,4 +38,11 @@ assert.ok(g.health > 60, 'perfect block heals');
 ev.length = 0; g.health = g.stats.maxHealth; run(3); assert.equal(count('heartbeat'), 0);
 g.health = 10; g.lastHit = null; run(4, () => { g.health = 10; }); const hb = count('heartbeat');
 assert.ok(hb >= 3 && hb <= 5, 'heartbeat ~1/s, got ' + hb);
+
+// 5. last stand: the first lethal blow from a healthy bar leaves a sliver, once per attempt; a weak bar still dies
+g.enc.stood = false; g.health = g.stats.maxHealth; ev.length = 0;
+g.takeHit('cleave', 400, 'boss');
+assert.ok(g.health > 0 && g.health <= 10, 'survives on a sliver, hp ' + g.health); assert.equal(count('lastStand'), 1);
+g.takeHit('cleave', 400, 'boss');
+assert.equal(count('lastStand'), 1, 'only once per attempt');
 console.log('feel ok');
