@@ -64,6 +64,47 @@ export const SCULPTS = {
       s.ellipsoid([0.3, -0.25, -0.05], [0.12, 0.4, 0.3], { op: 'paint', color: EMBER, mirror: true });
     },
   },
+  // jointed legs: the upper part hangs from the shoulder/hip pivot, the lower part from the elbow / hock (see Beast in actors.js)
+  'beast.legFu': {
+    res: 48,
+    build(s) {
+      s.capsule([0, 0.05, 0], [0, -0.62, 0.06], 0.38, 0.25, { color: FUR });
+      s.ellipsoid([0, -0.2, 0.12], [0.3, 0.38, 0.28], { color: FUR, k: 0.2 }); // forearm muscle
+      s.sphere([0, -0.62, 0.06], 0.26, { color: FUR_D, k: 0.1 }); // elbow
+    },
+  },
+  'beast.legFl': { // origin: elbow
+    res: 48,
+    build(s) {
+      s.capsule([0, 0, 0], [0, -0.52, -0.02], 0.23, 0.17, { color: FUR_D, k: 0.14 });
+      s.ellipsoid([0, -0.68, 0.07], [0.28, 0.15, 0.34], { color: FUR_D, k: 0.12 });
+      for (const c of [-1, 0, 1]) {
+        s.sphere([c * 0.13, -0.72, 0.3], 0.085, { color: FUR_D, k: 0.06 });
+        s.cone([c * 0.13, -0.74, 0.36], 0.05, 0.22, { color: CLAW, k: 0, rot: [PI / 2 + 0.35, 0, 0] });
+      }
+      s.torus([0, -0.38, -0.03], 0.2, 0.035, { op: 'paint', color: EMBER });
+    },
+  },
+  'beast.legBu': {
+    res: 52,
+    build(s) {
+      s.ellipsoid([0, -0.18, -0.02], [0.42, 0.6, 0.5], { color: FUR_D });
+      s.capsule([0, -0.45, -0.05], [0, -0.88, -0.26], 0.27, 0.18, { color: FUR_D, k: 0.16 });
+      s.sphere([0, -0.88, -0.26], 0.2, { color: FUR_D, k: 0.1 }); // hock
+      s.ellipsoid([0.3, -0.25, -0.05], [0.12, 0.4, 0.3], { op: 'paint', color: EMBER, mirror: true });
+    },
+  },
+  'beast.legBl': { // origin: hock
+    res: 44,
+    build(s) {
+      s.capsule([0, 0, 0], [0, -0.36, 0.26], 0.17, 0.15, { color: FUR_D, k: 0.1 });
+      s.ellipsoid([0, -0.42, 0.38], [0.26, 0.14, 0.32], { color: FUR_D, k: 0.1 });
+      for (const c of [-1, 0, 1]) {
+        s.sphere([c * 0.12, -0.45, 0.59], 0.08, { color: FUR_D, k: 0.05 });
+        s.cone([c * 0.12, -0.47, 0.65], 0.045, 0.2, { color: CLAW, k: 0, rot: [PI / 2 + 0.35, 0, 0] });
+      }
+    },
+  },
   'beast.head': {
     res: 56,
     build(s) {

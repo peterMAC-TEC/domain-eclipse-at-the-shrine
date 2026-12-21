@@ -532,10 +532,18 @@ export class Beast extends Actor {
     this.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
       const pv = new THREE.Group();
       pv.position.set(sx * 0.82, 0.1, sz > 0 ? 0.95 : -1.35);
-      const leg = part(sz > 0 ? 'beast.legF' : 'beast.legB');
+      // two segments: the upper hangs from the shoulder/hip, the lower from the elbow/hock, so each leg flexes
+      const front = sz > 0;
+      const leg = part(front ? 'beast.legFu' : 'beast.legBu');
       leg.scale.x = sx; // mirror the left side
       pv.add(leg);
-      pv.userData = { sx, sz };
+      const joint = new THREE.Group();
+      joint.position.set(0, front ? -0.62 : -0.88, front ? 0.06 : -0.26);
+      const low = part(front ? 'beast.legFl' : 'beast.legBl');
+      low.scale.x = sx;
+      joint.add(low);
+      pv.add(joint);
+      pv.userData = { sx, sz, joint };
       this.torso.add(pv);
       return pv;
     });
@@ -677,6 +685,9 @@ export class Beast extends Actor {
       const lift2 = ls.step(Math.max(0, Math.cos(g + ph)) * 0.16 * amp + (front && key === 'descent' ? p * 0.35 : 0), dt);
       l.rotation.x = rot;
       l.position.y = 0.1 + lift2;
+      // the carpus / hock folds as the paw lifts and when the leg rears, and counter-rotates so a planted paw stays flat
+      const j = l.userData.joint;
+      j.rotation.x = (front ? 1 : -1) * 0 + lift2 * 3.4 - rot * (front ? 0.55 : 0.7) + Math.max(0, -rot) * 0.9 + (front ? 0 : 0.12);
     });
     // ---- head: leads the weight, lags the torso; jaw pants
     // overlap: the head and neck follow the torso a beat late (a slow spring chases the body angle, and the gap is
