@@ -5,9 +5,12 @@ import { Spring } from './motion.js';
 /** underdamped follow: reaches the target as fast as damp(rate) but settles with a little overshoot, so poses "land" */
 const spr = (sp, target, rate, dt, z = 0.74) => { sp.k = (rate * 1.15) ** 2; sp.c = 2 * z * Math.sqrt(sp.k); return sp.step(target, dt); };
 
-const SKIN = 0x93704f;
+const SKIN = 0x8c7058; // a little less saturated than before: it read orange under the warm key
 const SEGS = [0.042, 0.03, 0.024];
-const FINGER_LEN = [1, 1.1, 1.0, 0.8]; // index, middle, ring, pinky
+const FINGER_LEN = [0.94, 1.06, 0.97, 0.74]; // index, middle, ring, pinky (real hand proportions)
+const REST = [0.2, 0.3, 0.22]; // relaxed knuckle / mid / tip flexion: fingers are never ramrod straight
+const RESTF = [0.85, 0.7, 1.0, 1.3]; // pinky and ring rest more curled than index/middle
+const SPLAY = [-0.04, 0.0, 0.03, 0.09]; // natural fan of the resting fingers
 const BEND = [1.25, 1.45, 1.0];
 
 
@@ -119,17 +122,32 @@ function updateArm(arm, wrist, back, dt, t, tall = 0) {
 }
 
 /** tapered, round-ended finger/limb segment from y=0..len (lathe), radius r0 at the base and r1 at the tip */
-function taper(r0, r1, len, zs = 0.88) {
+function taper(r0, r1, len, zs = 0.88, pad = 1) {
   const pts = [];
   for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + (i / 5) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a) * r0), Math.sin(a) * r0)); }
   for (let i = 1; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a) * r1), len + Math.sin(a) * r1)); }
-  return new THREE.LatheGeometry(pts, 14).scale(1, 1, zs);
+  const g = new THREE.LatheGeometry(pts, 14).scale(1, 1, zs);
+  // baked skin shading: dark creases at both joints, lighter fleshy pad on the palm side (-z), a faint knuckle wrinkle band
+  const P = g.attributes.position, col = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i), z = P.getZ(i);
+    const u = THREE.MathUtils.clamp(y / len, 0, 1);
+    let v = 1;
+    v *= 1 - 0.30 * Math.exp(-((u + 0.02) ** 2) / 0.006); // base crease
+    v *= 1 - 0.16 * Math.exp(-((u - 0.5) ** 2) / 0.004) * 0.6; // faint mid wrinkle
+    v *= 1 - 0.14 * Math.exp(-((u - 1.0) ** 2) / 0.01); // distal crease
+    v *= 1 + 0.09 * pad * THREE.MathUtils.clamp(-z / (r0 * zs), -1, 1); // pad side lighter, back side darker
+    col[i * 3] = v; col[i * 3 + 1] = v * 0.97; col[i * 3 + 2] = v * 0.95;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
 }
 function makeHand(side) {
   const root = new THREE.Group();
   // warm skin graded for night: no emissive (the old emissive + rim light is what turned thin fingers pink)
   const skin = std(SKIN, { roughness: 0.62, metalness: 0, emissive: 0x0e0904 });
-  const skinDeep = std(0x6e4636, { roughness: 0.7 });
+  const skinV = std(SKIN, { roughness: 0.62, metalness: 0, emissive: 0x0e0904 }); skinV.vertexColors = true;
+    const skinDeep = std(0x6e4636, { roughness: 0.7 });
   const fabric = std(0x14151f, { roughness: 0.95 });
   const leather = std(0x2e1c14, { roughness: 0.6 });
   const steel = std(0x262a33, { roughness: 0.42, metalness: 0.6 });
@@ -184,8 +202,8 @@ function makeHand(side) {
       const len = SEGS[j] * FINGER_LEN[i];
       const joint = new THREE.Group();
       const r0 = RAD[j] * w, r1 = (RAD[j + 1] ?? 0.006) * w;
-      joint.add(new THREE.Mesh(taper(r0, r1, len), skin));
-      if (j > 0) { const kn = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.06, 10, 8).scale(1, 0.9, 0.9), skin); joint.add(kn); }
+      joint.add(new THREE.Mesh(taper(r0, r1, len), skinV));
+      if (j > 0) { const kn = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.02, 10, 8).scale(1, 0.85, 0.85), skin); kn.position.z = 0.0008; joint.add(kn); }
       if (j === 2) {
         const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8).scale(0.0100, 0.0125, 0.0030), nailMat);
         nail.position.set(0, len * 0.78, r1 * 0.8); joint.add(nail);
@@ -196,6 +214,7 @@ function makeHand(side) {
       next.position.y = len; joint.add(next);
       parent = next;
     }
+    joints.ph = Math.random() * 6.28; joints.amp = 0.6 + Math.random() * 0.8;
     fingers.push(joints);
   }
   // thumb: broad thenar base, two tapered segments
@@ -209,7 +228,7 @@ function makeHand(side) {
   let tp = thumbBase;
   [[0.034, 0.0112, 0.0092], [0.03, 0.0092, 0.0068]].forEach(([len, r0, r1], j) => {
     const joint = new THREE.Group();
-    joint.add(new THREE.Mesh(taper(r0, r1, len, 0.9), skin));
+    joint.add(new THREE.Mesh(taper(r0, r1, len, 0.9), skinV));
     if (j === 1) {
       const kn = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.05, 10, 8), skin); joint.add(kn);
       const nail = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8).scale(0.0125, 0.0135, 0.0032), nailMat);
@@ -437,10 +456,13 @@ export class Hands {
       // fingers
       for (let f = 0; f < 4; f++) {
         const curl = c.curl[f + 1];
-        const spread = (f - c.ctr) * c.spread * 0.2 * (1 - curl);
-        h.fingers[f].forEach((j, k) => {
-          j.rotation.x = -curl * BEND[k];
-          j.rotation.z = k === 0 ? -spread * h.side : 0;
+        // relaxed fingers: resting flexion fades out as the finger curls closed or is held stiff for a sign; a slow per-finger sway on top
+        const relax = clamp(1 - Math.abs(curl) * 1.4) * (key === 'slash' || key === 'finisher' ? 0.45 : 1);
+        const fj = h.fingers[f], ph = fj.ph, sway = Math.sin(this.time * (0.9 + f * 0.17) + ph) * 0.05 * fj.amp * relax;
+        const spread = (f - c.ctr) * c.spread * 0.2 * (1 - curl) + SPLAY[f] * relax * (key ? 0.5 : 1);
+        fj.forEach((j, k) => {
+          j.rotation.x = -(curl * BEND[k] + REST[k] * RESTF[f] * relax) + sway * (1 + k * 0.5);
+          j.rotation.z = k === 0 ? -spread * h.side : Math.sin(this.time * 0.7 + ph + k) * 0.012 * relax;
         });
       }
       const tc = c.curl[0];
