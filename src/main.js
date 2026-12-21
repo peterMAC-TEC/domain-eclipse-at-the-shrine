@@ -249,6 +249,8 @@ function onChapter(id) {
   const cinematic = ['wake', 'reveal', 'meditate', 'epilogue'].includes(id);
   document.body.classList.toggle('cinematic', cinematic);
   audio.play('chapter', ch.kind === 'boss' ? 'boss' : ch.kind === 'story' ? 'story' : undefined);
+  if (ch.kind === 'boss') audio.play('bossEnter', ch.enemy);
+  audio.setWalk?.({ forestGate: 'forest', stairGate: 'stone', summitWalk: 'stone' }[id] || null);
   let intensity = INTENSITY[ch.kind] ?? 0;
   if (ch.kind === 'boss' && ch.enemy !== 'abbot') intensity = ch.enemy === 'beast' ? 2 : 1 + (ch.enemy === 'warden' ? 1 : 0);
   if (id === 'final') intensity = 2;
@@ -307,7 +309,8 @@ async function showInterlude(a, then) {
   stage.playCine?.(a.shot, est);
   narrator.enabled = settings.narrator && !audio.muted;
   narrator.volume = settings.master;
-  audio.play('interlude');
+  audio.play('interlude', a.kicker);
+  audio.walkPause?.(true);
   audio.duck?.(0.35, est, 2.5);
   const live = () => interlude === me;
   // an interlude the player has already watched plays tighter: no voice, shorter title, lines held for reading time only
@@ -333,13 +336,14 @@ function endInterlude() {
   interlude = null;
   narrator.stop();
   stage.stopCine?.();
+  audio.walkPause?.(false);
   document.body.classList.remove('storytime');
   const el = $('interlude');
   el.classList.add('out');
   setTimeout(() => { if (!interlude) el.hidden = true; }, 900);
   then?.();
 }
-function cancelInterlude() { if (interlude) { interlude = null; narrator.stop(); stage.stopCine?.(); document.body.classList.remove('storytime'); } $('interlude').hidden = true; }
+function cancelInterlude() { audio.walkPause?.(false); if (interlude) { interlude = null; narrator.stop(); stage.stopCine?.(); document.body.classList.remove('storytime'); } $('interlude').hidden = true; }
 const canSkip = () => interlude && performance.now() - interlude.started > 700;
 $('interlude').addEventListener('pointerdown', () => { if (canSkip()) endInterlude(); });
 addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
@@ -371,8 +375,8 @@ async function begin({ from = 'train', sealed = false, camera = false, demo = fa
 }
 
 // which recorded track plays in each chapter (CC0, see public/assets/audio/CREDITS.md)
-const CHAPTER_MUSIC = { train: 'shrine', wake: 'shrine', boon0: 'shrine', epilogue: 'shrine', rival: 'kagero1', beast: 'beast',
-  warden: 'boss', final: 'boss', reveal: 'summit', summitWalk: 'summit', meditate: 'summit' };
+const CHAPTER_MUSIC = { train: 'shrine', wake: 'shrine', boon0: 'shrine', epilogue: 'dawn', rival: 'kagero1', beast: 'beast',
+  warden: 'boss', final: 'boss', reveal: 'summit', summitWalk: 'summit', meditate: 'grief' };
 function chapterMusic(ch) { return CHAPTER_MUSIC[ch.id] || (ch.kind === 'waves' ? 'combat' : 'explore'); }
 
 // Screen Wake Lock: you play with hand signs, not touch, so without this the phone dims and locks mid-fight.

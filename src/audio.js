@@ -92,6 +92,9 @@ const MUSIC_STATES = {
   kagero1:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 0.85 }, theme: 'rival', intensity: 1 },
   kagero2:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 0.95 }, theme: 'rival', intensity: 2 },
   kagero3:  { group: 'MUS_RIVAL', stems: { MUS_RIVAL: 1.05 }, theme: 'rival', intensity: 3 },
+  // story-state beds: grief = the summit track pulled low and dark; dawn = the shrine track lifted. Both fall back to the quiet procedural score.
+  grief:    { group: 'MUS_SUMMIT', stems: { MUS_SUMMIT: 0.5 }, theme: 'abbot', intensity: 0, hush: 0.4 },
+  dawn:     { group: 'MUS_SHRINE', stems: { MUS_SHRINE: 0.95 }, theme: 'victory', intensity: 0, hush: 0.9 },
   silent:   { group: null, stems: {}, hush: 0 },
   finisher: { group: 'keep', stems: {}, intensity: 0, hush: 0.08 },
   resolve:  { group: 'keep', stems: {}, theme: 'victory', intensity: 0, hush: 0.35 },
@@ -118,11 +121,17 @@ export class GameAudio {
     this.kIdx = 2;
     this.ksCache = new Map();
     this.timers = { note: 2, drum: 1, wind: 0 }; // legacy field
+    // mobile-safe: fewer simultaneous voices and a shorter reverb tail on small / low-core devices
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    this.lite = ((nav.hardwareConcurrency || 8) <= 4) || /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '');
+    this.duckState = { until: 0, depth: 1 };
+    this.walk = { kind: null, next: 0, paused: false };
+    this.lastStep = 0;
   }
 
   // ----------------------------------------------------------------- context / buses
   ok() { return !!this.ctx && this.ctx.state === 'running'; }
-  full(prio = false) { return this.active > (prio ? 150 : 90); }
+  full(prio = false) { return this.active > (this.lite ? (prio ? 90 : 52) : (prio ? 150 : 90)); }
 
   async unlock() {
     try {
@@ -147,7 +156,9 @@ export class GameAudio {
     this.limiter.attack.value = 0.001; this.limiter.release.value = 0.1;
     this.outGain = ctx.createGain(); this.outGain.gain.value = 0.92;
     this.master = ctx.createGain();
-    this.master.connect(this.comp); this.comp.connect(this.limiter); this.limiter.connect(this.outGain); this.outGain.connect(ctx.destination);
+    // sub-bass guard (nothing useful below ~22 Hz, only headroom thieves) before the dynamics
+    this.hp = ctx.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 22; this.hp.Q.value = 0.5;
+    this.master.connect(this.hp); this.hp.connect(this.comp); this.comp.connect(this.limiter); this.limiter.connect(this.outGain); this.outGain.connect(ctx.destination);
 
     this.musicBus = ctx.createGain();
     this.musicDuck = ctx.createGain();
@@ -155,7 +166,8 @@ export class GameAudio {
     this.sfxBus = ctx.createGain();
     this.ambienceBus = ctx.createGain();
     this.uiBus = ctx.createGain();
-    this.procMusic.connect(this.musicDuck);
+    this.procMakeup = ctx.createGain(); this.procMakeup.gain.value = 2.2; // the procedural score measured ~-40 dBFS RMS: lift it to sit with the stems
+    this.procMusic.connect(this.procMakeup); this.procMakeup.connect(this.musicDuck);
     this.musicDuck.connect(this.musicBus); this.musicBus.connect(this.master); this.sfxBus.connect(this.master);
     this.ambienceBus.connect(this.master); this.uiBus.connect(this.master);
     this.assets.init(ctx, { music: this.musicDuck, sfx: this.sfxBus, ambience: this.ambienceBus, ui: this.uiBus }, { probe: /probeAssets/.test(location.search) })
@@ -168,7 +180,7 @@ export class GameAudio {
     for (let i = 0; i < len; i++) nd[i] = (Math.random() * 2 - 1) * 0.7;
 
     // generated reverb: stereo, decaying + progressively darker tail
-    const rl = Math.floor(sr * 3.0), pre = Math.floor(sr * 0.012);
+    const rl = Math.floor(sr * (this.lite ? 1.9 : 3.0)), pre = Math.floor(sr * 0.012);
     const ir = ctx.createBuffer(2, rl, sr);
     for (let c = 0; c < 2; c++) {
       const ch = ir.getChannelData(c);
@@ -201,9 +213,10 @@ export class GameAudio {
     const t = this.ctx.currentTime;
     const m = this.muted ? 0 : this.vol.master * 0.85;
     const ri = this.reducedIntensity ? 0.6 : 1;
-    const mu = this.vol.music * 0.32, sf = this.vol.sfx * 0.9 * ri;
+    // measured offline: single hits peaked ~-14 dBFS and UI ticks ~-38 dBFS, so sfx/ui get makeup; the limiter below catches pile-ups
+    const mu = this.vol.music * 0.32, sf = this.vol.sfx * 0.9 * 1.45 * ri;
     this.ambienceBus.gain.setTargetAtTime(this.vol.ambience * 0.8, t, 0.05);
-    this.uiBus.gain.setTargetAtTime(this.vol.ui * 0.8, t, 0.05);
+    this.uiBus.gain.setTargetAtTime(this.vol.ui * 0.8 * 2.2, t, 0.05);
     this.limiter.threshold.setTargetAtTime(this.reducedIntensity ? -10 : -4, t, 0.05);
     this.master.gain.setTargetAtTime(m, t, 0.05);
     this.musicBus.gain.setTargetAtTime(mu, t, 0.05);
@@ -250,7 +263,7 @@ export class GameAudio {
     const ID = { rain: 'AMB_RAIN', forest: 'AMB_FOREST_WIND', summit: 'AMB_SUMMIT_WIND' }[name];
     const stop = ID ? await this.assets.loop(ID) : null;
     if (this.ambience.name !== name) { stop?.(0.1); return; }
-    this.ambience.stop = stop || (name === 'rain' ? this.proceduralRain() : null);
+    this.ambience.stop = stop || (name === 'rain' ? this.proceduralRain() : this.proceduralBed(name));
   }
 
   /** TEMPORARY procedural rain bed (filtered noise with slow gusts) used until AMB_RAIN is supplied. */
@@ -266,6 +279,57 @@ export class GameAudio {
     src.start(); lfo.start();
     g.gain.setTargetAtTime(0.07, ctx.currentTime, 1);
     return (fade = 1.5) => { const t = ctx.currentTime; g.gain.setTargetAtTime(0, t, fade / 3); try { src.stop(t + fade * 2); lfo.stop(t + fade * 2); } catch (_) { /* stopped */ } };
+  }
+
+  /** TEMPORARY procedural beds for the acts that have no supplied loop: village night, forest, summit wind. */
+  proceduralBed(name) {
+    if (!['forest', 'summit', 'village'].includes(name)) return null;
+    const ctx = this.ctx, nodes = [], oscs = [];
+    const bus = ctx.createGain(); bus.gain.value = 0; bus.connect(this.ambienceBus);
+    const noiseSrc = ctx.createBufferSource(); noiseSrc.buffer = this.noise; noiseSrc.loop = true;
+    oscs.push(noiseSrc);
+    const lfo = (rate, depth, param) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); oscs.push(o); nodes.push(g); return o; };
+    if (name === 'summit') { // thin whistling wind over a low rumble
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 760; bp.Q.value = 5;
+      const g = ctx.createGain(); g.gain.value = 0.55; lfo(0.09, 320, bp.frequency); lfo(0.13, 0.25, g.gain);
+      const lo = ctx.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 140; const lg = ctx.createGain(); lg.gain.value = 0.9;
+      noiseSrc.connect(bp); bp.connect(g); g.connect(bus); noiseSrc.connect(lo); lo.connect(lg); lg.connect(bus); nodes.push(bp, g, lo, lg);
+    } else { // forest / village: leaf wash + a sparse cricket shimmer
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = name === 'forest' ? 1500 : 700; const g = ctx.createGain(); g.gain.value = 0.6; lfo(0.07, 0.3, g.gain);
+      noiseSrc.connect(lp); lp.connect(g); g.connect(bus); nodes.push(lp, g);
+      const cr = ctx.createOscillator(); cr.type = 'sine'; cr.frequency.value = 4300; const cg = ctx.createGain(); cg.gain.value = 0.012;
+      const gate = ctx.createGain(); gate.gain.value = 0; lfo(17, 0.5, gate.gain); lfo(0.4, 0.4, cg.gain); // fast chirp pulse, slow swell
+      cr.connect(gate); gate.connect(cg); cg.connect(bus); oscs.push(cr); nodes.push(cg, gate);
+    }
+    const t = ctx.currentTime;
+    for (const o of oscs) o.start(t, o === noiseSrc ? Math.random() * 1.5 : 0);
+    bus.gain.setTargetAtTime(name === 'summit' ? 0.09 : 0.06, t, 1.2);
+    return (fade = 1.5) => {
+      const n = ctx.currentTime; bus.gain.setTargetAtTime(0, n, fade / 3);
+      for (const o of oscs) { try { o.stop(n + fade * 2); } catch (_) { /* stopped */ } }
+      setTimeout(() => { try { bus.disconnect(); for (const x of nodes) x.disconnect(); } catch (_) { /* gone */ } }, fade * 2200 + 200);
+    };
+  }
+
+  /** Footsteps during story walks. kind: 'forest' | 'stone' | 'wood' | null. Driven by tick(); pause while a cutscene card is up. */
+  setWalk(kind) { this.walk.kind = kind || null; this.walk.next = 0; }
+  walkPause(p) { this.walk.paused = !!p; }
+  footstep(kind = 'stone') {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastStep < 0.12) return;
+    this.lastStep = t;
+    const side = Math.random() < 0.5 ? -0.15 : 0.15, v = rnd(0.85, 1.1);
+    if (kind === 'stone') {
+      this.tone({ f: rnd(150, 185), f2: 62, dur: 0.1, gain: 0.07 * v, attack: 0.002, pan: side, bus: 'ui', send: 0.12 });
+      this.hiss({ dur: 0.05, f: rnd(1700, 2500), q: 1.2, gain: 0.05 * v, pan: side, bus: 'ui', send: 0.1 });
+    } else if (kind === 'wood') {
+      this.woodClack(0.05 * v, rnd(520, 700), t, side);
+      this.tone({ f: 95, f2: 55, dur: 0.09, gain: 0.06 * v, attack: 0.002, bus: 'ui', pan: side });
+    } else { // forest: soft earth + dry leaf crunch
+      this.tone({ f: rnd(110, 140), f2: 55, dur: 0.09, gain: 0.05 * v, attack: 0.003, pan: side, bus: 'ui' });
+      this.hiss({ dur: 0.11, f: rnd(2600, 3800), q: 0.6, gain: 0.04 * v, pan: side, bus: 'ui', attack: 0.015 });
+    }
   }
 
   setIntensity(i) {
@@ -301,9 +365,11 @@ export class GameAudio {
 
   duck(depth = 0.45, hold = 0.3, release = 0.9) {
     if (!this.ok()) return;
-    const t = this.ctx.currentTime, p = this.musicDuck.gain;
+    const t = this.ctx.currentTime, p = this.musicDuck.gain, ds = this.duckState;
+    if (t < ds.until) { depth = Math.min(depth, ds.depth); hold = Math.max(hold, ds.until - t); } // overlapping ducks: keep the deepest and longest
+    ds.depth = depth; ds.until = t + hold;
     p.cancelScheduledValues(t);
-    p.setTargetAtTime(depth, t, 0.015);
+    p.setTargetAtTime(depth, t, 0.03); // 30 ms constant: fast, but no click
     p.setTargetAtTime(1, t + hold, release / 3);
   }
 
@@ -447,7 +513,8 @@ export class GameAudio {
     s.buffer = buf; s.playbackRate.value = (f * N) / sr;
     const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp;
     const g = this.out(bus, pan, send);
-    g.gain.setValueAtTime(Math.max(0.0002, gain), t);
+    g.gain.setValueAtTime(0.0002, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, gain), t + 0.004);
     g.gain.setValueAtTime(Math.max(0.0002, gain), t + dur * 0.6);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(l); l.connect(g);
@@ -661,6 +728,10 @@ export class GameAudio {
   tick(dt) {
     if (!this.ok()) return;
     const ctx = this.ctx, now = ctx.currentTime;
+    if (this.walk.kind && !this.walk.paused && dt > 0) {
+      if (this.walk.next < now - 1) this.walk.next = now + 0.2;
+      if (now >= this.walk.next) { this.footstep(this.walk.kind); this.walk.next = now + 0.52 * rnd(0.95, 1.06); }
+    }
     if (this.nextT < now - 0.3) this.nextT = now + 0.05; // tab was suspended
     let guard = 0;
     while (this.nextT < now + 0.2 && guard++ < 8) {
@@ -863,6 +934,18 @@ export class GameAudio {
     if (!this.ok()) return;
     this.woodClack(0.1, 1500);
   }
+  uiConfirm() {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime;
+    this.woodClack(0.1, 1300, t);
+    this.tone({ type: 'triangle', f: 784, dur: 0.35, gain: 0.05, attack: 0.004, send: 0.5, at: t + 0.04, bus: 'ui' });
+  }
+  uiBack() {
+    if (!this.ok()) return;
+    const t = this.ctx.currentTime;
+    this.woodClack(0.08, 900, t);
+    this.tone({ type: 'triangle', f: 440, f2: 330, dur: 0.18, gain: 0.04, attack: 0.004, send: 0.3, at: t + 0.02, bus: 'ui' });
+  }
   uiHover() {
     if (!this.ok()) return;
     this.tone({ f: 2100, f2: 1800, dur: 0.03, gain: 0.035, attack: 0.002 });
@@ -1030,10 +1113,26 @@ export class GameAudio {
         this.sparkle(3, 0.035, t + 0.18, 0.2);
         break;
       }
-      case 'interlude': { // chapter card: the music dips, one low temple gong and a soft pluck
+      case 'interlude': { // chapter card: the music dips, a low gong, then each act's own voice; silence is left under the narrator
         this.duck(0.45, 1.2, 2.4);
         this.gong(73.4, 4.5, 0.16, t + 0.05);
-        this.ks({ f: 293.7, gain: 0.07, bus: 'sfx', at: t + 0.9, bright: 0.4, decay: 0.997, lp: 3200, send: 0.7, dur: 2.5 });
+        if (arg === 'PROLOGUE') { // cold, empty: one pluck, a held fifth
+          this.ks({ f: 293.7, gain: 0.07, bus: 'sfx', at: t + 0.9, bright: 0.4, decay: 0.997, lp: 3200, send: 0.7, dur: 2.5 });
+          this.tone({ f: 146.8, dur: 4, gain: 0.03, attack: 1.4, send: 0.8 });
+        } else if (arg === 'CHAPTER I') { // rain and a drawn blade
+          this.hiss({ dur: 2.5, f: 6000, f2: 3000, type: 'highpass', gain: 0.04, attack: 0.8, send: 0.5 });
+          this.ks({ f: 233, gain: 0.08, bus: 'sfx', at: t + 0.8, bright: 0.95, decay: 0.994, lp: 5000, send: 0.5, dur: 1.8 });
+        } else if (arg === 'CHAPTER II') { // a distant roar-drum
+          this.thump(70, 26, 1.0, 0.3, t + 0.7, 0.5);
+          this.taikoHit(t + 1.3, 0.6, 'don');
+        } else if (arg === 'CHAPTER III') { // lantern bells on the stair
+          this.bell(131, 0.5, 1.6, t + 0.7); this.bell(196, 0.3, 1.6, t + 1.5);
+        } else if (arg === 'FINAL CHAPTER') { // choir swell under the gong
+          this.choir([98, 147, 196], 4.2, 0.06, t + 0.3);
+          this.thump(60, 22, 1.2, 0.35, t + 0.3, 0.4);
+        } else if (arg === 'EPILOGUE') { // dawn: flute and bell
+          this.shaku(D4 * 2, 2.8, 0.07, t + 0.8, 0, 'sfx'); this.bell(587, 0.4, 1.4, t + 2.2);
+        } else this.ks({ f: 293.7, gain: 0.07, bus: 'sfx', at: t + 0.9, bright: 0.4, decay: 0.997, lp: 3200, send: 0.7, dur: 2.5 });
         break;
       }
       case 'drillDone': this.bell(261.6, 0.7, 2.2, t + 0.1); this.choir([261.6, 329.6, 392], 2.4, 0.04, t + 0.1); break;
@@ -1053,6 +1152,10 @@ export class GameAudio {
       case 'eyeFlash': this.eyeFlash(); break;
       case 'stinger': this.stinger(arg); break;
       case 'telegraph':
+        if (arg === 'toll') { this.bell(98, 0.8, 1.2, t); this.caption('A bell begins to toll'); break; }
+        if (arg === 'dash') { this.hiss({ dur: 0.5, f: 800, f2: 5000, q: 2, gain: 0.08, attack: 0.4 }); this.tone({ f: 600, f2: 2400, dur: 0.6, gain: 0.04, attack: 0.5 }); this.caption('He coils to dash'); break; }
+        if (arg === 'stormfall') { this.hiss({ dur: 1.6, f: 140, f2: 60, q: 0.7, gain: 0.14, type: 'lowpass', attack: 0.3, send: 0.4 }); this.caption('The sky darkens'); break; }
+        if (arg === 'splitter' || arg === 'descent') { this.tone({ type: 'sawtooth', f: 55, f2: 130, dur: 1.4, gain: 0.1, attack: 0.9, lp: 400, send: 0.4 }); this.caption('A heavy blow gathers'); break; }
         // rising shamisen tremolo + low horn
         for (let k = 0; k < 8; k++) this.ks({ f: 196 * Math.pow(2, (k * 1.3) / 12), gain: 0.05 + k * 0.006, bus: 'sfx', at: t + k * 0.07, bright: 0.95, decay: 0.99, lp: 5500, send: 0.3, dur: 0.5, pan: 0.1 });
         this.tone({ type: 'sawtooth', f: 70, f2: 150, dur: 0.9, gain: 0.12, attack: 0.4, lp: 450, send: 0.4 });
@@ -1251,7 +1354,7 @@ export class GameAudio {
         this.woodClack(0.07, 520);
         break;
       case 'ui':
-        if (arg === 'hover') this.uiHover(); else this.uiClick();
+        if (arg === 'hover') this.uiHover(); else if (arg === 'confirm') this.uiConfirm(); else if (arg === 'back') this.uiBack(); else this.uiClick();
         break;
       case 'win': {
         this.duck(0.3, 6, 2);
@@ -1266,7 +1369,68 @@ export class GameAudio {
         this.sparkle(8, 0.035, t + 2.4, 2);
         break;
       }
+      // ---- cues the game triggers that previously had no synth
+      case 'strike': this.strikeCue(arg, t); break;
+      case 'recognised': { // a quiet confirm chime per sign (pentatonic, so any order sounds musical)
+        const k = ['red', 'blue', 'slash', 'guard', 'domain'].indexOf(arg);
+        const f = 659.25 * Math.pow(2, [0, 2, 4, 7, 9][k < 0 ? 0 : k] / 12);
+        this.tone({ type: 'triangle', f, dur: 0.3, gain: 0.05, attack: 0.003, send: 0.5, bus: 'ui' });
+        this.tone({ f: f * 2, dur: 0.18, gain: 0.02, attack: 0.002, send: 0.6, bus: 'ui', delay: 0.02 });
+        break;
+      }
+      case 'dissolve':
+        this.sparkle(12, 0.03, t, 1.6);
+        this.hiss({ dur: 1.6, f: 5200, f2: 900, type: 'highpass', gain: 0.07, attack: 0.3, send: 0.6 });
+        this.tone({ f: 1320, f2: 330, dur: 2.0, gain: 0.04, attack: 0.5, send: 0.8 });
+        break;
+      case 'bossEnter': this.bossEnter(arg, t); break;
+      case 'footstep': this.footstep(typeof arg === 'string' ? arg : 'stone'); break;
+      case 'grief': // low, held, almost no motion: a stinger for loss
+        this.duck(0.18, 3.5, 2.5);
+        this.tone({ f: 98, dur: 4.5, gain: 0.07, attack: 1.2, send: 0.8, lp: 600 });
+        this.tone({ f: 103.8, dur: 4.5, gain: 0.05, attack: 1.4, send: 0.8, lp: 600 });
+        this.shaku(196, 3.2, 0.06, t + 0.8, 0, 'sfx');
+        break;
+      case 'silenceBreak': this.thump(70, 30, 0.5, 0.3); this.woodClack(0.1, 800); break;
       default: break;
+    }
+  }
+
+  /** Per-attack strike layer (the impact itself is the 'hit' cue): each enemy attack gets its own sonic family. */
+  strikeCue(id, t) {
+    const lay = (fn) => fn();
+    switch (id) {
+      case 'cleave': lay(() => { this.hiss({ dur: 0.2, f: 600, f2: 3200, q: 1.2, gain: 0.22 }); this.tone({ f: 130, f2: 55, dur: 0.25, gain: 0.16, attack: 0.004 }); }); break;
+      case 'descent': lay(() => { this.hiss({ dur: 0.4, f: 3500, f2: 200, q: 0.8, gain: 0.26, type: 'lowpass', send: 0.2 }); this.thump(80, 26, 0.7, 0.4, t + 0.05, 0.3); }); break;
+      case 'rapture': lay(() => { for (let k = 0; k < 2; k++) { this.hiss({ dur: 0.12, f: 1800, f2: 6000, q: 1.5, gain: 0.2, at: t + k * 0.12 }); this.tone({ f: 330, f2: 110, dur: 0.12, gain: 0.1, at: t + k * 0.12 }); } }); break;
+      case 'ward': lay(() => { this.bell(311, 0.45, 0.9, t); this.tone({ type: 'sawtooth', f: 160, f2: 90, dur: 0.5, gain: 0.07, lp: 600, send: 0.3 }); }); break;
+      case 'sweep': lay(() => { this.hiss({ dur: 0.3, f: 1200, f2: 4200, q: 1.8, gain: 0.2, pan: -0.4 }); this.tone({ type: 'triangle', f: 1400, f2: 1100, dur: 0.35, gain: 0.05, send: 0.5, pan: 0.3 }); }); break;
+      case 'toll': lay(() => { this.bell(98, 1.1, 1.3, t); this.bell(196, 0.4, 1.0, t); this.thump(70, 28, 0.6, 0.4, t, 0.4); }); break;
+      case 'dash': lay(() => { this.hiss({ dur: 0.09, f: 3000, f2: 9000, q: 2, gain: 0.26 }); this.tone({ type: 'square', f: 1800, f2: 400, dur: 0.08, gain: 0.05, lp: 3000 }); }); break;
+      case 'mirage': lay(() => { this.sparkle(5, 0.035, t, 0.15); this.hiss({ dur: 0.25, f: 2400, f2: 800, q: 1, gain: 0.12, send: 0.5 }); }); break;
+      case 'splitter': lay(() => { this.hiss({ dur: 0.5, f: 700, f2: 7000, q: 1.5, gain: 0.3, send: 0.3 }); this.thump(70, 22, 1.0, 0.5, t + 0.1, 0.4); this.gong(80, 2, 0.18, t + 0.1); }); break;
+      case 'stormfall': lay(() => { this.hiss({ dur: 0.05, f: 7000, type: 'highpass', gain: 0.3 }); this.thump(90, 28, 0.8, 0.45, t + 0.02, 0.5); }); break;
+      case 'roar': lay(() => { this.hiss({ dur: 0.8, f: 900, f2: 120, q: 0.9, gain: 0.25, type: 'lowpass', send: 0.4 }); this.thump(60, 20, 1.2, 0.5, t, 0.5); }); break;
+      default: this.hiss({ dur: 0.14, f: 1200, f2: 4000, gain: 0.12 });
+    }
+  }
+
+  /** Boss entrance stings, one per boss. */
+  bossEnter(boss, t) {
+    this.duck(0.25, 2.2, 1.6);
+    if (boss === 'kagero' || boss === 'rival') { // rain-soaked blade draw
+      this.hiss({ dur: 0.5, f: 3000, f2: 9000, q: 3, gain: 0.18, type: 'bandpass' });
+      this.tone({ f: 4200, f2: 4300, dur: 1.4, gain: 0.03, attack: 0.02, send: 0.9 });
+      this.ks({ f: 196, gain: 0.1, bus: 'sfx', at: t + 0.35, bright: 0.95, decay: 0.994, lp: 5000, send: 0.5, dur: 1.4 });
+      this.thump(90, 30, 0.7, 0.4, t + 0.35, 0.4);
+    } else if (boss === 'beast') { this.roar(); }
+    else if (boss === 'warden') { // three slow lantern bells
+      for (let k = 0; k < 3; k++) this.bell(110 * (k === 2 ? 1.5 : 1), 0.8, 1.6, t + k * 0.7);
+      this.thump(70, 24, 1.2, 0.5, t + 1.4, 0.4);
+    } else { // abbot (and any unknown boss): gong, choir, rising pull
+      this.gong(55, 5, 0.35, t);
+      this.choir([110, 165, 220], 3.6, 0.07, t + 0.2);
+      this.hiss({ dur: 1.5, f: 200, f2: 3000, q: 1.2, gain: 0.14, attack: 1.1, send: 0.4 });
     }
   }
 
@@ -1274,6 +1438,7 @@ export class GameAudio {
     if (this.muted || !('speechSynthesis' in window)) return;
     const v = speechSynthesis.getVoices().find((x) => x.localService && x.lang.startsWith('en'));
     if (!v) return;
+    this.duck(0.5, 4, 1.5);
     const u = new SpeechSynthesisUtterance(text);
     u.voice = v; u.rate = 0.86; u.pitch = 0.6; u.volume = Math.min(1, this.vol.master * this.vol.sfx);
     speechSynthesis.speak(u);
