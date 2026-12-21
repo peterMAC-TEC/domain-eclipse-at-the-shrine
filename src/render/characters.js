@@ -129,6 +129,21 @@ export class CharacterRig {
       const nx = dx * c + dy * s, ny = -dx * s + dy * c;
       p.setX(i, Math.sign(x) * (px + nx)); p.setY(i, py + ny);
     }
+    // volume: the stock wing is a paper-thin plane. Inflate it along position-welded normals (so split verts move together and
+    // no seam opens), cup it across the span so it wraps the shoulder, and add a soft fold running down the hang.
+    g.computeVertexNormals();
+    const nrm = g.attributes.normal, acc = new Map(), kf = (i) => Math.round(p.getX(i) * 400) + ',' + Math.round(p.getY(i) * 400) + ',' + Math.round(p.getZ(i) * 400);
+    for (let i = 0; i < p.count; i++) { const k = kf(i); const a = acc.get(k) || [0, 0, 0]; a[0] += nrm.getX(i); a[1] += nrm.getY(i); a[2] += nrm.getZ(i); acc.set(k, a); }
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(x);
+      if (ax <= px + 0.01 || y < 0.9) continue;
+      const w = Math.min(1, (ax - px) / 0.08), span = Math.min(1, (ax - px) / 0.3);
+      const a = acc.get(kf(i)), l = Math.hypot(a[0], a[1], a[2]) || 1;
+      const th = 0.016 * w * (0.6 + 0.4 * Math.sin(span * Math.PI)); // thickest mid-span, tapering at the edge
+      const cup = 0.03 * w * Math.sin(span * Math.PI * 0.9); // front/back cup so it wraps the arm instead of a flat blade
+      const fold = 0.007 * w * Math.sin((y - py) * 38 + ax * 14);
+      p.setXYZ(i, x + (a[0] / l) * th, y + (a[1] / l) * th - 0.012 * w * span, z + (a[2] / l) * th + fold - cup * 0.4);
+    }
     p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   }
 

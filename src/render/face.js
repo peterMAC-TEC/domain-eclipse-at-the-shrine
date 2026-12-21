@@ -37,6 +37,22 @@ export function gradeFaceTexture(m, kag = false) {
   blob(0.5, 0.775, 0.06, 0.03, 0.14); // under the lip
   blob(0.5, 0.9, 0.17, 0.06, 0.18); // jaw / chin
   blob(0.5, 0.36, 0.2, 0.08, 0.2); // under the hairline
+  // 2b. tonal range so the face is not one flat colour at fight distance: a cool shadow wash down the lower face and jaw
+  // (a close-shaved shadow for Kagero), warm lit planes on the forehead / cheekbones / nose bridge, and a little desaturation
+  {
+    const lg = x.createLinearGradient(0, 0.5 * S, 0, 1.0 * S);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.45, kag ? 'rgba(110,80,82,0.18)' : 'rgba(110,84,86,0.12)'); lg.addColorStop(1, kag ? 'rgba(70,46,52,0.3)' : 'rgba(80,56,60,0.22)');
+    x.fillStyle = lg; x.fillRect(0, 0, S, S);
+    for (const s2 of [-1, 1]) blob(0.5 + s2 * 0.1, 0.80, 0.09, 0.07, kag ? 0.14 : 0.08, '40,26,34'); // jaw stubble / chin shade
+    blob(0.5, 0.74, 0.08, 0.025, kag ? 0.22 : 0.08, '60,30,30'); // mouth shadow
+    x.globalCompositeOperation = 'screen';
+    blob(0.5, 0.39, 0.15, 0.05, 0.1, '255,214,176'); // forehead plane
+    blob(0.5, 0.56, 0.012, 0.08, 0.14, '255,222,190'); // nose bridge
+    for (const s2 of [-1, 1]) blob(0.5 + s2 * 0.12, 0.58, 0.05, 0.035, 0.1, '255,210,170'); // cheekbones
+    x.globalCompositeOperation = 'saturation';
+    x.fillStyle = kag ? 'rgba(128,128,128,0.4)' : 'rgba(128,128,128,0.2)'; x.fillRect(0, 0, S, S);
+    x.globalCompositeOperation = 'multiply';
+  }
   // 3. hard features, drawn opaque
   x.globalCompositeOperation = 'source-over';
   x.lineCap = 'round'; x.lineJoin = 'round';
