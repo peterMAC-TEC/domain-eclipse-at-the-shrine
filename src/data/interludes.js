@@ -41,8 +41,8 @@ export const INTERLUDES = {
         text: 'Kagero obeyed in everything. Obedience was all he was given.' },
       { scene: 'closeKagero', dur: 3.8, cam: { from: [0.02, 0, 1.0], to: [-0.01, 0, 1.1] }, enter: 'iris', sting: 'ink',
         text: { who: 'KAGERO', text: 'I chose his order over you. I will not do it twice.' } },
-      { scene: 'charmHand', dur: 4.2, cam: { from: [0.02, 0, 1.18], to: [-0.01, 0, 1.0] }, enter: 'fade', sting: 'toll',
-        text: { who: 'KAGERO', text: 'Take my charm. Go.' } },
+      { scene: 'charmHand', dur: 4.4, cam: { from: [0.02, 0, 1.18], to: [-0.01, 0, 1.0] }, enter: 'iris', sting: 'toll',
+        text: { who: 'KAGERO', text: 'Keep it on you. My mother said it brings the wearer home.' } },
     ],
   },
 
@@ -53,9 +53,9 @@ export const INTERLUDES = {
       { scene: 'sealChest', dur: 3.8, cam: { from: [0, 0, 1.0], to: [0, -0.02, 1.22] }, enter: 'fade', sting: 'hush',
         text: 'Seventeen years ago, Sorai pressed a seal to a child’s chest.' },
       { scene: 'doorKnock', dur: 4.0, cam: { from: [0, 0.02, 1.0], to: [0, -0.01, 1.16] }, enter: 'wipe', sting: 'rumble', fx: 'shake',
-        text: 'This was no seal. It was a door, and something grew behind it.' },
+        text: 'Behind it, four keepers became one hunger. One kept the latch.' },
       { scene: 'keyRen', dur: 3.8, cam: { from: [0, 0.03, 1.12], to: [0, -0.01, 1.0] }, enter: 'iris', sting: 'reveal',
-        text: 'The five signs were five locks. Ren is the key.' },
+        text: 'A door needs a key. Sorai raised one.' },
     ],
   },
 

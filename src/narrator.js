@@ -55,7 +55,7 @@ export class Narrator {
         const mine = token === this.token;
         if (mine) this.onState?.(false);
         // a breath after the line: short punchy lines and trailing-off lines land harder with silence after them
-        const words = text.split(/\s+/).length, tail = opts.fast ? 0 : (/\.\.\.|\u2026/.test(text) ? 900 : words <= 7 ? 700 : /[?!]$/.test(text) ? 450 : 0);
+        const words = text.split(/\s+/).length, tail = opts.fast ? 0 : (/\.\.\.|\u2026/.test(text) ? 900 : words <= 2 ? 1100 : words <= 7 ? 700 : /[?!]$/.test(text) ? 450 : 0);
         if (tail && mine) setTimeout(() => resolve(token === this.token), tail); else resolve(mine);
       };
       const soon = () => { const left = minMs - (performance.now() - t0); if (left <= 30) finish(); else { clearTimeout(guard); guard = setTimeout(finish, left); } };
