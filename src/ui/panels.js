@@ -31,12 +31,13 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     root.innerHTML = '<div class="pn-stage"></div><div class="pn-grade"></div><div class="pn-halo"></div><div class="pn-grain"></div><div class="pn-vig"></div><div class="pn-speed"></div><div class="pn-flash"></div>'
       + '<i class="pn-bar top"></i><i class="pn-bar bot"></i><div class="pn-tag"><small></small><b></b></div><div class="pn-cap" aria-hidden="false"></div>'
       + '<i class="pn-prog"><b></b></i><span class="il-skip">Tap or press any key to skip</span>';
-    document.body.appendChild(root);
+    // inside #game (its own stacking context) so the pause / settings / help sheets, which live there too, can draw above the cutscene
+    (document.getElementById('game') || document.body).appendChild(root);
     stage = root.querySelector('.pn-stage'); capEl = root.querySelector('.pn-cap'); tagEl = root.querySelector('.pn-tag');
     progEl = root.querySelector('.pn-prog b'); flashEl = root.querySelector('.pn-flash'); speedEl = root.querySelector('.pn-speed');
-    root.addEventListener('pointerdown', () => skip());
-    addEventListener('keydown', (e) => { if (!run || e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return; skip(); }, true);
-    addEventListener('resize', () => { if (run) layoutAll(); });
+    root.addEventListener('pointerdown', () => { if (!menuOpen()) skip(); });
+    addEventListener('keydown', (e) => { if (!run || e.repeat || menuOpen() || e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return; skip(); }, true);
+    addEventListener('resize', () => { if (run) { run.pre = null; layoutAll(); } });
   }
 
   // ---------------------------------------------------------------- scene DOM
@@ -133,7 +134,8 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
 
   function enter(i) {
     const r = run, sb = r.beats[i], b = sb.b;
-    const shot = buildShot(b); stage.appendChild(shot.el);
+    // the next beat is built (SVG parsed) while the previous one plays, so a transition never stalls a frame on a phone
+    const shot = r.pre && r.pre.i === i ? r.pre.shot : buildShot(b); r.pre = null; stage.appendChild(shot.el);
     if (r.prev) { r.prev.el.remove(); r.prev = null; }
     r.prev = r.cur; r.cur = shot; r.i = i; r.enterAt = r.t;
     const kind = i === 0 ? 'fade' : (b.enter || 'fade'); r.trans = reduced() ? 'fade' : kind; r.tdur = reduced() ? 0.4 : (i === 0 ? 0.9 : TRANS[kind] ?? .7);
@@ -175,6 +177,7 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     if (i < 0) i = r.beats.length - 1;
     if (i !== r.i) enter(i);
     const sb = r.beats[r.i], local = clamp((r.t - sb.start) / sb.dur);
+    if (!r.pre && local > .18 && r.i + 1 < r.beats.length) r.pre = { i: r.i + 1, shot: buildShot(r.beats[r.i + 1].b) };
     r.cur.e = local; r.cur.panes.forEach((p) => frame(p, easeIO(local), still));
     if (r.prev) { r.prev.e = 1; }
     applyTransition(r);
@@ -189,6 +192,9 @@ export function createPanels({ audio, isPaused = () => false, reduced = () => fa
     if (r.speedT) { r.speedT += dt; speedEl.style.opacity = r.speedT < .5 ? 1 - r.speedT / .5 : 0; if (r.speedT > .55) r.speedT = 0; }
     if (r.t >= r.total + 0.35 && !r.closing) end();
   }
+
+  /** a pause / settings / help sheet is on top: keys and taps belong to it, not to the cutscene */
+  function menuOpen() { return isPaused() || ['settings', 'help'].some((id) => { const el = $(id); return el && !el.hidden; }); }
 
   function skip() { if (!run || run.closing || performance.now() - run.since < 600) return; end(); }
 

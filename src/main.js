@@ -190,7 +190,7 @@ function route(type, payload) {
     case 'defeat': noteDeath(); fightEnd(game, tactician, 'lost'); audio.setMusicState('silent'); audio.play('defeat'); audio.setIntensity(0); later(() => hud.showEnd('defeat', game), 1400); break;
     case 'boonOffer': hud.showBoon(payload, (i) => game.chooseBoon(i)); break;
     case 'choice': audio.setIntensity(0); audio.play('choiceHush'); { const showIt = () => { if (game.status === 'choice') hud.showChoice(payload, (i) => game.chooseEnding(i)); }; if (!game.demo && TRIGGERS.choice) panels.play(TRIGGERS.choice, showIt); else showIt(); } break;
-    case 'ending': hud.hideChoice(); audio.play('ending', payload); noteEnding(payload); break;
+    case 'ending': if (!game.demo && TRIGGERS.ending[payload]) setTimeout(() => hud.hideChoice(), 450); else hud.hideChoice(); /* the ending cutscene fades in over the choice, not over the bare world */ audio.play('ending', payload); noteEnding(payload); break;
     case 'boonPick': hud.hideBoon(); audio.play('boon'); hud.toast(BOONS.find((b) => b.id === payload).name, 'good'); break;
     case 'won': if (!game.demo) { try { localStorage.removeItem(CONTINUE_KEY); } catch { /* ignore */ } } syncContinue(); noteWin(); trackFinished(); if (payload && runWall0 && !game.demo) payload.time = Math.max(payload.time || 0, (performance.now() - runWall0 - pausedMs) / 1000); if (payload && payload.ending) payload.endingsFound = endingsSeen().length;
       if (game.demo && rushStarted) { const secs = (performance.now() - rushStarted) / 1000; if (!rushBest() || secs < rushBest()) { try { localStorage.setItem('domain2-rush-best', String(Math.round(secs))); } catch { /* ignore */ } hud.toast(`New best rush · ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, 'good'); } rushStarted = 0; } audio.play('win'); audio.setIntensity(0); later(() => hud.showEnd('won', game, payload), 1500); break;
@@ -261,8 +261,9 @@ function onChapter(id) {
   audio.setAmbience(id === 'rival' ? 'rain' : ['forestGate', 'forestRun', 'train', 'wake'].includes(id) ? 'forest' : ['final', 'meditate', 'summitWalk', 'epilogue'].includes(id) ? 'summit' : null);
   const firstHold = ch.lines?.[0] ? Math.max(2.5, ch.lines[0].at - 0.2) : null;
   const act = ACT_OF[id];
-  const opening = act && act !== shownAct && !game.demo ? act : null;
-  if (act) shownAct = act;
+  // the training camp is a drill, not a story beat: the cold-open hook has just played, so the act's narrated flyover waits for the story chapter that follows it
+  const opening = act && act !== shownAct && !game.demo && ch.kind !== 'tutorial' ? act : null;
+  if (act && ch.kind !== 'tutorial') shownAct = act;
   const beats = () => {
     chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
@@ -277,7 +278,8 @@ function onChapter(id) {
   $('objective').hidden = true;
   const afterPanel = () => { if (opening) showInterlude(ACTS[opening], beats); else beats(); };
   // a silent story panel interlude plays at natural breaks (data/interludes.js TRIGGERS), then the act flyover / chapter beats follow
-  const pid = game.demo ? null : (id === 'epilogue' ? TRIGGERS.ending[game.ending] : TRIGGERS.chapter[id]);
+  let pid = game.demo ? null : (id === 'epilogue' ? TRIGGERS.ending[game.ending] : TRIGGERS.chapter[id]);
+  if (pid === 'hook') { if (hookShown) pid = null; hookShown = true; } // the cold open sells the story once per visit; a restart goes straight back to the drill
   if (pid) panels.play(pid, afterPanel); else afterPanel();
 }
 
@@ -287,7 +289,7 @@ function onChapter(id) {
 const narrator = new Narrator();
 narrator.onState = (on) => audio.voiceBed?.(on);
 const panels = createPanels({ audio, isPaused: () => paused, reduced: () => settings.reduced });
-let shownAct = null, interlude = null;
+let shownAct = null, interlude = null, hookShown = false;
 // distinct voices for speakers (pitch / rate of the device voice)
 const VOICE = { REN: { pitch: 0.95, rate: 0.88 }, KAGERO: { pitch: 1.15, rate: 1.0 }, BEAST: { pitch: 0.2, rate: 0.78 }, WARDEN: { pitch: 0.55, rate: 0.82 }, SORAI: { pitch: 0.7, rate: 0.8 } };
 const SPOKEN_KICKER = { PROLOGUE: 'Prologue', 'CHAPTER I': 'Chapter one', 'CHAPTER II': 'Chapter two', 'CHAPTER III': 'Chapter three', 'FINAL CHAPTER': 'The final chapter', EPILOGUE: 'Epilogue' };
@@ -348,19 +350,29 @@ function endInterlude() {
 function cancelInterlude() { audio.walkPause?.(false); if (interlude) { interlude = null; narrator.stop(); stage.stopCine?.(); document.body.classList.remove('storytime'); } $('interlude').hidden = true; }
 const canSkip = () => interlude && performance.now() - interlude.started > 700;
 $('interlude').addEventListener('pointerdown', () => { if (canSkip()) endInterlude(); });
-addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
+// any key skips, except Esc (that opens the pause menu), modifiers, a held-down key (the Enter that started the run) and anything pressed while a menu is open
+const NO_SKIP = ['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
+addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || NO_SKIP.includes(e.key) || paused || !$('settings').hidden || !$('help').hidden) return; if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
+let wiping = false;
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
-  panels.cancel();
+  panels.cancel(); cancelInterlude(); // a restart from the pause menu must not leave the old cutscene (or its pending callback) alive
   cancelEndTimers(); pendingDefeat = false; hud.hideEnd();
   dismissBoot(true);
   await audio.unlock();
   lastStart = { from, sealed, demo };
   runWall0 = performance.now(); pausedMs = 0; pauseAt = 0;
   // ink wipe from the title into the run
+  // the title stays up until the ink has covered the screen (about 0.45 s into the 1.1 s wipe), and only then does the run start behind it:
+  // no hard cut from the title to the arena, and the cold-open cutscene fades in over the black
   const wipe = $('wipe');
-  if (wipe && !$('intro').hidden) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
+  if (wipe && !$('intro').hidden) {
+    if (wiping) return; // a second tap on Play during the wipe must not start the run twice
+    wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go');
+    const ms = parseFloat(getComputedStyle(wipe).animationDuration) * 1000 * 0.42 || 0;
+    if (ms > 50) { wiping = true; await new Promise((r) => setTimeout(r, ms)); wiping = false; }
+  }
   $('intro').hidden = true;
   $('end').hidden = true;
   closeDojo(true);

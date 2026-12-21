@@ -108,17 +108,20 @@ function house(x, y, w, h, fill = INK, win = null) {
 
 // ---------------------------------------------------------------- people (unit height 100, feet at 0, facing right)
 /** figure(kind, x, y, h, { flip, rim, pose }) kinds: ren kagero sorai aoi tomo hollow. poses: stand reach up kneel bow */
-/** a tapered rounded capsule from (x1,y1) r1 to (x2,y2) r2 — the building block of every finger and forearm */
+/** a tapered rounded capsule from (x1,y1) r1 to (x2,y2) r2 ï¿½ the building block of every finger and forearm */
 function cap(x1, y1, x2, y2, r1, r2) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, q = (x, y) => `${n1(x)} ${n1(y)}`;
   return `M${q(x1 + nx * r1, y1 + ny * r1)} L${q(x2 + nx * r2, y2 + ny * r2)} A${n1(r2)} ${n1(r2)} 0 0 0 ${q(x2 - nx * r2, y2 - ny * r2)} L${q(x1 - nx * r1, y1 - ny * r1)} A${n1(r1)} ${n1(r1)} 0 0 0 ${q(x1 + nx * r1, y1 + ny * r1)}Z`;
 }
 /** one jointed finger: two phalanges that bend by `bend` radians, tapering, with round tips. returns a path d string */
 function finger(bx, by, ang, len, w, bend = 0) {
-  const l1 = len * .56, l2 = len * .44;
-  const mx = bx + Math.cos(ang) * l1, my = by + Math.sin(ang) * l1, a2 = ang + bend;
-  const ex = mx + Math.cos(a2) * l2, ey = my + Math.sin(a2) * l2;
-  return cap(bx, by, mx, my, w, w * .86) + cap(mx, my, ex, ey, w * .86, w * .66);
+  // three phalanges (proximal, middle, distal) that curl a little more at each joint, tapering to a rounded tip, so a hand reads as flesh and not as sticks
+  const ls = [.46, .31, .23], ws = [w, w * .9, w * .8, w * .64]; let x = bx, y = by, a = ang, d = '';
+  for (let i = 0; i < 3; i++) {
+    const nx = x + Math.cos(a) * len * ls[i], ny = y + Math.sin(a) * len * ls[i];
+    d += cap(x, y, nx, ny, ws[i], ws[i + 1]); x = nx; y = ny; a += bend * (.45 + i * .3);
+  }
+  return d;
 }
 /** a hand: palm + four jointed fingers + thumb, pointing along (ux,uy) from wrist (sx,sy). scale s (1 = about 10 units across). curl 0 open .. 1 loose fist */
 function handShape(sx, sy, ux, uy, s = 1, curl = 0) {
@@ -126,10 +129,12 @@ function handShape(sx, sy, ux, uy, s = 1, curl = 0) {
   const P = (f, sd) => [sx + ux * f * s + nx * sd * s, sy + uy * f * s + ny * sd * s];
   const [a1, a2] = P(0, -3), [b1, b2] = P(0, 3), [c1, c2] = P(6.8, 4.5), [d1, d2] = P(6.8, -4.5);
   let d = `M${q(a1, a2)} Q${q(...P(3, -5.6))} ${q(d1, d2)} Q${q(...P(8.4, 0))} ${q(c1, c2)} Q${q(...P(3, 5.6))} ${q(b1, b2)}Z`;
-  [[-3.3, -.24, 8.2], [-1.15, -.08, 9.6], [1.1, .08, 9.2], [3.2, .24, 7.4]].forEach(([sd, spread, len], i) => {
-    const [fx, fy] = P(6.6, sd); d += finger(fx, fy, ang + spread * (1 - curl), len * s * (1 - curl * .3), 1.08 * s, curl * (.95 + i * .1));
+  // little, ring, middle, index (varied lengths, fanned a touch, each curling slightly even when open) and a two-jointed thumb that springs from the heel of the palm
+  [[-3.5, -.34, 6.6, .17], [-1.3, -.15, 8.6, .14], [1.0, .02, 9.4, .12], [3.0, .2, 8.4, .15]].forEach(([sd, spread, len, rest], i) => {
+    const [fx, fy] = P(6.5, sd); d += finger(fx, fy, ang + spread * (1 - curl * .6), len * s * (1 - curl * .32), 1.12 * s, rest + curl * (.75 + i * .08));
   });
-  const [tx, ty] = P(1.6, 3.2); d += finger(tx, ty, ang + .72 - curl * .3, 6 * s, 1.4 * s, -.3 + curl * .4);
+  const [tx, ty] = P(1.4, 4.0), ta = ang + 1.0 - curl * .45, tm = [tx + Math.cos(ta) * 3.6 * s, ty + Math.sin(ta) * 3.6 * s], ta2 = ta - .5 - curl * .3;
+  d += cap(tx, ty, tm[0], tm[1], 1.7 * s, 1.35 * s) + cap(tm[0], tm[1], tm[0] + Math.cos(ta2) * 3.1 * s, tm[1] + Math.sin(ta2) * 3.1 * s, 1.35 * s, 1.0 * s);
   return d;
 }
 /** a reaching arm: tapered forearm + a properly jointed open hand. returns path markup */
@@ -245,9 +250,9 @@ function closeUp(who, c, { tear = false, rain = false } = {}) {
 const rain_ = (s) => rain(s, 60, .3);
 /** a large open hand reaching right (wrist at 0,0): forearm, palm, four jointed fingers, thumb, rim-lit. curl 0 = open, 1 = loosely curled */
 function bigHand(rim = '#ffd9a0', curl = 0, sc = 1) {
-  const d = cap(-300, 8, -10, 4, 62, 54) + handShape(0, 0, 1, 0, 30, curl) + '';
-  const g = (col, dx, dy) => `<path d="${d}" fill="${col}" transform="translate(${dx} ${dy})"/>`;
-  return `<g transform="scale(${sc})">${g(rim, -6, -6)}${g('#0b070b', 0, 0)}<path d="M-300 -50 L-10 -50" stroke="${rim}" stroke-width="4" opacity=".6"/></g>`;
+  const d = cap(-1100, 26, -10, 4, 96, 52) + handShape(0, 0, 1, 0, 30, curl) + ''; // the forearm runs off the frame, so the hand is never a floating stump
+  const g = (col, dx, dy) => `<path d="${d}" fill="${col}"${dx || dy ? '' : ` stroke="${col}" stroke-width="2.5" stroke-linejoin="round"`} transform="translate(${dx} ${dy})"/>`; // the body pass is stroked too, so the joints between capsules close up and the rim never leaks through
+  return `<g transform="scale(${sc})">${g(rim, -6, -6)}${g('#0b070b', 0, 0)}<path d="M-1100 -66 L-10 -50" stroke="${rim}" stroke-width="4" opacity=".6"/></g>`;
 }
 
 // ---------------------------------------------------------------- scenes
