@@ -37,6 +37,7 @@ const probe = `(() => {
       if (prev.pos && dt < 100) { const v = Math.hypot(cur[0] - prev.pos[0], cur[1] - prev.pos[1], cur[2] - prev.pos[2]) / (dt / 1000); F.camV.push(v); }
       prev.pos = cur;
     } else prev.pos = null;
+    { const n = info.programs?.length || 0; if (n > (P.np || 0)) { (P.newProgs ||= []).push({ n, st: g.status, ch: g.chapter?.id, names: info.programs.slice(P.np || 0).map((x) => x.name + ':' + x.cacheKey.length), ev: P.recent.slice(-3).map((e) => e[1]).join(',') }); P.np = n; } }
     P.jsU = 0; P.jsR = 0;
   })(performance.now());
 })(); 1`;
@@ -50,7 +51,7 @@ const data = await b.eval(`(() => { const o = {}; for (const [k, F] of Object.en
   const mean = (a) => +(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2);
   o[k] = { frames: F.dt.length, fpsAvg: +(1000 / mean(F.dt)).toFixed(1), p50: q(F.dt, .5), p95: q(F.dt, .95), p99: q(F.dt, .99), max: q(F.dt, 1), hitch33: F.dt.filter((x) => x > 33.4).length, hitch50: F.dt.filter((x) => x > 50).length,
     updMs: mean(F.u), renMs: mean(F.r), updP99: q(F.u, .99), renP99: q(F.r, .99), calls: F.calls, sub: Object.fromEntries(Object.entries(F.sub || {}).map(([k, a]) => [k, [mean(a), q(a, .99)]])), hl: (F.hl || []).slice(0, 25), tris: F.tris, progs: F.progs, camVp99: q(F.camV, .99), camVmax: q(F.camV, 1), camVp50: q(F.camV, .5) }; }
-  return { quality: window.__domain.stage.quality, result: window.__qa.result, fights: o }; })()`);
+  return { newProgs: window.__perf.newProgs, quality: window.__domain.stage.quality, result: window.__qa.result, fights: o }; })()`);
 console.log(JSON.stringify({ w, h, thr, ...data, errs: b.logs.filter((l) => /EXCEPTION/.test(l)).slice(0, 5) }, null, 1));
 if (out) writeFileSync(out, JSON.stringify({ w, h, thr, ...data }, null, 1));
 await b.close();

@@ -135,10 +135,14 @@ export class Stage {
 
   /** Compile every actor's shaders up front: otherwise a boss's first frame can stall (black flash). */
   precompile() {
-    const vis = Object.values(this.actors).map((a) => a.group.visible);
-    Object.values(this.actors).forEach((a) => { a.group.visible = true; });
-    try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
-    Object.values(this.actors).forEach((a, i) => { a.group.visible = vis[i]; });
+    // renderer.compile only visits visible objects: force every actor part visible (incl. rig meshes hidden until first use)
+    const saved = [];
+    this.scene.traverse((o) => { if (o.isLight) return; saved.push([o, o.visible]); o.visible = true; }); // camera-attached hands, villagers, zones, actors
+    // compile against the composer's HDR target: colour space / tone mapping are part of the program key, and the scene is drawn into it
+    const prevRT = this.renderer.getRenderTarget();
+    try { this.renderer.setRenderTarget(this.post.composer.renderTarget1); this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
+    this.renderer.setRenderTarget(prevRT);
+    saved.forEach(([o, v]) => { o.visible = v; });
   }
 
   /**
@@ -150,8 +154,9 @@ export class Stage {
     const fx = this.fx, at = new THREE.Vector3(0, 1.4, -4);
     try {
       this.world.warm?.(this.renderer, this.camera);
-      const vis = Object.values(this.actors).map((a) => a.group.visible);
-      Object.values(this.actors).forEach((a) => { a.group.visible = true; });
+      this.precompile();
+      const saved = [];
+      this.scene.traverse((o) => { if (o.isLight) return; saved.push([o, o.visible]); o.visible = true; });
       const to = at.clone(), from = new THREE.Vector3(0, 1.2, -0.6);
       ['red', 'blue', 'slash', 'guard'].forEach((k) => { try { fx.spell(k, from, to, 1); } catch { /* best effort */ } });
       try { fx.guardHit?.(true); } catch { /* best effort */ }
@@ -161,7 +166,7 @@ export class Stage {
       this.post.render(); this.post.render();
       fx.chargeOrb(at, 0, 0.016, 'red');
       fx.update(8); fx.update(8);
-      Object.values(this.actors).forEach((a, i) => { a.group.visible = vis[i]; });
+      saved.forEach(([o, v]) => { o.visible = v; });
     } catch (e) { console.warn('[stage] warm-up skipped', e); }
   }
 
