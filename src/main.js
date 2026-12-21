@@ -258,8 +258,9 @@ function onChapter(id) {
   audio.setAmbience(id === 'rival' ? 'rain' : ['forestGate', 'forestRun', 'train', 'wake'].includes(id) ? 'forest' : ['final', 'meditate', 'summitWalk', 'epilogue'].includes(id) ? 'summit' : null);
   const firstHold = ch.lines?.[0] ? Math.max(2.5, ch.lines[0].at - 0.2) : null;
   const act = ACT_OF[id];
-  const opening = act && act !== shownAct && !game.demo ? act : null;
-  if (act) shownAct = act;
+  // the training camp is a drill, not a story beat: the cold-open hook has just played, so the act's narrated flyover waits for the story chapter that follows it
+  const opening = act && act !== shownAct && !game.demo && ch.kind !== 'tutorial' ? act : null;
+  if (act && ch.kind !== 'tutorial') shownAct = act;
   const beats = () => {
     chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
@@ -342,11 +343,13 @@ function endInterlude() {
 function cancelInterlude() { if (interlude) { interlude = null; narrator.stop(); stage.stopCine?.(); document.body.classList.remove('storytime'); } $('interlude').hidden = true; }
 const canSkip = () => interlude && performance.now() - interlude.started > 700;
 $('interlude').addEventListener('pointerdown', () => { if (canSkip()) endInterlude(); });
-addEventListener('keydown', () => { if (canSkip()) endInterlude(); });
+// any key skips, except Esc (that opens the pause menu), modifiers, a held-down key (the Enter that started the run) and anything pressed while a menu is open
+const NO_SKIP = ['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
+addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || NO_SKIP.includes(e.key) || paused || !$('settings').hidden || !$('help').hidden) return; if (canSkip()) endInterlude(); });
 
 // ------------------------------------------------------------------ run control
 async function begin({ from = 'train', sealed = false, camera = false, demo = false } = {}) {
-  panels.cancel();
+  panels.cancel(); cancelInterlude(); // a restart from the pause menu must not leave the old cutscene (or its pending callback) alive
   cancelEndTimers(); pendingDefeat = false; hud.hideEnd();
   dismissBoot(true);
   await audio.unlock();

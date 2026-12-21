@@ -181,3 +181,6 @@ body.card-on .dialogue { opacity: 0 !important; transition: opacity .15s; }
 #intro .title-menu #start-camera { color: #f3ebe2; }
 #intro .title-menu #start-keyboard { color: #a79b9d; }
 @media (max-width: 700px) { #intro .lede { color: #d2c7c2; } #intro .logo-sub { color: #b5a9a6; } #intro .intro-inner::before { content: ""; position: absolute; inset: -8% -12%; z-index: -1; background: radial-gradient(closest-side, rgba(6, 3, 8, .62), transparent); pointer-events: none; } }
+
+/* FLOW: Esc during a cutscene must show the pause menu above it. The cutscene layers are z 60 (narrated) and 62 (panel interludes); menus sit above both */
+.screen.modal { z-index: 70; }
