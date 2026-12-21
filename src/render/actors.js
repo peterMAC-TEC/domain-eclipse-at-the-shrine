@@ -395,7 +395,8 @@ export class Abbot extends Actor {
     });
     this.root.position.y = hv - (awake < 1 ? (1 - awake) * 0.35 : 0);
     this.root.rotation.x = ln;
-    this.root.rotation.z = tremble(tg, t) * 0.6;
+    // slow weight drift: the hovering body lists gently from side to side between attacks
+    this.root.rotation.z = tremble(tg, t) * 0.6 + Math.sin(t * 0.27) * 0.025 * still * (1 - p);
     this.root.position.z = this.stepZ(k * 1.3);
     // the robe hangs from the shoulders like a pendulum: it lags every lean and rise, then swings back
     const rb = A.robe.step([-ln * 0.35 - (hv - 0.4) * 0.12 + Math.sin(t * 0.9) * 0.02, 0, -(lz - rz) * 0.05 + Math.sin(t * 0.7 + 1) * 0.025], dt);
@@ -1235,7 +1236,9 @@ export class Warden extends Actor {
     // weight and settling: the hips carry the shift, the upper body lags it and overshoots, and every stomp
     // squashes the whole figure a little before it rises again
     const st = W.settle.step(0, dt), ub = W.upper.step(shift * 0.05 - yw * 0.25, dt), shx = W.shX.step(shift * 0.09, dt);
-    this.body.scale.set(1 - st * 0.02, 1 + st * 0.045, 1 - st * 0.02);
+    // chest breath: the cuirass swells a touch on each slow inhale (fades out while kneeling or winding up)
+    const bre = breath * 0.012 * (1 - kneel) * (1 - p);
+    this.body.scale.set(1 - st * 0.02 + bre * 0.5, 1 + st * 0.045 + bre, 1 - st * 0.02 + bre * 0.7);
     this.body.rotation.z += ub - shift * 0.03; this.body.rotation.x += st * 0.04;
     this.body.position.x = (shx - shift * 0.06) * 0.8;
     this.root.position.z = this.stepZ(k * 1.8);
