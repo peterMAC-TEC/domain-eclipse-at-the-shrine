@@ -64,6 +64,47 @@ export const SCULPTS = {
       s.ellipsoid([0.3, -0.25, -0.05], [0.12, 0.4, 0.3], { op: 'paint', color: EMBER, mirror: true });
     },
   },
+  // jointed legs: the upper part hangs from the shoulder/hip pivot, the lower part from the elbow / hock (see Beast in actors.js)
+  'beast.legFu': {
+    res: 48,
+    build(s) {
+      s.capsule([0, 0.05, 0], [0, -0.62, 0.06], 0.38, 0.25, { color: FUR });
+      s.ellipsoid([0, -0.2, 0.12], [0.3, 0.38, 0.28], { color: FUR, k: 0.2 }); // forearm muscle
+      s.sphere([0, -0.62, 0.06], 0.26, { color: FUR_D, k: 0.1 }); // elbow
+    },
+  },
+  'beast.legFl': { // origin: elbow
+    res: 48,
+    build(s) {
+      s.capsule([0, 0, 0], [0, -0.52, -0.02], 0.23, 0.17, { color: FUR_D, k: 0.14 });
+      s.ellipsoid([0, -0.68, 0.07], [0.28, 0.15, 0.34], { color: FUR_D, k: 0.12 });
+      for (const c of [-1, 0, 1]) {
+        s.sphere([c * 0.13, -0.72, 0.3], 0.085, { color: FUR_D, k: 0.06 });
+        s.cone([c * 0.13, -0.74, 0.36], 0.05, 0.22, { color: CLAW, k: 0, rot: [PI / 2 + 0.35, 0, 0] });
+      }
+      s.torus([0, -0.38, -0.03], 0.2, 0.035, { op: 'paint', color: EMBER });
+    },
+  },
+  'beast.legBu': {
+    res: 52,
+    build(s) {
+      s.ellipsoid([0, -0.18, -0.02], [0.42, 0.6, 0.5], { color: FUR_D });
+      s.capsule([0, -0.45, -0.05], [0, -0.88, -0.26], 0.27, 0.18, { color: FUR_D, k: 0.16 });
+      s.sphere([0, -0.88, -0.26], 0.2, { color: FUR_D, k: 0.1 }); // hock
+      s.ellipsoid([0.3, -0.25, -0.05], [0.12, 0.4, 0.3], { op: 'paint', color: EMBER, mirror: true });
+    },
+  },
+  'beast.legBl': { // origin: hock
+    res: 44,
+    build(s) {
+      s.capsule([0, 0, 0], [0, -0.36, 0.26], 0.17, 0.15, { color: FUR_D, k: 0.1 });
+      s.ellipsoid([0, -0.42, 0.38], [0.26, 0.14, 0.32], { color: FUR_D, k: 0.1 });
+      for (const c of [-1, 0, 1]) {
+        s.sphere([c * 0.12, -0.45, 0.59], 0.08, { color: FUR_D, k: 0.05 });
+        s.cone([c * 0.12, -0.47, 0.65], 0.045, 0.2, { color: CLAW, k: 0, rot: [PI / 2 + 0.35, 0, 0] });
+      }
+    },
+  },
   'beast.head': {
     res: 56,
     build(s) {
@@ -190,12 +231,7 @@ export const SCULPTS = {
     res: 80,
     build(s) {
       const IRON = 0x585468, PLATE = 0x7a7690, LACE = 0xd22a1c, GOLD = 0xe0b04a, MASK = 0x16101a, CLOTH = 0x4a2030, BONE = 0xf0e6d2, JADE = 0x4affb0;
-      // legs: armoured thighs, greaves and broad sabatons
-      s.capsule([0.28, 1.42, 0], [0.31, 0.78, 0.04], 0.28, 0.22, { color: CLOTH, mirror: true });
-      s.capsule([0.31, 0.78, 0.04], [0.3, 0.14, 0.02], 0.24, 0.19, { color: IRON, k: 0.05, mirror: true });
-      s.box([0.31, 0.45, 0.2], [0.07, 0.3, 0.03], 0.015, { color: PLATE, k: 0.02, mirror: true }); // shin guard
-      s.ellipsoid([0.3, 0.08, 0.1], [0.17, 0.1, 0.28], { color: IRON, k: 0.05, mirror: true });
-      s.sphere([0.31, 0.78, 0.2], 0.09, { color: GOLD, k: 0.03, mirror: true }); // knee cop
+      // (legs and forearms are separate sculpts below: warden.thigh / shin / upper / fore)
       // cuirass and abdomen
       s.ellipsoid([0, 2.25, 0.02], [0.72, 0.66, 0.5], { color: PLATE, k: 0.08 });
       s.capsule([0, 1.95, 0], [0, 1.45, 0], 0.48, 0.44, { color: IRON, k: 0.12 });
@@ -207,17 +243,12 @@ export const SCULPTS = {
         s.box([Math.sin(a) * 0.52, 1.18, Math.cos(a) * 0.4], [0.2, 0.3, 0.035], 0.02, { color: i % 2 ? PLATE : IRON, k: 0.02, rot: [0.2, a, 0] });
         s.box([Math.sin(a) * 0.53, 1.0, Math.cos(a) * 0.41], [0.21, 0.012, 0.06], 0, { op: 'paint', color: LACE, rot: [0.2, a, 0] });
       }
-      // sode: three layered shoulder plates per side
-      for (let i = 0; i < 3; i++) s.box([0.84 + i * 0.07, 2.84 - i * 0.2, 0], [0.46, 0.05, 0.4], 0.03, { color: i === 0 ? PLATE : IRON, k: 0.02, mirror: true, rot: [0, 0, -0.42] });
-      s.box([0.84, 2.77, 0.0], [0.34, 0.012, 0.34], 0, { op: 'paint', color: GOLD, mirror: true, rot: [0, 0, -0.42] });
-      // right arm: shoulder -> elbow -> hand on the glaive (the staff pivots at the hand)
-      s.capsule([0.62, 2.55, 0], [0.86, 2.0, 0.18], 0.17, 0.14, { color: CLOTH, k: 0.06 });
-      s.capsule([0.86, 2.0, 0.18], [0.95, 2.18, 0.4], 0.14, 0.13, { color: IRON, k: 0.05 });
-      s.sphere([0.95, 2.2, 0.42], 0.13, { color: IRON, k: 0.04 });
-      // left arm reaching to the back of the lantern shield
-      s.capsule([-0.62, 2.55, 0], [-0.98, 2.1, 0.12], 0.17, 0.14, { color: CLOTH, k: 0.06 });
-      s.capsule([-0.98, 2.1, 0.12], [-1.3, 2.02, 0.3], 0.14, 0.13, { color: IRON, k: 0.05 });
-      s.sphere([-1.34, 2.02, 0.32], 0.13, { color: IRON, k: 0.04 });
+      // sode: three curved, overlapping shoulder lames per side (dished ellipsoids, not slabs), each flaring a little more
+      for (let i = 0; i < 3; i++) s.ellipsoid([0.84 + i * 0.08, 2.84 - i * 0.2, 0], [0.3 + i * 0.02, 0.05, 0.25], { color: i === 0 ? PLATE : IRON, k: 0.05, mirror: true, rot: [0, 0, -0.42 - i * 0.06] });
+      s.ellipsoid([0.84, 2.79, 0.0], [0.24, 0.012, 0.2], { op: 'paint', color: GOLD, mirror: true, rot: [0, 0, -0.42] });
+      // shoulders only: the arms below the deltoid are separate, aimed every frame at the glaive grip and the shield bar
+      s.capsule([0.62, 2.55, 0], [0.76, 2.34, 0.08], 0.19, 0.16, { color: CLOTH, k: 0.06 });
+      s.capsule([-0.62, 2.55, 0], [-0.76, 2.34, 0.08], 0.19, 0.16, { color: CLOTH, k: 0.06 });
       // kabuto helmet: dome, flared neck guard (shikoro), visor, dark menpo mask
       s.ellipsoid([0, 3.24, -0.02], [0.4, 0.33, 0.42], { color: PLATE, k: 0.05 });
       s.cone([0, 2.82, -0.06], 0.62, 0.5, { color: IRON, k: 0.04 });
@@ -246,6 +277,46 @@ export const SCULPTS = {
       s.cone([0, 3.5, 0.0], 0.06, 0.55, { color: GOLD, k: 0.02 }); // central crest spike
       s.box([0, 2.55, 0.46], [0.3, 0.06, 0.08], 0.02, { color: GOLD, k: 0.02 }); // gorget collar
 
+    },
+  },
+
+  // ---- warden limbs: each hangs from its own joint so the guardian can squat, stride and brace (see Warden in actors.js)
+  'warden.thigh': { // origin: hip joint; runs 0.64 down to the knee
+    res: 52,
+    build(s) {
+      const PLATE = 0x7a7690, LACE = 0xd22a1c, GOLD = 0xe0b04a, CLOTH = 0x4a2030;
+      s.capsule([0, 0, 0], [0.03, -0.64, 0.02], 0.29, 0.22, { color: CLOTH, k: 0.1 });
+      s.ellipsoid([0.0, -0.3, 0.17], [0.19, 0.31, 0.1], { color: PLATE, k: 0.06, rot: [-0.08, 0, 0] }); // cuisse: a curved plate over the thigh
+      for (let i = 0; i < 4; i++) s.ellipsoid([0.0, -0.16 - i * 0.1, 0.25], [0.2, 0.012, 0.05], { op: 'paint', color: LACE });
+      s.sphere([0.03, -0.64, 0.17], 0.11, { color: GOLD, k: 0.04 }); // knee cop
+    },
+  },
+  'warden.shin': { // origin: knee; runs 0.64 down to the ankle, ends in the sabaton
+    res: 56,
+    build(s) {
+      const IRON = 0x585468, PLATE = 0x7a7690, GOLD = 0xe0b04a;
+      s.capsule([0, 0, 0], [0, -0.62, -0.03], 0.22, 0.17, { color: IRON, k: 0.08 });
+      s.ellipsoid([0, -0.3, 0.17], [0.12, 0.31, 0.055], { color: PLATE, k: 0.05, rot: [-0.05, 0, 0] }); // greave plate
+      s.ellipsoid([0, -0.22, -0.1], [0.17, 0.2, 0.12], { color: IRON, k: 0.1 }); // calf
+      s.ellipsoid([0, -0.7, 0.1], [0.18, 0.1, 0.3], { color: IRON, k: 0.07 }); // sabaton
+      s.sphere([0, -0.68, 0.36], 0.1, { color: PLATE, k: 0.05 }); // toe cap
+      s.torus([0, -0.6, -0.02], 0.18, 0.02, { op: 'paint', color: GOLD });
+    },
+  },
+  'warden.upper': { // unit upper arm, centred, running along y (-0.5 .. 0.5): scaled in y to the shoulder-elbow distance
+    res: 36,
+    build(s) {
+      s.capsule([0, 0.5, 0], [0, -0.5, 0], 0.17, 0.14, { color: 0x4a2030, k: 0.06 });
+      s.ellipsoid([0, -0.05, 0.1], [0.14, 0.3, 0.07], { color: 0x585468, k: 0.05 }); // rerebrace
+    },
+  },
+  'warden.fore': { // unit forearm + gauntlet, centred, y -0.5 .. 0.5 (wrist at -0.5)
+    res: 40,
+    build(s) {
+      s.capsule([0, 0.5, 0], [0, -0.42, 0], 0.14, 0.12, { color: 0x585468, k: 0.06 });
+      s.ellipsoid([0, 0.02, 0.08], [0.13, 0.36, 0.06], { color: 0x7a7690, k: 0.05 }); // vambrace
+      s.ellipsoid([0, 0.5, 0.0], [0.17, 0.1, 0.17], { color: 0xe0b04a, k: 0.05 }); // elbow cop
+      s.ellipsoid([0, -0.5, 0.01], [0.15, 0.13, 0.14], { color: 0x3a3646, k: 0.05 }); // gauntlet
     },
   },
 

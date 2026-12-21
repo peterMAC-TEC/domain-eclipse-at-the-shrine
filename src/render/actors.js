@@ -443,13 +443,17 @@ export class Wraith extends Actor {
     // armour plates, visible while the wraith has a shield
     this.plates = new THREE.Group();
     const plateMat = glow(0xffa040, 1.4);
+    const shellMat = std(0x5a4a60, { metalness: 0.55, roughness: 0.35, emissive: 0x1a1020 }); shellMat.side = THREE.DoubleSide;
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.08), std(0x2c2430, { metalness: 0.7, roughness: 0.4 }));
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.1), plateMat);
-      rim.position.y = 0.45;
+      // a curved, tapering lame (a shell cut from a cylinder, narrower at the foot) with a glowing arched rim: not a slab
+      const R = 0.75;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.62, 0.8, 14, 1, true, -0.34, 0.68), shellMat);
+      const rimGeo = new THREE.TorusGeometry(R, 0.022, 5, 12, 0.68); rimGeo.rotateZ(Math.PI / 2 - 0.34);
+      const rim = new THREE.Mesh(rimGeo, plateMat);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.4;
       plate.add(rim);
-      plate.position.set(Math.sin(a) * 0.95, 1.2, Math.cos(a) * 0.95);
+      plate.position.set(Math.sin(a) * (0.95 - R), 1.2, Math.cos(a) * (0.95 - R));
       plate.rotation.y = a;
       this.plates.add(plate);
     }
@@ -508,6 +512,7 @@ export class Wraith extends Actor {
     });
     this.plates.visible = this.kind === 'armored' && (s.shield ?? 0) > 0;
     this.plates.rotation.y += dt * 0.9;
+    this.plates.children.forEach((pl, i) => { pl.rotation.x = Math.sin(t * 1.7 + i * 1.3) * 0.07 + warn * 0.25; pl.position.y = 1.2 + Math.sin(t * 1.3 + i * 2.1) * 0.06; }); // the lames bob and flare as the bite winds up
     this.glowS.material.opacity = 0.3 + warn * 0.5 + this.hurt * 0.5;
   }
 }
@@ -532,10 +537,18 @@ export class Beast extends Actor {
     this.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
       const pv = new THREE.Group();
       pv.position.set(sx * 0.82, 0.1, sz > 0 ? 0.95 : -1.35);
-      const leg = part(sz > 0 ? 'beast.legF' : 'beast.legB');
+      // two segments: the upper hangs from the shoulder/hip, the lower from the elbow/hock, so each leg flexes
+      const front = sz > 0;
+      const leg = part(front ? 'beast.legFu' : 'beast.legBu');
       leg.scale.x = sx; // mirror the left side
       pv.add(leg);
-      pv.userData = { sx, sz };
+      const joint = new THREE.Group();
+      joint.position.set(0, front ? -0.62 : -0.88, front ? 0.06 : -0.26);
+      const low = part(front ? 'beast.legFl' : 'beast.legBl');
+      low.scale.x = sx;
+      joint.add(low);
+      pv.add(joint);
+      pv.userData = { sx, sz, joint };
       this.torso.add(pv);
       return pv;
     });
@@ -677,6 +690,9 @@ export class Beast extends Actor {
       const lift2 = ls.step(Math.max(0, Math.cos(g + ph)) * 0.16 * amp + (front && key === 'descent' ? p * 0.35 : 0), dt);
       l.rotation.x = rot;
       l.position.y = 0.1 + lift2;
+      // the carpus / hock folds as the paw lifts and when the leg rears, and counter-rotates so a planted paw stays flat
+      const j = l.userData.joint;
+      j.rotation.x = (front ? 1 : -1) * 0 + lift2 * 3.4 - rot * (front ? 0.55 : 0.7) + Math.max(0, -rot) * 0.9 + (front ? 0 : 0.12);
     });
     // ---- head: leads the weight, lags the torso; jaw pants
     // overlap: the head and neck follow the torso a beat late (a slow spring chases the body angle, and the gap is
@@ -1021,7 +1037,18 @@ export class Warden extends Actor {
     root.add(this.body);
     // sculpted armour (src/render/sculpts.js): kabuto, menpo, layered sode, laced cuirass, kusazuri, greaves, and arms
     // that hold the glaive and the lantern shield
-    this.body.add(new THREE.Mesh(sculptGeo('warden.body'), this.track(sculptMat({ roughness: 0.5, metalness: 0.35 }))));
+    const armourMat = this.track(sculptMat({ roughness: 0.5, metalness: 0.35 }));
+    this.body.add(new THREE.Mesh(sculptGeo('warden.body'), armourMat));
+    // articulated legs: thigh from the hip, shin from the knee; update() solves two-bone IK so the feet stay planted while the
+    // hips sway, squat, stomp and kneel
+    this.legs = [-1, 1].map((side) => {
+      const hip = new THREE.Group(); hip.position.set(side * 0.3, 1.42, 0.02);
+      hip.add(new THREE.Mesh(sculptGeo('warden.thigh'), armourMat));
+      const knee = new THREE.Group(); knee.position.set(0.03, -0.64, 0.02);
+      knee.add(new THREE.Mesh(sculptGeo('warden.shin'), armourMat));
+      hip.add(knee); this.body.add(hip);
+      return { hip, knee, side };
+    });
     this.eyeMat = glow(0x40ff9a, 3);
     for (const s of [-1, 1]) {
       const e = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.034, 0.02), this.eyeMat);
@@ -1078,8 +1105,11 @@ export class Warden extends Actor {
     // the holding arm: an armoured upper arm and forearm from the left shoulder to a grip bar on the shield's back,
     // with a gauntlet fist and a strap across the frame, re-aimed every frame so the shield is visibly held, not floating
     this.holdArm = new THREE.Group();
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 1, 10), iron), fore = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 1, 10), iron);
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), iron);
+    const upper = new THREE.Mesh(sculptGeo('warden.upper'), armourMat), fore = new THREE.Mesh(sculptGeo('warden.fore'), armourMat);
+    const fist = new THREE.Group();
+    // the glaive hand gets the same two-segment arm, re-aimed from the shoulder to the grip every frame
+    this.gripArm = { upper: new THREE.Mesh(sculptGeo('warden.upper'), armourMat), fore: new THREE.Mesh(sculptGeo('warden.fore'), armourMat) };
+    this.body.add(this.gripArm.upper, this.gripArm.fore);
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 8), iron);
     bar.rotation.z = Math.PI / 2;
     const strap = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 20), iron);
@@ -1100,6 +1130,30 @@ export class Warden extends Actor {
     this.staff.add(shaft, blade);
     this.body.add(this.staff);
     this.broken = false;
+  }
+
+  /**
+   * Two-bone IK for both legs, in body space: the ankles stay where they were while the hips drop (squat, kneel, stomp)
+   * or slide sideways (weight shift); when the figure is actually being carried around, a slow stride swings the legs.
+   */
+  solveLegs(dt, yaw, kneel) {
+    const sp = this.measureMotion(dt);
+    const amp = Math.min(1, sp / 1.3);
+    this._gait = (this._gait || 0) + dt * (2.2 + sp * 1.8);
+    const bx = this.body.position.x, L = 0.64;
+    const bob = Math.abs(Math.sin(this._gait)) * 0.04 * amp;
+    this.body.position.y += bob;
+    const drop = -this.body.position.y;
+    for (const leg of this.legs) {
+      const ph = this._gait + (leg.side < 0 ? 0 : Math.PI);
+      const lift = Math.max(0, Math.cos(ph)) * amp;
+      const swing = Math.sin(ph) * 0.5 * amp;
+      const D = Math.max(0.3, 2 * L - drop - lift * 0.2), dx = -bx - leg.side * kneel * 0.1;
+      const Dp = Math.min(2 * L - 0.002, Math.hypot(D, dx));
+      const a = Math.acos(Dp / (2 * L));
+      leg.hip.rotation.set(-a + swing, -yaw * 0.55, Math.asin(Math.max(-0.9, Math.min(0.9, dx / Dp))));
+      leg.knee.rotation.x = 2 * a + lift * 0.5;
+    }
   }
 
   /** a heavy iron guardian: everything has inertia. Slow weight shifts, a gathering pull-back before each swing,
@@ -1163,6 +1217,9 @@ export class Warden extends Actor {
     this.root.position.z = this.stepZ(k * 1.8);
     this.root.position.x = shift * 0.06;
     this.staff.rotation.x = -sxv; this.staff.rotation.z = szv;
+    this.staff.position.set(0.95 - szv * 0.12, 2.2 + Math.min(0.2, Math.abs(sxv) * 0.09), 0.4 - Math.max(-0.5, Math.min(0.5, sxv * 0.26)));
+    // legs: plant the feet and let the hips carry the motion
+    this.solveLegs(dt, yw, kneel);
     // shield: drifts, tilts away on a sweep, jolts on a stomp
     const sh = W.shield.step([Math.sin(t * 0.8) * 0.04, 0.55 + (key === 'sweep' ? -p * 0.5 : 0) + yw * 0.3, Math.sin(t * 0.5) * 0.05 + ln * 0.4], dt);
     this.shield.rotation.x = sh[0]; this.shield.rotation.y = sh[1];
@@ -1173,9 +1230,13 @@ export class Warden extends Actor {
       this.shield.updateMatrix();
       g.set(0, -0.15, -0.22).applyMatrix4(this.shield.matrix);
       el.copy(sh).lerp(g, 0.5).add(this._hd || (this._hd = new THREE.Vector3(-0.22, -0.32, -0.08)));
-      const seg = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(this._up || (this._up = new THREE.Vector3(0, 1, 0)), this._dv || (this._dv = new THREE.Vector3()).copy(b).sub(a).normalize()); };
+      const seg = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(this._up || (this._up = new THREE.Vector3(0, 1, 0)), this._dv || (this._dv = new THREE.Vector3()).copy(a).sub(b).normalize()); };
       seg(this.holdParts.upper, sh, el); seg(this.holdParts.fore, el, g);
-      this.holdParts.fist.position.copy(g);
+      // the glaive arm: the hand travels with the haft (thrusts forward on the strike, drags back on the wind-up)
+      const gh = this._gh || (this._gh = new THREE.Vector3()), gs = this._gs || (this._gs = new THREE.Vector3(0.74, 2.36, 0.1)), ge = this._ge || (this._ge = new THREE.Vector3());
+      gh.copy(this.staff.position);
+      ge.copy(gs).lerp(gh, 0.5).add(this._gd || (this._gd = new THREE.Vector3(0.3, -0.3, -0.14)));
+      seg(this.gripArm.upper, gs, ge); seg(this.gripArm.fore, ge, gh);
     }
     // cloth and lamps are pendulums driven by the body's motion
     const cp = W.cape.step([-ln * 0.9 + Math.sin(t * 1.1) * 0.03, yw * 0.8 + Math.sin(t * 0.9) * 0.05, shift * 0.1], dt);
