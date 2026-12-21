@@ -16,6 +16,9 @@ const RAD = Math.PI / 180;
 
 const camY = (z) => terrainY(z) + 1.65;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+// half-width of each guardian's silhouette (world units, incl. arms / tails / spikes) for portrait framing, and the height the entrance dolly frames
+const HALFW = { rival: 3.3, beast: 3.4, warden: 3.3, abbot: 3.9 };
+const INTRO_H = { beast: 3.7 };
 const AIM = { wisp: 0, wraith: 1.9, beast: 2.1, warden: 3.0, abbot: 3.6, rival: 2.6 };
 const FOE_TINT = { rival: 0x4ab8ff, abbot: 0xa040ff, beast: 0xff3a1a, warden: 0x40ff9a, wraith: 0x70e0ff, wisp: 0x9fd8ff };
 
@@ -163,7 +166,7 @@ export class Stage {
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 0.9 ? 76 : 62;
+    this.camera.fov = w / h < 0.9 ? 80 : 62;
     this.baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
     this.post.setSize(w, h, pr);
@@ -821,7 +824,7 @@ export class Stage {
   /** Boss entrance shot (runs while game.introUntil is in the future). Sets pos/look/lens/roll; false if it cannot be framed. */
   bossIntroShot(pos, look, game) {
     const dur = Math.max(0.5, game.bossIntro || 2.3), t = clamp(game.t - (game.introUntil - dur), 0, dur), k = t / dur;
-    const h = AIM[this.foeKey] || 2, fp = this.foePos;
+    const h = INTRO_H[this.foeKey] || AIM[this.foeKey] || 2, fp = this.foePos;
     const cz = station(game).cam, flat = this.v.set(0 - fp.x, 0, cz - fp.z);
     if (flat.lengthSq() < 0.01) return false;
     flat.normalize();
@@ -1175,6 +1178,22 @@ export class Stage {
     cam.fov = lensOut + this.fovShown - this.antic * 2.4 + (this.sprinting ? 3 : 0) * clamp(this.speed) + (this.whip || 0) * 6;
     if (this._prevPose) { this._prevPose.fov = cam.fov - this.fovShown + this.antic * 2.4; this._prevPose.roll = this.cineRoll || 0; }
     cam.updateProjectionMatrix();
+    // PORTRAIT FRAMING: on a narrow screen the horizontal field of view is small, so a wide guardian spills out of the
+    // frame. Pull the camera straight back (never the boss, never the rules) just far enough to fit his whole width.
+    {
+      const hw = HALFW[this.foeKey];
+      let want = 0;
+      if (hw && this.foe && game.chapter?.kind === 'boss' && cam.aspect < 1.2 && (game.status === 'fight' || game.status === 'down')) {
+        const tanH = Math.tan((cam.fov - this.fovShown) * Math.PI / 360) * cam.aspect;
+        const dist = Math.hypot(cam.position.x - this.foePos.x, cam.position.z - this.foePos.z);
+        if (dist > 0.5) want = clamp(hw * 1.12 / Math.max(0.2, tanH) - dist, 0, 11);
+      }
+      this._pull = this.snapCamera ? want : damp(this._pull || 0, want, 5, dt);
+      if (this._pull > 0.01) {
+        const away = this.v.set(cam.position.x - this.foePos.x, 0, cam.position.z - this.foePos.z).normalize();
+        cam.position.addScaledVector(away, this._pull);
+      }
+    }
 
     // ---- actors
     const tg = game.telegraph;
