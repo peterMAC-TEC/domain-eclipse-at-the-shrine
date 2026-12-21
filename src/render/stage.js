@@ -823,7 +823,7 @@ export class Stage {
     const b = this.bars;
     const was = b.k;
     b.k = damp(b.k, target, 9, dt);
-    if (Math.abs(b.k - was) > 1e-4 || b.k > 0.001) { const h = `${(b.k * 10.5).toFixed(2)}%`; b.top.style.height = h; b.bottom.style.height = h; }
+    if (Math.abs(b.k - was) > 1e-4 || b.k > 0.001) { const full = innerHeight > innerWidth && innerWidth <= 560 ? 3.6 : 10.5; /* R4: phones keep the world on screen */ const h = `${(b.k * full).toFixed(2)}%`; b.top.style.height = h; b.bottom.style.height = h; }
   }
 
   /** Real world-space bounds of the foe (cached per boss): { h, w, cy } measured from its meshes, falling back to the AIM table. */
