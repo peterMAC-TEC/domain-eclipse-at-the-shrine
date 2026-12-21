@@ -761,13 +761,18 @@ export class Game {
   takeHit(attackKey, base, source) {
     if (!this.lastHitBy || this.lastHitBy.attack !== ATTACKS[attackKey]?.name) this.lastHitBy = { attack: ATTACKS[attackKey]?.name || 'a strike', by: this.foe?.name || '', hint: ATTACKS[attackKey]?.hint || '' };
     if (source === 'boss' && this.chapter.kind === 'boss') this.brain.observe(attackKey, 'hit');
-    const dmg = Math.round(base * this.diff.taken * this.stats.armor);
+    let dmg = Math.round(base * this.diff.taken * this.stats.armor);
+    // LAST STAND: the first blow in a fight that would kill you from a healthy bar leaves you on a sliver instead.
+    // A death should feel earned over several mistakes, never like one unlucky hit out of nowhere. Once per attempt.
+    const lastStand = this.enc && !this.enc.stood && this.health - dmg <= 0 && this.health > this.stats.maxHealth * 0.2 && ['boss', 'waves'].includes(this.chapter?.kind);
+    if (lastStand) { this.enc.stood = true; dmg = this.health - Math.max(4, Math.round(this.stats.maxHealth * 0.05)); this.run.lastStands = (this.run.lastStands || 0) + 1; }
     this.health = Math.max(0, this.health - dmg);
     this.run.hits++;
     if (this.enc) this.enc.hits++;
     const ak = ATTACKS[attackKey];
     this.lastHit = ak && !ak.unblockable && !ak.perfectOnly && dmg > 0 ? { t: this.t, dmg, attack: attackKey, source } : null;
     this.emit('hit', { attack: attackKey, dmg, source });
+    if (lastStand) { this.energy = Math.min(100, this.energy + 40); this.emit('lastStand', { hp: this.health }); }
     // a hit during the Domain's startup breaks it: the Seal is spent
     if (this.domainActive && !this.domainBound && this.chapter.id !== 'final') {
       this.domainUntil = 0;

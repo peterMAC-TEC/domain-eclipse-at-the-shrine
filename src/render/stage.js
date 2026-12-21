@@ -348,6 +348,13 @@ export class Stage {
         this.fovKick = Math.max(this.fovKick, -5 - payload.dmg * 0.1);
         break;
       }
+      case 'lastStand': {
+        // time stalls on the sliver of life: a white-gold flash, a long slow-motion breath, the lens pulling back open
+        this.flashScreen(0xfff1c0, 0.5); this.kickShake(0.35); this.hitstop = Math.max(this.hitstop, 0.14);
+        this.slowMo(0.9, 0.35); this.fovKick = 9; this.impact = Math.max(this.impact || 0, 0.07);
+        this.fx.ring(this.camera.position.clone().addScaledVector(this.v.set(0, 0, -1).applyQuaternion(this.camera.quaternion), 1.5), 0xffd36a, 3, 0.8, { faceCamera: true });
+        break;
+      }
       case 'strikeNear': {
         // 0.4 s wind-up cue: a white-hot flash + a ring snapping inward on the boss. White/gold on purpose, so it never
         // hides in the Abbot's neon reds and purples (the red vignette is the slow danger build, this is the "now" cue).
