@@ -279,7 +279,25 @@ export class Animator {
     const def = mk(o);
     // moves of the same family replace each other (a hit during a stagger is ignored; a stagger replaces a hit)
     this.moves.push({ name, def, t: 0, w: 0, hold: !!def.hold, releasing: false, speed: o.speed || 1 });
+    this.impulse(name, o);
     return true;
+  }
+  /**
+   * Physical kick for a move: the keyframes carry the pose, these shove the secondary springs (torso lean, arm lag, head)
+   * so the body rocks, overshoots and settles instead of just interpolating.
+   */
+  impulse(name, o = {}) {
+    const side = o.side || 1;
+    switch (name) {
+      case 'hit': this.lean.a[0].v -= 4; this.lean.a[2].v += 2.4 * side; this.armLag.a[0].v -= 34; this.armLag.a[2].v += 22 * side; this.headLook.pitch.v -= 1.5; this.headLook.yaw.v += 1.5 * side; this.shake = Math.max(this.shake, 0.6); break;
+      case 'stagger': case 'stagger_ren': this.lean.a[0].v -= 7; this.armLag.a[0].v -= 40; this.headLook.pitch.v -= 5; this.shake = Math.max(this.shake, 1); break;
+      case 'land': this.lean.a[0].v += 4.5; this.armLag.a[0].v += 30; this.headLook.pitch.v += 3; break;
+      case 'dodgeL': this.lean.a[2].v += 4; this.armLag.a[2].v += 26; this.headLook.yaw.v -= 3; break;
+      case 'dodgeR': this.lean.a[2].v -= 4; this.armLag.a[2].v -= 26; this.headLook.yaw.v += 3; break;
+      case 'dodgeBack': this.lean.a[0].v -= 4; this.armLag.a[0].v -= 26; break;
+      case 'enrage': this.headLook.pitch.v += 5; break;
+      default: break;
+    }
   }
   release(name) { for (const m of this.moves) if (m.name === name || !name) m.releasing = true; }
   has(name) { return !!MOVES[name]; }
@@ -297,6 +315,8 @@ export class Animator {
     if (kind) a.kind = kind;
     if (!a.kind) a.kind = 'default';
     a.mode = 'strike'; a.t = 0; a.p = 1;
+    // follow-through: the torso and sleeves are thrown past the cut and swing back
+    this.lean.a[0].v += 3.4; this.armLag.a[0].v += 22; this.headLook.pitch.v += 2.5;
   }
   get attacking() { return this.atk.mode !== 'none' && this.atk.w > 0.05; }
 
