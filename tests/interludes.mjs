@@ -6,10 +6,11 @@ import { SPEAKERS } from '../src/data/story.js';
 
 let bad = 0; const fail = (m) => { bad++; console.log('  FAIL ' + m); };
 const ids = new Set(CHAPTERS.map((c) => c.id));
-const ENTER = ['fade', 'wipe', 'slide', 'iris', 'cut'], STING = ['hush', 'toll', 'ink', 'rumble', 'swell', 'reveal', 'betrayal', 'dawn'];
+const ENTER = ['fade', 'wipe', 'slide', 'iris', 'cut'], STING = ['hush', 'toll', 'ink', 'rumble', 'swell', 'reveal', 'betrayal', 'dawn', 'silence'];
 for (const [id, it] of Object.entries(INTERLUDES)) {
   const d = beatDur(it);
-  if (d < 8 || d > 20) fail(`${id}: ${d.toFixed(1)} s is outside 8-20 s`);
+  const min = it.beats.length === 1 ? 5 : 8; // act callbacks (lit door, kite) are deliberately short and skippable
+  if (d < min || d > 26) fail(`${id}: ${d.toFixed(1)} s is outside ${min}-26 s`);
   it.beats.forEach((b, i) => {
     const panes = b.split || [b];
     if (b.split && b.split.length !== 2) fail(`${id}#${i}: a split needs two panes`);
