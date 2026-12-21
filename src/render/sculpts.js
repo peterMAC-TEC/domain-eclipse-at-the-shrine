@@ -26,6 +26,13 @@ export const SCULPTS = {
         s.capsule([ca * 0.78, 0.28 + sa * 0.78, 1.28], [ca * (0.95 + len * 0.55), 0.28 + sa * (0.9 + len * 0.5), 1.28 - len * 0.7], 0.2, 0.035, { color: i % 2 ? FUR_D : FUR, k: 0.1 });
         s.sphere([ca * (0.95 + len * 0.55), 0.28 + sa * (0.9 + len * 0.5), 1.28 - len * 0.7], 0.16, { op: 'paint', color: EMBER });
       }
+      // fur tufts: swept flank and haunch clumps so the coat has texture instead of a smooth blob
+      for (let i = 0; i < 7; i++) {
+        const z = 0.7 - i * 0.38, y = 0.05 + (i % 2) * 0.16, x = 0.8 - Math.abs(i - 2) * 0.03;
+        s.capsule([x, y, z], [x + 0.2, y - 0.38, z - 0.36], 0.11, 0.015, { color: i % 2 ? FUR_D : FUR, k: 0.06, mirror: true });
+        s.capsule([x * 0.7, y + 0.5, z], [x * 0.78 + 0.1, y + 0.22, z - 0.4], 0.09, 0.012, { color: FUR, k: 0.05, mirror: true });
+      }
+      for (let i = 0; i < 5; i++) s.capsule([-0.25 + i * 0.125, -0.28, 1.5 - (i % 2) * 0.1], [-0.28 + i * 0.14, -0.78, 1.38], 0.07, 0.01, { color: FUR_D, k: 0.04 }); // chest-ruff drip
       // shoulder spines and ember-lit rib plates so the front view reads as armoured predator, not a round body
       for (let i = 0; i < 4; i++) s.cone([0.62 + i * 0.1, 0.78 - i * 0.14, 1.0 - i * 0.24], 0.1 - i * 0.012, 0.62 - i * 0.07, { color: BONE, k: 0.04, mirror: true, rot: [-0.3, 0, -0.9 - i * 0.12] });
       for (let i = 0; i < 5; i++) s.ellipsoid([0.84, 0.28, 0.75 - i * 0.34], [0.07, 0.42, 0.09], { color: BONE, k: 0.03, mirror: true, rot: [0.15, 0, 0.25] });

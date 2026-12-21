@@ -604,16 +604,28 @@ export class Beast extends Actor {
       base.position.set(-0.45 + i * 0.3, 0.45, -2.0);
       let parent = base;
       const segs = [];
+      const rr = (k) => 0.23 * Math.pow(0.78, k); // smooth geometric taper: one flowing tail rather than a chain of beads
       for (let k = 0; k < 6; k++) {
         const seg = new THREE.Group();
         seg.position.set(0, k ? 0.42 : 0, 0);
-        const r = 0.24 - k * 0.032;
-        const ball = new THREE.Mesh(new THREE.CapsuleGeometry(r, 0.34, 4, 10), k < 3 ? fur : flame(1.1 + k * 0.25));
-        ball.position.y = 0.2;
-        seg.add(ball);
+        const mat = k < 3 ? fur : flame(1.1 + k * 0.25);
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(rr(k + 1), rr(k), 0.44, 10, 1), mat);
+        cone.position.y = 0.21;
+        const joint = new THREE.Mesh(new THREE.SphereGeometry(rr(k) * 1.02, 10, 8), mat);
+        seg.add(cone, joint);
+        if (k < 4) for (const sd of [-1, 1]) { // fur tufts along the tail
+          const tuft = new THREE.Mesh(new THREE.ConeGeometry(rr(k) * 0.42, 0.3, 5), k < 2 ? fur : flame(1.2 + k * 0.2));
+          tuft.position.set(sd * rr(k) * 0.8, 0.28, -0.02); tuft.rotation.z = -sd * 0.9;
+          seg.add(tuft);
+        }
         parent.add(seg);
         parent = seg;
         segs.push(seg);
+      }
+      for (let f = 0; f < 3; f++) { // forked flame tip
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7 - f * 0.12, 6), flame(2.2));
+        fl.position.set((f - 1) * 0.07, 0.4, 0); fl.rotation.z = (f - 1) * -0.45;
+        parent.add(fl);
       }
       const tip = glowSprite(0xff7a2a, 1.4, 0.8);
       tip.position.y = 0.35;
@@ -712,7 +724,7 @@ export class Beast extends Actor {
       tl.visible = i < 1 + ph;
       const spread = (i - 1.5) * 0.34;
       const base = [-0.9 - tailUp * 0.7 + Math.sin(t * 1.4 + i) * 0.12 - ptc * 0.5, spread + Math.sin(t * 1.9 + i * 2) * 0.16 + (this.vx || 0) * 0.25 + yw * 0.8];
-      const out = B.tails[i].step(base, (n) => [0.1 + Math.sin(t * 2.1 + n) * 0.05 + (n > 2 ? 0.05 : 0), (n % 2 ? 1 : -1) * 0.03], dt);
+      const out = B.tails[i].step(base, (n) => [0.17 + Math.sin(t * 2.1 + n) * 0.05 + (n > 2 ? 0.08 : 0), (n % 2 ? 1 : -1) * 0.03], dt);
       tl.rotation.set(out[0][0], 0, out[0][1]);
       tl.userData.segs.forEach((sg, n) => { if (n > 0) { sg.rotation.x = out[n][0]; sg.rotation.z = out[n][1]; } });
     });
