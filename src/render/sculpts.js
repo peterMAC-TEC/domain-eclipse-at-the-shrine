@@ -474,6 +474,10 @@ export const SCULPTS = {
       const G = 0xd8d8d8, G_D = 0x8a8a8a;
       // a thin sleeve that flares into a ragged cuff; the claw hand is a separate bone mesh
       s.capsule([0, 0, 0], [0, -1.35, 0.05], 0.07, 0.2, { color: G, k: 0.06 });
+      s.ellipsoid([0, -0.05, 0], [0.11, 0.18, 0.1], { color: G, k: 0.2 }); // shoulder knot so the sleeve grows out of the cloak
+      s.capsule([0, -0.5, -0.05], [0.0, -1.1, 0.03], 0.1, 0.08, { color: G_D, k: 0.14 }); // lumpy forearm under the cloth
+      s.capsule([0, -0.8, -0.12], [0.02, -1.7, -0.2], 0.17, 0.02, { color: G_D, k: 0.1 }); // long trailing drape behind the hand
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; s.capsule([Math.sin(a) * 0.05, -0.3, 0.05 + Math.cos(a) * 0.05], [Math.sin(a) * 0.2, -1.3, 0.05 + Math.cos(a) * 0.18], 0.012, 0.035, { op: 'sub', k: 0.06 }); }
       s.ellipsoid([0, -1.42, 0.05], [0.16, 0.1, 0.16], { op: 'sub', k: 0.04 });
       for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; s.cone([Math.sin(a) * 0.17, -1.3, 0.05 + Math.cos(a) * 0.17], 0.06, -0.3 - (i % 2) * 0.12, { color: G_D, k: 0.04 }); }
     },
