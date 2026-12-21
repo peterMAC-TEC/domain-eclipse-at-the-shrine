@@ -804,9 +804,9 @@ function tick(now) {
   if (real > 0.25 || document.hidden) fpsHitch = true;
   if (fpsT > 3) {
     const fps = fpsFrames / fpsT;
-    const slow = fps < 40 && !fpsHitch && !paused && running && game.status === 'fight';
+    const slow = fps < 30 && !fpsHitch && !paused && running && game.status === 'fight';
     fpsSlow = slow ? fpsSlow + 1 : 0;
-    if (fpsSlow >= 2 && stage.quality !== 'low') {
+    if (fpsSlow >= 3 && stage.quality !== 'low') {
       const q = stage.quality === 'high' ? 'medium' : 'low';
       stage.setQuality(q); fpsSlow = 0; /* silent: players should feel smoothness, not read about it */
     }
