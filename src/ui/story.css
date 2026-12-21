@@ -67,3 +67,6 @@ body.storytime .place-card { display: none; }
 .il-plate .kj.face svg, .il-plate.face .kj svg, .dialogue.sub .who .kj.face svg { width: 100%; height: 100%; display: block; }
 .dialogue.sub .who .kj.face { width: 2.9em; height: 2.9em; background: #07040a; border: 2px solid var(--c); border-radius: 2px; overflow: hidden; vertical-align: middle; }
 @media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .il-plate.face .kj { width: 2.8em; height: 2.8em; } .dialogue.sub .who .kj.face { width: 2.3em; height: 2.3em; } }
+/* r4: a speaker's role appears once, the first time they speak (CSS-only, never part of the name text) */
+.dialogue.sub .who[data-role]::after { content: attr(data-role); margin-left: .9em; font: italic 400 .7em var(--serif, Georgia, serif); letter-spacing: .04em; text-transform: none; opacity: .75; color: #e9dccb; }
+@media (max-width: 560px), (max-height: 520px) and (pointer: coarse) { .dialogue.sub .who[data-role]::after { display: none; } }
