@@ -443,7 +443,10 @@ body.cine .run-hud, body.cine .bottom, body.cine #abilities { opacity: 0; transi
   .cue.has-sign { background: linear-gradient(90deg, rgba(40, 8, 6, .94), rgba(40, 8, 6, .86) 80%, transparent); }
 }
 @media (min-width: 900px) and (min-height: 600px) {
-  .toasts { left: auto; right: 24px; transform: none; top: 38%; bottom: auto; align-items: flex-end; }
+  /* short messages ("Still recharging") sit just above the ability cards, clear of the route panel on the right */
+  .toasts { left: 50%; right: auto; transform: translateX(-50%); top: auto; bottom: calc(var(--bottom-h) + 70px); align-items: center; }
+  /* the Forbidden Boundary / phase banners start below the boss bar so its "POISE BROKEN" note stays readable */
+  body.running .cue:not(.has-sign) { top: 116px; }
 }
 /* narrow screens: the warning sits just above the controls so the boss stays visible */
 @media not all and (min-width: 900px) and (min-height: 600px) {

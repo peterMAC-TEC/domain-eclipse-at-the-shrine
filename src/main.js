@@ -263,7 +263,8 @@ function onChapter(id) {
     chapterProgress(id, { objective: ch.kind !== 'boon' && ch.kind !== 'boss', bar: ch.kind !== 'boss' });
     if (ch.line) hud.say(ch.line, firstHold ?? (ch.kind === 'story' ? Math.max(4, ch.dur - 0.5) : 5));
     if (ch.kind !== 'story' && ch.kind !== 'boon' && (!prev || prev.title !== ch.title)) { if (ch.kind === 'boss') hud.titleCard(ch); else placeCard(id, ACTS[act]?.kicker, act); }
-    if (id === 'final') { $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }
+    // the control hint waits until the boss title card has faded, so the two never overprint each other
+    if (id === 'final') { setTimeout(() => { if (game.chapter?.id !== 'final') return; $('objective').hidden = false; $('objective').textContent = 'Ring the bell. The Abbot cannot die by hand alone — end him with the Forbidden Seal.'; setTimeout(() => { $('objective').hidden = true; }, 7000); }, 3000); }
   };
   const THEME = { wake: 'village', train: 'village', forestGate: 'forest', forestRun: 'forest', rival: 'rival', boon0: 'forest', beast: 'beast', boon1: 'forest', stairGate: 'forest', approach: 'forest', reveal: 'warden', warden: 'warden', boon2: 'warden', stairs: 'warden', summitWalk: 'abbot', meditate: 'abbot', final: 'final', epilogue: 'victory' };
   audio.setTheme?.(THEME[id] || 'forest');

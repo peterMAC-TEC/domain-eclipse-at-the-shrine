@@ -34,7 +34,10 @@
   :root { --bottom-h: 84px; } .ability { height: 52px !important; } .ability small { display: none; }
   .bottom, #combat-ui { padding-bottom: 4px; } .boss-ui { transform: scale(.72); }
   .vitals { max-width: 210px; }
-  body.running .cue, body.running .cue.has-sign { top: 94px !important; }
+  body.running .cue, body.running .cue.has-sign { top: 112px !important; }
+  /* the sign glyph is enough on a phone; its caption was clipped by the boss bar */
+  body.running .cue .cue-sign b, body.running .cue .cue-sign em, body.running .cue .cue-sign small { display: none !important; }
+  body.running .cue .cue-sign { margin: -10px -10px -10px 0; padding: 0 !important; min-width: 0 !important; border: 0 !important; background: none !important; }
 }
 /* title/menu/demo: fewer words on phones */
 @media (max-width: 560px) {
